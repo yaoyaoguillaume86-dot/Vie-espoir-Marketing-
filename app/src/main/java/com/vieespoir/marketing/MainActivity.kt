@@ -332,17 +332,20 @@ data class PanierItem(
 )  
 
  
-data class Commande(
-    val id: String,
-    val client: String,
-    val telephone: String,
-    val produit: String,
-    val montant: String,
-    val paiement: String,
-    var statut: String = "Nouvelle",
-    val vendeurId: String = ""
-)
 
+data class Commande(
+    val id: String = "",
+    val clientId: String = "",
+    val client: String = "",
+    val telephone: String = "",
+    val adresse: String = "",
+    val produit: String = "",
+    val montant: String = "0",
+    val paiement: String = "",
+    var statut: String = "Nouvelle",
+    val vendeurId: String = "",
+    val dateCommande: Long = System.currentTimeMillis()
+)
 // ========================================================
 // ========================================================
 // VIE ESPOIR MARKETING
