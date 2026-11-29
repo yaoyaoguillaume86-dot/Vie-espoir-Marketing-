@@ -7716,78 +7716,126 @@ private fun afficherVendeursAdmin() {
 // ADMIN COMMANDES  
 // ========================================================  
 
-private fun afficherCommandesAdmin() {  
+private fun afficherCommandesAdmin() {
 
-    val root =  
-        layoutBase()  
+    val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
 
-    root.addView(  
-        titre(  
-            "📦 Toutes les commandes"  
-        )  
-    )  
+    val utilisateur =
+        FirebaseAuth.getInstance().currentUser
 
-    if (commandes.isEmpty()) {  
+    if (utilisateur == null || utilisateur.uid != uidAdmin) {
+        toast("Accès réservé à l'administrateur")
+        afficherConnexionAdmin()
+        return
+    }
 
-        root.addView(  
-            texte(  
-                "Aucune commande.",  
-                18f  
-            ).apply {  
+    val root = layoutBase()
 
-                gravity =  
-                    Gravity.CENTER  
-            }  
-        )  
-    }  
+    root.addView(titre("📦 Toutes les commandes"))
 
-    for (commande in commandes) {  
+    root.addView(
+        texte("Chargement des commandes...", 16f)
+    )
 
-        root.addView(  
-            texte(  
-                """  
-                📦 #${commande.id}  
-                  
-                👤 ${commande.client}  
-                  
-                📞 ${commande.telephone}  
-                  
-                🛍️ ${commande.produit}  
-                  
-                💰 ${  
-                    formaterNombre(  
-                        commande.montant  
-                            .toIntOrNull()  
-                            ?: 0  
-                    )  
-                } FCFA  
-                  
-                💳 ${commande.paiement}  
-                  
-                📌 ${commande.statut}  
-                """.trimIndent(),  
-                16f,  
-                TEXTE  
-            ).apply {  
+    setContentView(scroll(root))
 
-                setBackgroundColor(  
-                    Color.WHITE  
-                )  
+    FirebaseFirestore.getInstance()
+        .collection("Commandes")
+        .get()
+        .addOnSuccessListener { resultat ->
 
-                setPadding(  
-                    12,  
-                    12,  
-                    12,  
-                    12  
-                )  
-            }  
-        )  
-    }  
+            root.removeAllViews()
 
-    setContentView(  
-        scroll(root)  
-    )  
-}  
+            root.addView(titre("📦 Toutes les commandes"))
+
+            if (resultat.isEmpty) {
+
+                root.addView(
+                    texte("Aucune commande enregistrée.", 18f)
+                )
+
+            } else {
+
+                val liste = resultat.documents.mapNotNull { doc ->
+
+                    try {
+                        Commande(
+                            id = doc.getString("id") ?: doc.id,
+                            clientId = doc.getString("clientId") ?: "",
+                            client = doc.getString("client") ?: "",
+                            telephone = doc.getString("telephone") ?: "",
+                            adresse = doc.getString("adresse") ?: "",
+                            produit = doc.getString("produit") ?: "",
+                            montant = doc.get("montant")?.toString() ?: "0",
+                            paiement = doc.getString("paiement") ?: "",
+                            statut = doc.getString("statut") ?: "Nouvelle",
+                            vendeurId = doc.getString("vendeurId") ?: "",
+                            dateCommande = doc.getLong("dateCommande")
+                                ?: 0L
+                        )
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+
+                for (commande in liste) {
+
+                    val bloc = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(15, 15, 15, 15)
+                        setBackgroundColor(Color.WHITE)
+
+                        layoutParams =
+                            LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT
+                            ).apply {
+                                setMargins(0, 8, 0, 8)
+                            }
+                    }
+
+                    bloc.addView(
+                        texte(
+                            """
+                            📦 Commande #${commande.id}
+
+                            👤 Client : ${commande.client}
+
+                            📞 Téléphone : ${commande.telephone}
+
+                            📍 Livraison : ${commande.adresse}
+
+                            🛍️ Produits : ${commande.produit}
+
+                            💰 Montant : ${
+                                formaterNombre(
+                                    commande.montant.toIntOrNull() ?: 0
+                                )
+                            } FCFA
+
+                            💳 Paiement : ${commande.paiement}
+
+                            📌 Statut : ${commande.statut}
+
+                            🏪 Vendeur : ${commande.vendeurId}
+                            """.trimIndent(),
+                            15f,
+                            TEXTE
+                        )
+                    )
+
+                    root.addView(bloc)
+                }
+            }
+
+            setContentView(scroll(root))
+        }
+        .addOnFailureListener { erreur ->
+
+            toast("Erreur Firebase : ${erreur.message}")
+
+        }
+}
 
 // ========================================================  
 // ADMIN EVENEMENTS  
