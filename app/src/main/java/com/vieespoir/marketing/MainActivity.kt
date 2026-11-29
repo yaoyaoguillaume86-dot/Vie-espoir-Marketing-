@@ -5954,181 +5954,241 @@ private fun enregistrerDemandeAbonnement(
         }
 }
 
-// ========================================================  
-// COMMANDES  
-// ========================================================  
 
-private fun afficherCommandes() {  
+// ========================================================
+// VIE ESPOIR MARKETING
+// COMMANDES VENDEURS ET ADMINISTRATEUR
+// SYNCHRONISATION FIREBASE
+// ========================================================
 
-    val root =  
-        layoutBase()  
+private fun afficherCommandes() {
 
-    root.addView(  
-        titre(  
-            "📦 Commandes"  
-        )  
-    )  
+    val utilisateur =
+        FirebaseAuth.getInstance().currentUser
 
-    if (commandes.isEmpty()) {  
+    if (utilisateur == null) {
+        toast("Connectez-vous pour consulter les commandes")
+        return
+    }
 
-        root.addView(  
-            texte(  
-                "Aucune commande.",  
-                18f  
-            ).apply {  
+    val uid = utilisateur.uid
 
-                gravity =  
-                    Gravity.CENTER  
-            }  
-        )  
+    val uidAdmin =
+        "1kpZWN50IHhvz4y4OxS60MVjckx1"
 
-    } else {  
+    val db =
+        FirebaseFirestore.getInstance()
 
-        for (commande in commandes) {  
+    val root = layoutBase()
 
-            val bloc =  
-                LinearLayout(this).apply {  
+    root.addView(
+        titre("📦 Mes commandes")
+    )
 
-                    orientation =  
-                        LinearLayout.VERTICAL  
+    root.addView(
+        texte("Chargement des commandes...", 16f)
+    )
 
-                    setPadding(  
-                        12,  
-                        12,  
-                        12,  
-                        12  
-                    )  
+    setContentView(scroll(root))
 
-                    setBackgroundColor(  
-                        Color.WHITE  
-                    )  
+    // ============================================
+    // REQUETE FIREBASE
+    // ============================================
 
-                    layoutParams =  
-                        LinearLayout.LayoutParams(  
-                            ViewGroup.LayoutParams.MATCH_PARENT,  
-                            ViewGroup.LayoutParams.WRAP_CONTENT  
-                        ).apply {  
+    val requete =
+        if (uid == uidAdmin) {
 
-                            setMargins(  
-                                0,  
-                                5,  
-                                0,  
-                                5  
-                            )  
-                        }  
-                }  
+            db.collection("Commandes")
+                .get()
 
-            bloc.addView(  
-                texte(  
-                    """  
-                    📦 Commande #${commande.id}  
-                      
-                    👤 ${commande.client}  
-                      
-                    📞 ${commande.telephone}  
-                      
-                    🛍️ ${commande.produit}  
-                      
-                    💰 ${  
-                        formaterNombre(  
-                            commande.montant  
-                                .toIntOrNull()  
-                                ?: 0  
-                        )  
-                    } FCFA  
-                      
-                    💳 Paiement : ${commande.paiement}  
-                      
-                    📌 ${commande.statut}  
-                    """.trimIndent(),  
-                    16f  
-                )  
-            )  
+        } else {
 
-            bloc.addView(  
-                boutonVert(  
-                    "✅ Confirmer"  
-                ) {  
+            db.collection("Commandes")
+                .whereEqualTo("vendeurId", uid)
+                .get()
+        }
 
-                    commande.statut =  
-                        "Confirmée"  
+    requete.addOnSuccessListener { resultat ->
 
-                    sauvegarderCommandes()  
+        root.removeAllViews()
 
-                    enregistrerEvenement(  
-                        "Commande #${commande.id} confirmée"  
-                    )  
+        root.addView(
+            titre(
+                if (uid == uidAdmin)
+                    "📦 Toutes les commandes"
+                else
+                    "📦 Mes commandes"
+            )
+        )
 
-                    afficherCommandes()  
-                }  
-            )  
+        val liste = resultat.documents.mapNotNull { doc ->
 
-            bloc.addView(  
-                bouton(  
-                    "📦 Préparer"  
-                ) {  
+            try {
 
-                    commande.statut =  
-                        "En préparation"  
+                Commande(
+                    id = doc.id,
+                    clientId = doc.getString("clientId") ?: "",
+                    client = doc.getString("client") ?: "",
+                    telephone = doc.getString("telephone") ?: "",
+                    adresse = doc.getString("adresse") ?: "",
+                    produit = doc.getString("produit") ?: "",
+                    montant = doc.get("montant")?.toString() ?: "0",
+                    paiement = doc.getString("paiement") ?: "",
+                    statut = doc.getString("statut") ?: "Nouvelle",
+                    vendeurId = doc.getString("vendeurId") ?: "",
+                    dateCommande = doc.getLong("dateCommande") ?: 0L
+                )
 
-                    sauvegarderCommandes()  
+            } catch (e: Exception) {
 
-                    afficherCommandes()  
-                }  
-            )  
+                null
+            }
+        }
 
-            bloc.addView(  
-                bouton(  
-                    "🚚 En livraison"  
-                ) {  
+        commandes.clear()
+        commandes.addAll(liste)
 
-                    commande.statut =  
-                        "En livraison"  
+        if (liste.isEmpty()) {
 
-                    sauvegarderCommandes()  
+            root.addView(
+                texte(
+                    "Aucune commande reçue pour le moment.",
+                    18f
+                ).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(15, 40, 15, 40)
+                }
+            )
 
-                    afficherCommandes()  
-                }  
-            )  
+        }
 
-            bloc.addView(  
-                bouton(  
-                    "✅ Livrée"  
-                ) {  
+        // ========================================
+        // AFFICHER CHAQUE COMMANDE
+        // ========================================
 
-                    commande.statut =  
-                        "Livrée"  
+        for (commande in liste) {
 
-                    sauvegarderCommandes()  
+            val bloc = LinearLayout(this).apply {
 
-                    afficherCommandes()  
-                }  
-            )  
+                orientation = LinearLayout.VERTICAL
 
-            bloc.addView(  
-                bouton(  
-                    "❌ Annuler"  
-                ) {  
+                setPadding(15, 15, 15, 15)
 
-                    commande.statut =  
-                        "Annulée"  
+                setBackgroundColor(Color.WHITE)
 
-                    sauvegarderCommandes()  
+                layoutParams =
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        setMargins(0, 8, 0, 8)
+                    }
+            }
 
-                    afficherCommandes()  
-                }  
-            )  
+            bloc.addView(
+                texte(
+                    """
+                    📦 Commande #${commande.id}
 
-            root.addView(  
-                bloc  
-            )  
-        }  
-    }  
+                    👤 Client : ${commande.client}
 
-    setContentView(  
-        scroll(root)  
-    )  
-}  
+                    📞 Téléphone : ${commande.telephone}
+
+                    📍 Adresse : ${commande.adresse}
+
+                    🛍️ Produits : ${commande.produit}
+
+                    💰 Montant : ${
+                        formaterNombre(
+                            commande.montant.toIntOrNull() ?: 0
+                        )
+                    } FCFA
+
+                    💳 Paiement : ${commande.paiement}
+
+                    📌 Statut : ${commande.statut}
+
+                    """.trimIndent(),
+                    16f,
+                    TEXTE
+                )
+            )
+
+            // ====================================
+            // MODIFIER LE STATUT DANS FIREBASE
+            // ====================================
+
+            fun modifierStatut(nouveauStatut: String) {
+
+                db.collection("Commandes")
+                    .document(commande.id)
+                    .update("statut", nouveauStatut)
+                    .addOnSuccessListener {
+
+                        commande.statut = nouveauStatut
+
+                        enregistrerEvenement(
+                            "Commande #${commande.id} : $nouveauStatut"
+                        )
+
+                        toast("Statut mis à jour")
+
+                        afficherCommandes()
+                    }
+                    .addOnFailureListener { erreur ->
+
+                        toast(
+                            "Erreur de mise à jour : ${erreur.message}"
+                        )
+                    }
+            }
+
+            // ====================================
+            // BOUTONS DE GESTION
+            // ====================================
+
+            bloc.addView(
+                boutonVert("✅ Confirmer") {
+                    modifierStatut("Confirmée")
+                }
+            )
+
+            bloc.addView(
+                bouton("📦 Préparer") {
+                    modifierStatut("En préparation")
+                }
+            )
+
+            bloc.addView(
+                bouton("🚚 En livraison") {
+                    modifierStatut("En livraison")
+                }
+            )
+
+            bloc.addView(
+                boutonVert("✅ Livrée") {
+                    modifierStatut("Livrée")
+                }
+            )
+
+            bloc.addView(
+                bouton("❌ Annuler") {
+                    modifierStatut("Annulée")
+                }
+            )
+
+            root.addView(bloc)
+        }
+
+        setContentView(scroll(root))
+
+    }.addOnFailureListener { erreur ->
+
+        toast(
+            "Impossible de charger les commandes : ${erreur.message}"
+        )
+    }
+}
 
 
 // ========================================================
