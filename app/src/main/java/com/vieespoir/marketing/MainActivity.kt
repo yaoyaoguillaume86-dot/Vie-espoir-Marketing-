@@ -8957,67 +8957,54 @@ private fun sauvegarderPanier() {
         .apply()  
 }  
 
-// ========================================================  
-// SAUVEGARDE COMMANDES  
-// ========================================================  
+// ========================================================
+// VIE ESPOIR MARKETING
+// SAUVEGARDE COMPLETE DES COMMANDES
+// SAUVEGARDE LOCALE
+// ========================================================
 
-private fun sauvegarderCommandes() {  
+private fun sauvegarderCommandes() {
 
-    val tableau =  
-        JSONArray()  
+    val tableau = JSONArray()
 
-    for (  
-        commande in commandes  
-    ) {  
+    for (commande in commandes) {
 
-        tableau.put(  
-            JSONObject().apply {  
+        tableau.put(
+            JSONObject().apply {
 
-                put(  
-                    "id",  
-                    commande.id  
-                )  
+                put("id", commande.id)
 
-                put(  
-                    "client",  
-                    commande.client  
-                )  
+                put("clientId", commande.clientId)
 
-                put(  
-                    "telephone",  
-                    commande.telephone  
-                )  
+                put("client", commande.client)
 
-                put(  
-                    "produit",  
-                    commande.produit  
-                )  
+                put("telephone", commande.telephone)
 
-                put(  
-                    "montant",  
-                    commande.montant  
-                )  
+                put("adresse", commande.adresse)
 
-                put(  
-                    "paiement",  
-                    commande.paiement  
-                )  
+                put("produit", commande.produit)
 
-                put(  
-                    "statut",  
-                    commande.statut  
-                )  
-            }  
-        )  
-    }  
+                put("montant", commande.montant)
 
-    prefs.edit()  
-        .putString(  
-            ORDERS_KEY,  
-            tableau.toString()  
-        )  
-        .apply()  
-}  
+                put("paiement", commande.paiement)
+
+                put("statut", commande.statut)
+
+                put("vendeurId", commande.vendeurId)
+
+                put("dateCommande", commande.dateCommande)
+            }
+        )
+    }
+
+    prefs.edit()
+        .putString(
+            ORDERS_KEY,
+            tableau.toString()
+        )
+        .apply()
+}
+
 
 // ========================================================  
 // SAUVEGARDE COMPTES  
