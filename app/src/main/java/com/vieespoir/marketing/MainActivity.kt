@@ -2734,248 +2734,134 @@ bloc.addView(
 // INFORMATIONS COMMANDE  
 // ========================================================  
 
-private fun demanderInfosCommande(  
-    total: Int  
-) {  
+private fun demanderInfosCommande(total: Int) {
 
-    val box =  
-        LinearLayout(this).apply {  
+    val box = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(20, 5, 20, 5)
+    }
 
-            orientation =  
-                LinearLayout.VERTICAL  
+    val client = EditText(this).apply {
+        hint = "Nom du client"
+    }
 
-            setPadding(  
-                20,  
-                5,  
-                20,  
-                5  
-            )  
-        }  
+    val tel = EditText(this).apply {
+        hint = "Téléphone"
+        inputType = InputType.TYPE_CLASS_PHONE
+    }
 
-    val client =  
-        EditText(this).apply {  
-            hint = "Nom du client"  
-        }  
+    val adresse = EditText(this).apply {
+        hint = "Adresse de livraison"
+        minLines = 2
+    }
 
-    val tel =  
-        EditText(this).apply {  
+    box.addView(client)
+    box.addView(tel)
+    box.addView(adresse)
 
-            hint = "Téléphone"  
+    val dialogue = AlertDialog.Builder(this)
+        .setTitle("📦 Informations de commande")
+        .setView(box)
+        .setNegativeButton("Annuler", null)
+        .setPositiveButton("Continuer", null)
+        .create()
 
-            inputType =  
-                InputType.TYPE_CLASS_PHONE  
-        }  
+    dialogue.setOnShowListener {
 
-    val adresse =  
-        EditText(this).apply {  
+        dialogue.getButton(AlertDialog.BUTTON_POSITIVE)
+            .setOnClickListener {
 
-            hint =  
-                "Adresse de livraison"  
+                val nom = client.text.toString().trim()
+                val telephone = tel.text.toString().trim()
+                val adresseTexte = adresse.text.toString().trim()
 
-            minLines = 2  
-        }  
+                if (nom.isEmpty()) {
+                    toast("Nom du client obligatoire")
+                    return@setOnClickListener
+                }
 
-    box.addView(client)  
-    box.addView(tel)  
-    box.addView(adresse)  
+                if (telephone.isEmpty()) {
+                    toast("Téléphone obligatoire")
+                    return@setOnClickListener
+                }
 
-    val dialogue =  
-        AlertDialog.Builder(this)  
-            .setTitle(  
-                "📦 Informations de commande"  
-            )  
-            .setView(box)  
-            .setNegativeButton(  
-                "Annuler",  
-                null  
-            )  
-            .setPositiveButton(  
-                "Continuer",  
-                null  
-            )  
-            .create()  
+                if (adresseTexte.isEmpty()) {
+                    toast("Adresse obligatoire")
+                    return@setOnClickListener
+                }
 
-    dialogue.setOnShowListener {  
+                dialogue.dismiss()
 
-        dialogue.getButton(  
-            AlertDialog.BUTTON_POSITIVE  
-        ).setOnClickListener {  
+                choisirPaiementCommande(
+                    nom,
+                    telephone,
+                    adresseTexte,
+                    total
+                )
+            }
+    }
 
-            val nomClient =  
-                client.text  
-                    .toString()  
-                    .trim()  
-
-            val telephone =  
-                tel.text  
-                    .toString()  
-                    .trim()  
-
-            val adresseTexte =  
-                adresse.text  
-                    .toString()  
-                    .trim()  
-
-            if (  
-                nomClient.isEmpty()  
-            ) {  
-
-                toast(  
-                    "Nom du client obligatoire"  
-                )  
-
-                return@setOnClickListener  
-            }  
-
-            if (  
-                telephone.isEmpty()  
-            ) {  
-
-                toast(  
-                    "Téléphone obligatoire"  
-                )  
-
-                return@setOnClickListener  
-            }  
-
-            if (  
-                adresseTexte.isEmpty()  
-            ) {  
-
-                toast(  
-                    "Adresse obligatoire"  
-                )  
-
-                return@setOnClickListener  
-            }  
-
-            dialogue.dismiss()  
-
-            choisirPaiementCommande(  
-                nomClient,  
-                telephone,  
-                total  
-            )  
-        }  
-    }  
-
-    dialogue.show()  
-}  
+    dialogue.show()
+}
 
 // ========================================================  
 // PAIEMENT  
 // ========================================================  
 
-private fun choisirPaiementCommande(  
-    client: String,  
-    telephone: String,  
-    total: Int  
-) {  
+private fun choisirPaiementCommande(
+    client: String,
+    telephone: String,
+    adresse: String,
+    total: Int
+) {
 
-    val choix =  
-        arrayOf(  
-            "💵 Paiement en espèces",  
-            "💳 Paiement en ligne",  
-            "🚚 Paiement à la livraison"  
-        )  
+    val choix = arrayOf(
+        "💵 Paiement en espèces",
+        "💳 Paiement en ligne",
+        "🚚 Paiement à la livraison"
+    )
 
-    AlertDialog.Builder(this)  
-        .setTitle(  
-            "💳 Choisissez le mode de paiement"  
-        )  
-        .setItems(  
-            choix  
-        ) { _, position ->  
+    AlertDialog.Builder(this)
+        .setTitle("💳 Choisissez le mode de paiement")
+        .setItems(choix) { _, position ->
 
-            val paiement =  
-                when (position) {  
+            val paiement = when (position) {
+                0 -> "Espèces"
+                1 -> "Paiement en ligne"
+                2 -> "Paiement à la livraison"
+                else -> return@setItems
+            }
 
-                    0 ->  
-                        "Espèces"  
-
-                    1 ->  
-                        "Paiement en ligne"  
-
-                    2 ->  
-                        "Paiement à la livraison"  
-
-                    else ->  
-                        ""  
-                }  
-
-            if (  
-                paiement.isEmpty()  
-            ) {  
-                return@setItems  
-            }  
-
-            confirmerCommande(  
-                client,  
-                telephone,  
-                total,  
-                paiement  
-            )  
-        }  
-        .setNegativeButton(  
-            "Annuler",  
-            null  
-        )  
-        .show()  
-}  
+            confirmerCommande(
+                client,
+                telephone,
+                adresse,
+                total,
+                paiement
+            )
+        }
+        .setNegativeButton("Annuler", null)
+        .show()
+}
 
  
-
  // ========================================================
  // CONFIRMATION COMMANDE
- // SEPARATION DES COMMANDES PAR ENTREPRISE
+ // FIREBASE FIRESTORE
+ // VIE ESPOIR MARKETING
  // ========================================================
 
 private fun confirmerCommande(
     client: String,
     telephone: String,
+    adresse: String,
     total: Int,
     paiement: String
 ) {
 
-    val uidVieEspoir =
-        "1kpZWN50IHhvz4y4OxS60MVjckx1"
-
-    // Identifier chaque vendeur
-    for (item in panier) {
-
-        val produit = produits.find {
-            it.id == item.produitId
-        }
-
-        if (produit == null) {
-            toast("Produit introuvable : ${item.nom}")
-            return
-        }
-
-        if (produit.vendeurId.isBlank()) {
-
-            val entreprise = produit.entreprise.trim()
-
-            if (
-                entreprise.equals("Vie Espoir Marketing", true) ||
-                entreprise.equals("Vie Espoir", true)
-            ) {
-                produit.vendeurId = uidVieEspoir
-            } else {
-                toast(
-                    "Le vendeur de ${item.nom} n'est pas identifié."
-                )
-                return
-            }
-        }
-    }
-
-    // Regrouper les produits par vendeur
-    val produitsParVendeur = panier.groupBy { item ->
-
-        produits.find {
-            it.id == item.produitId
-        }!!.vendeurId
+    if (panier.isEmpty()) {
+        toast("Votre panier est vide")
+        return
     }
 
     val produitsCommande = panier.joinToString(", ") {
@@ -2983,10 +2869,14 @@ private fun confirmerCommande(
     }
 
     AlertDialog.Builder(this)
-        .setTitle("📋 Récapitulatif")
+        .setTitle("📋 Récapitulatif de la commande")
         .setMessage(
             """
             Client : $client
+
+            Téléphone : $telephone
+
+            Adresse : $adresse
 
             Produits :
             $produitsCommande
@@ -3001,66 +2891,20 @@ private fun confirmerCommande(
         .setNegativeButton("Modifier", null)
         .setPositiveButton("Confirmer la commande") { _, _ ->
 
-            var numero = 0
+            // ENREGISTREMENT REEL DANS FIREBASE
 
-            for ((vendeurId, articles) in produitsParVendeur) {
-
-                val produitsDuVendeur =
-                    articles.joinToString(", ") {
-                        "${it.nom} x${it.quantite}"
-                    }
-
-                val montantVendeur =
-                    articles.sumOf {
-                        it.prix * it.quantite
-                    }
-
-                val commande = Commande(
-                    id = "${System.currentTimeMillis()}_${numero++}",
-                    client = client,
-                    telephone = telephone,
-                    produit = produitsDuVendeur,
-                    montant = montantVendeur.toString(),
-                    paiement = paiement,
-                    statut = "Nouvelle",
-                    vendeurId = vendeurId
-                )
-
-                commandes.add(commande)
-            }
-
-            // Déduction du stock
-            for (item in panier) {
-
-                val produit = produits.find {
-                    it.id == item.produitId
-                }
-
-                if (produit != null) {
-                    produit.stock =
-                        (produit.stock - item.quantite)
-                            .coerceAtLeast(0)
-                }
-            }
-
-            sauvegarderProduits()
-            sauvegarderCommandes()
-
-            enregistrerEvenement(
-                "Nouvelle commande de $client — ${formaterNombre(total)} FCFA"
+            enregistrerCommandeEnLigne(
+                client,
+                telephone,
+                adresse,
+                paiement
             )
-
-            panier.clear()
-            sauvegarderPanier()
-
-            toast("✅ Commande enregistrée")
-
-            afficherAccueil()
         }
         .show()
 }
 
 
+ 
 
 // ========================================================  
 // RECHERCHE  
