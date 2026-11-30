@@ -2904,6 +2904,172 @@ private fun confirmerCommande(
 }
 
 
+// ========================================================
+// ENREGISTRER COMMANDE EN LIGNE
+// VIE ESPOIR MARKETING - FIREBASE
+// ========================================================
+
+private fun enregistrerCommandeEnLigne(
+    client: String,
+    telephone: String,
+    adresse: String,
+    paiement: String
+) {
+
+    val utilisateur =
+        FirebaseAuth.getInstance().currentUser
+
+    if (utilisateur == null) {
+        toast("Connectez-vous avant de commander")
+        return
+    }
+
+    if (panier.isEmpty()) {
+        toast("Votre panier est vide")
+        return
+    }
+
+    val uidVieEspoir =
+        "1kpZWN50IHhvz4y4OxS60MVjckx1"
+
+    // Vérifier les produits et les stocks
+    for (item in panier) {
+
+        val produit = produits.find {
+            it.id == item.produitId
+        }
+
+        if (produit == null) {
+            toast("Produit introuvable : ${item.nom}")
+            return
+        }
+
+        if (item.quantite <= 0 || item.quantite > produit.stock) {
+            toast("Stock insuffisant : ${item.nom}")
+            return
+        }
+
+        if (produit.vendeurId.isBlank()) {
+
+            val entreprise = produit.entreprise.trim()
+
+            if (
+                entreprise.equals("Vie Espoir Marketing", true) ||
+                entreprise.equals("Vie Espoir", true)
+            ) {
+                produit.vendeurId = uidVieEspoir
+            } else {
+                toast("Vendeur non identifié : ${item.nom}")
+                return
+            }
+        }
+    }
+
+    val db = FirebaseFirestore.getInstance()
+
+    val batch = db.batch()
+
+    val date = System.currentTimeMillis()
+
+    val commandesCreees = mutableListOf<Commande>()
+
+    val groupes = panier.groupBy { item ->
+        produits.find {
+            it.id == item.produitId
+        }!!.vendeurId
+    }
+
+    // Préparer une commande par vendeur
+    for ((vendeurId, articles) in groupes) {
+
+        val id = java.util.UUID.randomUUID().toString()
+
+        val listeProduits = articles.joinToString(", ") {
+            "${it.nom} x${it.quantite}"
+        }
+
+        val montant = articles.sumOf {
+            it.prix.toLong() * it.quantite.toLong()
+        }
+
+        val commande = Commande(
+            id = id,
+            clientId = utilisateur.uid,
+            client = client,
+            telephone = telephone,
+            adresse = adresse,
+            produit = listeProduits,
+            montant = montant.toString(),
+            paiement = paiement,
+            statut = "Nouvelle",
+            vendeurId = vendeurId,
+            dateCommande = date
+        )
+
+        commandesCreees.add(commande)
+
+        val donnees = hashMapOf<String, Any>(
+            "id" to id,
+            "clientId" to utilisateur.uid,
+            "client" to client,
+            "telephone" to telephone,
+            "adresse" to adresse,
+            "produit" to listeProduits,
+            "montant" to montant.toString(),
+            "paiement" to paiement,
+            "statut" to "Nouvelle",
+            "vendeurId" to vendeurId,
+            "dateCommande" to date
+        )
+
+        batch.set(
+            db.collection("Commandes").document(id),
+            donnees
+        )
+    }
+
+    // Envoyer toutes les commandes à Firebase
+    batch.commit()
+        .addOnSuccessListener {
+
+            commandes.addAll(commandesCreees)
+
+            sauvegarderCommandes()
+
+            // Déduire le stock local après succès Firebase
+            for (item in panier) {
+
+                val produit = produits.find {
+                    it.id == item.produitId
+                }
+
+                if (produit != null) {
+                    produit.stock =
+                        (produit.stock - item.quantite).coerceAtLeast(0)
+                }
+            }
+
+            sauvegarderProduits()
+
+            panier.clear()
+            sauvegarderPanier()
+
+            enregistrerEvenement(
+                "Nouvelle commande de $client"
+            )
+
+            toast("✅ Commande enregistrée dans Firebase")
+
+            afficherAccueil()
+        }
+        .addOnFailureListener { erreur ->
+
+            toast(
+                "Échec de l'enregistrement : ${erreur.message}"
+            )
+        }
+}
+
  
 
 // ========================================================  
