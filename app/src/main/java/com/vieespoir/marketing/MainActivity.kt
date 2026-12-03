@@ -306,24 +306,35 @@ private val db = FirebaseFirestore.getInstance()
 
 data class Produit(
     val id: String = System.currentTimeMillis().toString(),
+
     var nom: String,
     var prix: String,
     var categorie: String,
+
     var stock: Int = 0,
     var description: String = "",
+
+    // Plusieurs photos du produit
     var images: MutableList<String> = mutableListOf(),
+
     var vendeur: String = "",
     var entreprise: String = "",
 
     // Identifiant Firebase du propriétaire
     var vendeurId: String = "",
 
-    // Visibilité du produit dans la boutique
-    var actif: Boolean = true
+    // Visibilité du produit
+    var actif: Boolean = true,
+
+    // Adresse de la vidéo du produit
+    var videoUrl: String = "",
+
+    // Image miniature de la vidéo
+    var videoMiniature: String = ""
 )
 
 
-data class PanierItem(  
+     class PanierItem(  
     val produitId: String,  
     val nom: String,  
     val prix: Int,  
