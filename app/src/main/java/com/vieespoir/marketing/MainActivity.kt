@@ -36,7 +36,13 @@ import android.graphics.RectF
 import android.content.ClipData
 import android.text.TextUtils
 import android.util.Log
-
+import android.net.Uri
+import android.content.Intent
+import android.provider.MediaStore
+import android.widget.VideoView
+import android.widget.MediaController
+import androidx.activity.result.contract.ActivityResultContracts
+import java.io.File
 // ========================================================
 // VIE ESPOIR MARKETING
 // ECRAN DE BIENVENUE OFFICIEL AVEC LOGO LION
