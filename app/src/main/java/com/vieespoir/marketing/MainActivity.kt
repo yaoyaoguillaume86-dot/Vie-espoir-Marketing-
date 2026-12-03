@@ -8770,31 +8770,51 @@ private fun enregistrerEvenement(
 // ========================================================  
  
 
-
- // ========================================================
- // SAUVEGARDE DES PRODUITS
- // ========================================================
+// ========================================================
+// SAUVEGARDE DES PRODUITS FIREBASE
+// VIE ESPOIR MARKETING
+// Attribution automatique au vendeur connecté
+// ========================================================
 
 private fun sauvegarderProduits() {
+
+    // Sauvegarde locale
     sauvegarderProduitsLocalement()
 
-    
-val uidVendeur = FirebaseAuth.getInstance()
-    .currentUser?.uid ?: return
+    // Vérifier le vendeur connecté
+    val utilisateur = FirebaseAuth.getInstance().currentUser
 
-val donneesProduits = produits.filter {
-    it.vendeurId == uidVendeur
-}.toList()
+    if (utilisateur == null) {
+        toast("Veuillez vous connecter avant de publier un produit.")
+        return
+    }
 
+    val uidVendeur = utilisateur.uid
 
-    if (donneesProduits.isEmpty()) return
+    // Récupérer uniquement les produits de ce vendeur
+    val donneesProduits = produits.filter {
+        it.vendeurId == uidVendeur
+    }.toList()
+
+    if (donneesProduits.isEmpty()) {
+        android.util.Log.d(
+            "FIREBASE_PRODUITS",
+            "Aucun produit à sauvegarder pour ce vendeur."
+        )
+        return
+    }
 
     Thread {
+
         for (produit in donneesProduits) {
+
             try {
+
                 val imagesEnLigne = mutableListOf<String>()
 
+                // Envoyer les images sur Cloudinary
                 for (image in produit.images.toList()) {
+
                     val url = if (
                         image.startsWith("https://") ||
                         image.startsWith("http://")
@@ -8804,9 +8824,12 @@ val donneesProduits = produits.filter {
                         envoyerPhotoCloudinary(image)
                     }
 
-                    imagesEnLigne.add(url)
+                    if (url.isNotBlank()) {
+                        imagesEnLigne.add(url)
+                    }
                 }
 
+                // Préparer les informations du produit
                 val donnees = hashMapOf<String, Any>(
                     "id" to produit.id,
                     "nom" to produit.nom,
@@ -8815,16 +8838,20 @@ val donneesProduits = produits.filter {
                     "stock" to produit.stock,
                     "description" to produit.description,
                     "images" to imagesEnLigne,
-                     "vendeur" to produit.vendeur,
-"entreprise" to produit.entreprise,
-"vendeurId" to produit.vendeurId,
-"actif" to produit.actif            )
+                    "vendeur" to produit.vendeur,
+                    "entreprise" to produit.entreprise,
+
+                    // IDENTIFICATION AUTOMATIQUE DU VENDEUR
+                    "vendeurId" to uidVendeur,
+
+                    "actif" to produit.actif
+                )
 
                 db.collection("Produits")
                     .document(produit.id)
                     .set(donnees)
                     .addOnSuccessListener {
-                        // Mettre à jour les images dans le produit.
+
                         produit.images.clear()
                         produit.images.addAll(imagesEnLigne)
 
@@ -8832,7 +8859,7 @@ val donneesProduits = produits.filter {
 
                         android.util.Log.d(
                             "FIREBASE_PRODUITS",
-                            "Produit enregistré : ${produit.nom}"
+                            "Produit enregistré : ${produit.nom}, vendeur : $uidVendeur"
                         )
 
                         toast(
@@ -8840,6 +8867,7 @@ val donneesProduits = produits.filter {
                         )
                     }
                     .addOnFailureListener { erreur ->
+
                         android.util.Log.e(
                             "FIREBASE_PRODUITS",
                             "Erreur Firebase : ${produit.nom}",
@@ -8852,6 +8880,7 @@ val donneesProduits = produits.filter {
                     }
 
             } catch (e: Exception) {
+
                 android.util.Log.e(
                     "CLOUDINARY_PHOTOS",
                     "Échec pour ${produit.nom}",
@@ -8865,8 +8894,10 @@ val donneesProduits = produits.filter {
                 }
             }
         }
+
     }.start()
 }
+
 
 
 // ========================================================
