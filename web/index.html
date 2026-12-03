@@ -3,8 +3,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport"
- content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 
 <title>Vie Espoir Marketing</title>
 
@@ -35,12 +34,14 @@ header h1 { font-size: 24px; }
 
 main { padding: 12px; }
 
-input {
+input, select, textarea {
   width: 100%;
   padding: 14px;
   border: 1px solid #ccc;
   border-radius: 8px;
   font-size: 16px;
+  margin: 7px 0 12px;
+  font-family: Arial, sans-serif;
 }
 
 .produits {
@@ -92,11 +93,12 @@ button:disabled {
   cursor: not-allowed;
 }
 
-.panier {
+.panier, .commande {
   margin-top: 25px;
   background: white;
   border-radius: 12px;
   padding: 15px;
+  box-shadow: 0 2px 6px #ddd;
 }
 
 .panier-ligne {
@@ -104,13 +106,52 @@ button:disabled {
   border-bottom: 1px solid #ddd;
 }
 
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.actions button {
+  padding: 7px 12px;
+}
+
+.commande {
+  display: none;
+}
+
+.commande h2 {
+  color: #08632e;
+}
+
 .telecharger {
   display: block;
   text-align: center;
-  margin: 20px;
+  margin: 25px 10px;
+}
+
+.telecharger a {
+  display: inline-block;
+  text-decoration: none;
 }
 
 #message { color: #555; }
+
+#messageCommande {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.info {
+  color: #555;
+  font-size: 14px;
+}
+
+@media(max-width: 350px) {
+  .produits { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 
@@ -126,6 +167,7 @@ button:disabled {
 </p>
 
 <main>
+
   <input
     id="recherche"
     placeholder="🔎 Rechercher un produit...">
@@ -137,20 +179,83 @@ button:disabled {
   <div class="produits" id="produits"></div>
 
   <section class="panier">
+
     <h2>🛒 Mon panier</h2>
+
     <div id="articlesPanier">
       Votre panier est vide.
     </div>
+
     <h3 id="total">Total : 0 F CFA</h3>
-    <p>
-      La commande en ligne sera activée
-      après la configuration sécurisée
-      de Firebase.
-    </p>
-    <button disabled>
-      Commander (bientôt disponible)
+
+    <button id="ouvrirCommande" disabled>
+      Commander
     </button>
+
   </section>
+
+  <section class="commande" id="formulaireCommande">
+
+    <h2>📦 Informations de livraison</h2>
+
+    <p class="info">
+      Pas besoin de créer un compte.
+      Remplissez simplement les informations ci-dessous.
+    </p>
+
+    <form id="formCommande">
+
+      <label>Nom complet</label>
+      <input
+        id="nomClient"
+        type="text"
+        placeholder="Votre nom complet"
+        required
+        maxlength="100">
+
+      <label>Numéro de téléphone</label>
+      <input
+        id="telephone"
+        type="tel"
+        placeholder="Exemple : 0700000000"
+        required
+        maxlength="20">
+
+      <label>Adresse de livraison</label>
+      <textarea
+        id="adresse"
+        placeholder="Ville, quartier, repère..."
+        required
+        maxlength="500"
+        rows="3"></textarea>
+
+      <label>Mode de paiement</label>
+
+      <select id="paiement" required>
+        <option value="">Choisir un paiement</option>
+        <option value="Paiement à la livraison">
+          Paiement à la livraison
+        </option>
+        <option value="Mobile Money">
+          Mobile Money
+        </option>
+      </select>
+
+      <button type="submit" id="validerCommande">
+        ✅ Confirmer ma commande
+      </button>
+
+      <button type="button" id="annulerCommande"
+        style="background:#777; margin-top:10px;">
+        Retour au panier
+      </button>
+
+    </form>
+
+    <p id="messageCommande"></p>
+
+  </section>
+
 </main>
 
 <div class="telecharger">
@@ -168,14 +273,23 @@ from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import {
   getFirestore,
   collection,
-  getDocs
+  getDocs,
+  getDoc,
+  doc,
+  setDoc,
+  serverTimestamp
 }
 from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
-// ==================================================
-// VIE ESPOIR MARKETING
-// CONFIGURATION FIREBASE WEB
-// ==================================================
+import {
+  getAuth,
+  signInAnonymously
+}
+from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+
+// ==============================================
+// CONFIGURATION FIREBASE
+// ==============================================
 
 const firebaseConfig = {
   apiKey: "AIzaSyA95GWxmQKfdqPAkVURrLIDKQTvxnlIB24",
@@ -189,23 +303,67 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const auth = getAuth(app);
+
+// ==============================================
+// ELEMENTS
+// ==============================================
 
 const zone = document.getElementById("produits");
 const message = document.getElementById("message");
 const recherche = document.getElementById("recherche");
 
+const zonePanier =
+  document.getElementById("articlesPanier");
+
+const totalZone =
+  document.getElementById("total");
+
+const boutonCommander =
+  document.getElementById("ouvrirCommande");
+
+const formulaire =
+  document.getElementById("formulaireCommande");
+
+const formCommande =
+  document.getElementById("formCommande");
+
+const messageCommande =
+  document.getElementById("messageCommande");
+
+const boutonValider =
+  document.getElementById("validerCommande");
+
 let produits = [];
 let panier = [];
+let commandeEnCours = false;
 
-// ==================================================
+// ==============================================
+// AUTHENTIFICATION ANONYME
+// ==============================================
+
+async function assurerConnexion() {
+
+  if (auth.currentUser) {
+    return auth.currentUser;
+  }
+
+  const resultat = await signInAnonymously(auth);
+
+  return resultat.user;
+}
+
+// ==============================================
 // AFFICHAGE DES PRODUITS
-// ==================================================
+// ==============================================
 
 function afficherProduits() {
+
   zone.replaceChildren();
 
   const terme = recherche.value
-    .trim().toLowerCase();
+    .trim()
+    .toLowerCase();
 
   const liste = produits.filter(p =>
     p.nom.toLowerCase().includes(terme)
@@ -219,6 +377,7 @@ function afficherProduits() {
   message.textContent = "";
 
   liste.forEach(produit => {
+
     const carte = document.createElement("article");
     carte.className = "produit";
 
@@ -227,7 +386,7 @@ function afficherProduits() {
 
     const photo = produit.images.find(
       url => typeof url === "string" &&
-      url.startsWith("https://")
+      /^https:\/\//i.test(url)
     );
 
     if (photo) {
@@ -241,10 +400,12 @@ function afficherProduits() {
 
     const prix = document.createElement("p");
     prix.className = "prix";
+
     prix.textContent =
       produit.prix.toLocaleString("fr-FR") + " F CFA";
 
     const stock = document.createElement("p");
+
     stock.className =
       produit.stock > 0 ? "stock" : "rupture";
 
@@ -253,94 +414,137 @@ function afficherProduits() {
       : "Indisponible";
 
     const bouton = document.createElement("button");
+
     bouton.textContent = "+ Panier";
-    bouton.disabled = produit.stock <= 0;
+
+    bouton.disabled =
+      produit.stock <= 0 || !produit.vendeurId;
 
     bouton.addEventListener("click", () => {
       ajouterAuPanier(produit);
     });
 
     carte.append(image, nom, prix, stock, bouton);
+
     zone.appendChild(carte);
+
   });
 }
 
-// ==================================================
+// ==============================================
 // CHARGEMENT FIRESTORE
-// ==================================================
+// ==============================================
 
 async function chargerProduits() {
+
   try {
+
     const resultat = await getDocs(
       collection(db, "Produits")
     );
 
-    produits = resultat.docs.map(doc => {
-      const p = doc.data();
+    produits = resultat.docs.map(docProduit => {
+
+      const p = docProduit.data();
 
       const images = Array.isArray(p.images)
         ? p.images
         : (p.image ? [p.image] : []);
 
       return {
-        id: doc.id,
-        nom: String(p.nom ?? p.Nom ?? p.name ?? "Produit"),
-        prix: Number(p.prix ?? p.Prix ?? 0) || 0,
-        stock: Number(p.stock ?? 0) || 0,
-        images
+
+        id: docProduit.id,
+
+        nom: String(
+          p.nom ?? p.Nom ?? p.name ?? "Produit"
+        ),
+
+        prix: Number(
+          p.prix ?? p.Prix ?? 0
+        ) || 0,
+
+        stock: Math.max(
+          0,
+          Number(p.stock ?? 0) || 0
+        ),
+
+        images,
+
+        vendeurId: String(p.vendeurId ?? ""),
+
+        vendeur: String(p.vendeur ?? "")
+
       };
+
     });
 
     afficherProduits();
 
   } catch (erreur) {
+
     console.error("Erreur Firebase :", erreur);
+
     message.textContent =
       "Impossible de charger les produits. " +
-      "Vérifiez la connexion et les autorisations Firestore.";
+      "Vérifiez les autorisations Firestore.";
+
   }
 }
 
-// ==================================================
-// PANIER LOCAL
-// ==================================================
+// ==============================================
+// AJOUT AU PANIER
+// ==============================================
 
 function ajouterAuPanier(produit) {
+
   const article = panier.find(
     p => p.id === produit.id
   );
 
   if (article) {
+
     if (article.quantite >= produit.stock) {
-      alert("Stock insuffisant");
+      alert("Stock insuffisant.");
       return;
     }
+
     article.quantite++;
+
   } else {
+
     panier.push({
+
       id: produit.id,
       nom: produit.nom,
       prix: produit.prix,
-      quantite: 1
+      quantite: 1,
+      vendeurId: produit.vendeurId
+
     });
+
   }
 
   afficherPanier();
 }
 
+// ==============================================
+// AFFICHAGE DU PANIER
+// ==============================================
+
 function afficherPanier() {
-  const zonePanier =
-    document.getElementById("articlesPanier");
 
   zonePanier.replaceChildren();
 
   let total = 0;
 
   if (panier.length === 0) {
+
     zonePanier.textContent = "Votre panier est vide.";
+
   }
 
   panier.forEach(article => {
+
     const ligne = document.createElement("div");
     ligne.className = "panier-ligne";
 
@@ -349,22 +553,326 @@ function afficherPanier() {
 
     total += montant;
 
-    ligne.textContent =
+    const texte = document.createElement("p");
+
+    texte.textContent =
       article.nom + " × " + article.quantite +
       " — " + montant.toLocaleString("fr-FR") +
       " F CFA";
 
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const moins = document.createElement("button");
+    moins.textContent = "−";
+
+    moins.addEventListener("click", () => {
+
+      article.quantite--;
+
+      if (article.quantite <= 0) {
+        panier = panier.filter(p => p.id !== article.id);
+      }
+
+      afficherPanier();
+
+    });
+
+    const plus = document.createElement("button");
+    plus.textContent = "+";
+
+    plus.addEventListener("click", () => {
+
+      const produit = produits.find(
+        p => p.id === article.id
+      );
+
+      if (!produit || article.quantite >= produit.stock) {
+        alert("Stock insuffisant.");
+        return;
+      }
+
+      article.quantite++;
+      afficherPanier();
+
+    });
+
+    actions.append(moins, plus);
+    ligne.append(texte, actions);
     zonePanier.appendChild(ligne);
+
   });
 
-  document.getElementById("total").textContent =
+  totalZone.textContent =
     "Total : " + total.toLocaleString("fr-FR") +
     " F CFA";
+
+  boutonCommander.disabled = panier.length === 0;
+
 }
+
+// ==============================================
+// OUVRIR LE FORMULAIRE DE COMMANDE
+// ==============================================
+
+boutonCommander.addEventListener("click", () => {
+
+  if (panier.length === 0) {
+    alert("Votre panier est vide.");
+    return;
+  }
+
+  formulaire.style.display = "block";
+
+  formulaire.scrollIntoView({
+    behavior: "smooth"
+  });
+
+});
+
+// ==============================================
+// ANNULER LA COMMANDE
+// ==============================================
+
+document.getElementById("annulerCommande")
+.addEventListener("click", () => {
+
+  formulaire.style.display = "none";
+
+});
+
+// ==============================================
+// ENREGISTRER LES COMMANDES FIREBASE
+// ==============================================
+
+formCommande.addEventListener("submit", async (event) => {
+
+  event.preventDefault();
+
+  if (commandeEnCours) return;
+
+  if (panier.length === 0) {
+    alert("Votre panier est vide.");
+    return;
+  }
+
+  const nomClient =
+    document.getElementById("nomClient")
+    .value.trim();
+
+  const telephone =
+    document.getElementById("telephone")
+    .value.trim();
+
+  const adresse =
+    document.getElementById("adresse")
+    .value.trim();
+
+  const paiement =
+    document.getElementById("paiement").value;
+
+  if (!nomClient || !telephone || !adresse || !paiement) {
+
+    alert("Veuillez remplir toutes les informations.");
+    return;
+
+  }
+
+  if (!/^[0-9+()\s.-]{8,20}$/.test(telephone)) {
+    alert("Veuillez vérifier votre numéro de téléphone.");
+    return;
+  }
+
+  // Vérifier les vendeurs des produits
+  if (panier.some(p => !p.vendeurId)) {
+    alert("Un produit ne possède pas d'identifiant vendeur. Contactez le vendeur.");
+    return;
+  }
+
+  commandeEnCours = true;
+  boutonValider.disabled = true;
+  boutonValider.textContent = "Enregistrement en cours...";
+  messageCommande.textContent =
+    "Connexion sécurisée et enregistrement de votre commande...";
+
+  try {
+
+    // Connexion anonyme automatique
+    const utilisateur = await assurerConnexion();
+
+    const clientId = utilisateur.uid;
+
+    // Vérifier à nouveau les produits et leurs stocks
+    for (const article of panier) {
+
+      const reference = doc(db, "Produits", article.id);
+
+      const resultat = await getDoc(reference);
+
+      if (!resultat.exists()) {
+        throw new Error(
+          "Le produit " + article.nom + " n'existe plus."
+        );
+      }
+
+      const donnees = resultat.data();
+
+      if (String(donnees.vendeurId ?? "") !== article.vendeurId) {
+        throw new Error(
+          "Le vendeur du produit a changé. Actualisez la boutique."
+        );
+      }
+
+      const stockActuel = Number(donnees.stock ?? 0);
+
+      if (stockActuel < article.quantite) {
+        throw new Error(
+          "Stock insuffisant pour : " + article.nom
+        );
+      }
+
+      const prixActuel = Number(donnees.prix ?? 0);
+
+      if (prixActuel !== article.prix) {
+        throw new Error(
+          "Le prix de " + article.nom +
+          " a changé. Actualisez votre panier."
+        );
+      }
+
+    }
+
+    // Regrouper les produits par vendeur
+    const groupes = {};
+
+    panier.forEach(article => {
+
+      if (!groupes[article.vendeurId]) {
+        groupes[article.vendeurId] = [];
+      }
+
+      groupes[article.vendeurId].push(article);
+
+    });
+
+    // Une commande distincte par vendeur
+    // pour respecter les règles Firestore
+    for (const vendeurId of Object.keys(groupes)) {
+
+      const articles = groupes[vendeurId];
+
+      const montant = articles.reduce(
+        (somme, article) =>
+          somme + article.prix * article.quantite,
+        0
+      );
+
+      const referenceCommande =
+        doc(collection(db, "Commandes"));
+
+      const listeProduits = articles.map(article => ({
+
+        produitId: article.id,
+        nom: article.nom,
+        prix: article.prix,
+        quantite: article.quantite,
+        sousTotal: article.prix * article.quantite
+
+      }));
+
+      const nomsProduits = articles.map(article =>
+        article.nom + " x " + article.quantite
+      ).join(", ");
+
+      await setDoc(referenceCommande, {
+
+        id: referenceCommande.id,
+
+        clientId: clientId,
+
+        client: nomClient,
+
+        telephone: telephone,
+
+        adresse: adresse,
+
+        produit: nomsProduits,
+
+        produits: listeProduits,
+
+        montant: montant,
+
+        paiement: paiement,
+
+        statut: "Nouvelle",
+
+        vendeurId: vendeurId,
+
+        dateCommande: serverTimestamp()
+
+      });
+
+    }
+
+    // Confirmation
+    panier = [];
+    afficherPanier();
+
+    formCommande.reset();
+
+    formulaire.style.display = "none";
+
+    messageCommande.textContent =
+      "✅ Votre commande a été enregistrée avec succès !";
+
+    alert(
+      "Félicitations ! Votre commande a été envoyée avec succès."
+    );
+
+  } catch (erreur) {
+
+    console.error("Erreur commande :", erreur);
+
+    let detail = erreur.message || "Erreur inconnue";
+
+    if (erreur.code === "permission-denied") {
+      detail =
+        "Firebase a refusé la commande. Vérifiez les règles Firestore et l'authentification.";
+    }
+
+    messageCommande.textContent =
+      "❌ Échec de la commande : " + detail;
+
+    alert(
+      "La commande n'a pas été enregistrée.\n" + detail
+    );
+
+  } finally {
+
+    commandeEnCours = false;
+
+    boutonValider.disabled = false;
+
+    boutonValider.textContent =
+      "✅ Confirmer ma commande";
+
+  }
+
+});
+
+// ==============================================
+// RECHERCHE
+// ==============================================
 
 recherche.addEventListener("input", afficherProduits);
 
+// ==============================================
+// DEMARRAGE
+// ==============================================
+
 chargerProduits();
+
+afficherPanier();
 
 </script>
 
