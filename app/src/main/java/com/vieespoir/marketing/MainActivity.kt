@@ -5396,9 +5396,16 @@ private fun rendreUiEspaceVendeur(compte: Compte) {
 // ========================================================
 // MES PRODUITS VENDEUR (MODERNISÉ)
 // ========================================================
+  
+// ========================================================
+// VIE ESPOIR MARKETING
+// GESTION PROFESSIONNELLE DES PRODUITS
+// ========================================================
 
 private fun afficherMesProduitsVendeur() {
+
     val compte = compteActuel()
+
     if (compte == null) {
         afficherConnexion()
         return
@@ -5406,28 +5413,145 @@ private fun afficherMesProduitsVendeur() {
 
     val uidAuth = FirebaseAuth.getInstance().currentUser?.uid
     val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
-    val estAdmin = compte.id == uidAdmin ||
+
+    val estAdmin =
+        compte.id == uidAdmin ||
         uidAuth == uidAdmin ||
         compte.type.equals("admin", ignoreCase = true)
 
     val root = layoutBase()
-    root.addView(titre("🛍️ Mes produits"))
+
+    root.setPadding(16, 12, 16, 20)
+    root.setBackgroundColor(Color.rgb(244, 248, 245))
+
+    // ====================================================
+    // TITRE
+    // ====================================================
+
+    val entete = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(18, 22, 18, 22)
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(Color.rgb(20, 95, 53))
+            cornerRadius = 24f
+        }
+    }
+
+    entete.addView(
+        texte("GESTION DES PRODUITS", 23f).apply {
+            setTextColor(Color.WHITE)
+            setTypeface(null, android.graphics.Typeface.BOLD)
+        }
+    )
+
+    entete.addView(
+        texte("Gérez votre boutique en toute simplicité", 14f).apply {
+            setTextColor(Color.WHITE)
+            setPadding(0, 8, 0, 0)
+        }
+    )
+
+    root.addView(entete)
+
+    // ====================================================
+    // STATISTIQUES
+    // ====================================================
 
     val liste = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
     }
+
     root.addView(liste)
 
+    val produitsVendeur = produits.filter { produit ->
+
+        estAdmin ||
+        produit.vendeurId == compte.id ||
+        (uidAuth != null && produit.vendeurId == uidAuth) ||
+        (
+            produit.vendeurId.isBlank() &&
+            (
+                produit.vendeur == compte.nom ||
+                produit.entreprise == compte.entreprise
+            )
+        )
+    }
+
+    val disponibles = produitsVendeur.count {
+        it.actif && it.stock > 0
+    }
+
+    val stockTotal = produitsVendeur.sumOf {
+        it.stock
+    }
+
+    val statistiques = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(0, 15, 0, 15)
+    }
+
+    fun ajouterStatistique(titreStat: String, valeur: String) {
+
+        val carte = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(12, 16, 12, 16)
+            background =
+                android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    cornerRadius = 18f
+                    setStroke(1, Color.rgb(225, 235, 228))
+                }
+
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            ).apply {
+                marginEnd = 6
+                marginStart = 6
+            }
+        }
+
+        carte.addView(
+            texte(valeur, 25f).apply {
+                setTextColor(Color.rgb(20, 95, 53))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                gravity = Gravity.CENTER
+            }
+        )
+
+        carte.addView(
+            texte(titreStat, 12f).apply {
+                setTextColor(Color.DKGRAY)
+                gravity = Gravity.CENTER
+            }
+        )
+
+        statistiques.addView(carte)
+    }
+
+    ajouterStatistique("Produits", produitsVendeur.size.toString())
+    ajouterStatistique("Disponibles", disponibles.toString())
+    ajouterStatistique("Stock total", stockTotal.toString())
+
+    root.addView(statistiques)
+
+    // ====================================================
+    // SAUVEGARDE FIREBASE
+    // ====================================================
+
     fun sauvegarderGestion(produit: Produit) {
-        val uidActuel = FirebaseAuth.getInstance().currentUser?.uid
-        if (uidActuel == null) {
-            toast("Session expirée : veuillez vous reconnecter")
+
+        val utilisateur = FirebaseAuth.getInstance().currentUser
+
+        if (utilisateur == null) {
+            toast("Session expirée")
             afficherConnexion()
             return
         }
 
         if (produit.vendeurId.isBlank() && !estAdmin) {
-            produit.vendeurId = uidActuel
+            produit.vendeurId = utilisateur.uid
         }
 
         if (produit.stock <= 0) {
@@ -5447,102 +5571,285 @@ private fun afficherMesProduitsVendeur() {
             "entreprise" to produit.entreprise,
             "vendeurId" to produit.vendeurId,
             "actif" to produit.actif,
-            "disponible" to (produit.stock > 0 && produit.actif)
+            "disponible" to (produit.stock > 0 && produit.actif),
+            "videoUrl" to produit.videoUrl,
+            "videoMiniature" to produit.videoMiniature
         )
 
-        db.collection("Produits")
+        FirebaseFirestore.getInstance()
+            .collection("Produits")
             .document(produit.id)
-            .set(donnees, com.google.firebase.firestore.SetOptions.merge())
+            .set(
+                donnees,
+                com.google.firebase.firestore.SetOptions.merge()
+            )
             .addOnSuccessListener {
+
                 sauvegarderProduitsLocalement()
-                toast("Produit mis à jour avec succès")
+
+                toast("✅ Produit enregistré avec succès")
+
                 afficherMesProduitsVendeur()
             }
             .addOnFailureListener { erreur ->
-                val msg = if (erreur.message?.contains("PERMISSION_DENIED", ignoreCase = true) == true) {
-                    "Accès refusé : vérifiez les règles Firestore ou votre propriété sur ce produit."
-                } else {
+
+                toast(
                     "Erreur Firebase : ${erreur.localizedMessage}"
-                }
-                toast(msg)
+                )
             }
     }
 
+    // ====================================================
+    // MODIFICATION COMPLETE
+    // ====================================================
+
     fun afficherModification(produit: Produit) {
+
         val formulaire = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(25, 10, 25, 10)
+            setPadding(24, 12, 24, 12)
         }
 
-        val champNom = android.widget.EditText(this).apply {
+        val champNom = EditText(this).apply {
             hint = "Nom du produit"
             setText(produit.nom)
         }
 
-        val champPrix = android.widget.EditText(this).apply {
-            hint = "Prix"
+        val champPrix = EditText(this).apply {
+            hint = "Prix de vente (FCFA)"
             setText(produit.prix)
         }
 
-        val champDescription = android.widget.EditText(this).apply {
-            hint = "Description"
-            setText(produit.description)
-            minLines = 2
+        val champCategorie = EditText(this).apply {
+            hint = "Catégorie"
+            setText(produit.categorie)
         }
 
+        val champStock = EditText(this).apply {
+            hint = "Quantité en stock"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText(produit.stock.toString())
+        }
+
+        val champDescription = EditText(this).apply {
+            hint = "Description du produit"
+            setText(produit.description)
+            minLines = 3
+            gravity = Gravity.TOP
+        }
+
+        formulaire.addView(texte("INFORMATIONS DU PRODUIT", 15f))
         formulaire.addView(champNom)
         formulaire.addView(champPrix)
+        formulaire.addView(champCategorie)
+        formulaire.addView(champStock)
         formulaire.addView(champDescription)
 
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Modifier le produit")
+        val dialogue = AlertDialog.Builder(this)
+            .setTitle("✏️ Modifier le produit")
             .setView(formulaire)
             .setNegativeButton("Annuler", null)
-            .setPositiveButton("Enregistrer") { _, _ ->
-                val nom = champNom.text.toString().trim()
-                val prix = champPrix.text.toString().trim()
+            .setPositiveButton("Enregistrer", null)
+            .setNeutralButton("🗑️ Supprimer", null)
+            .create()
 
-                if (nom.isEmpty() || prix.isEmpty()) {
-                    toast("Veuillez remplir le nom et le prix")
+        dialogue.setOnShowListener {
+
+            dialogue.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener {
+
+                    val nom = champNom.text.toString().trim()
+                    val prix = champPrix.text.toString().trim()
+                    val categorie = champCategorie.text.toString().trim()
+                    val stock = champStock.text.toString().toIntOrNull()
+                    val description = champDescription.text.toString().trim()
+
+                    if (
+                        nom.isEmpty() ||
+                        prix.isEmpty() ||
+                        categorie.isEmpty() ||
+                        stock == null ||
+                        stock < 0
+                    ) {
+                        toast("Vérifiez les informations du produit")
+                        return@setOnClickListener
+                    }
+
+                    produit.nom = nom
+                    produit.prix = prix
+                    produit.categorie = categorie
+                    produit.stock = stock
+                    produit.description = description
+
+                    dialogue.dismiss()
+
+                    sauvegarderGestion(produit)
+                }
+
+            dialogue.getButton(AlertDialog.BUTTON_NEUTRAL)
+                .setOnClickListener {
+
+                    dialogue.dismiss()
+                    supprimerProduit(produit)
+                }
+        }
+
+        dialogue.show()
+    }
+
+    // ====================================================
+    // AJOUTER UNE PHOTO PAR URL
+    // ====================================================
+
+    fun ajouterPhotoURL(produit: Produit) {
+
+        val champ = EditText(this).apply {
+            hint = "Adresse URL de la photo"
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Ajouter une photo")
+            .setView(champ)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Ajouter") { _, _ ->
+
+                val url = champ.text.toString().trim()
+
+                if (
+                    !url.startsWith("https://") &&
+                    !url.startsWith("http://")
+                ) {
+                    toast("Adresse de photo invalide")
                     return@setPositiveButton
                 }
 
-                produit.nom = nom
-                produit.prix = prix
-                produit.description = champDescription.text.toString().trim()
-                sauvegarderGestion(produit)
+                if (!produit.images.contains(url)) {
+                    produit.images.add(url)
+                    sauvegarderGestion(produit)
+                } else {
+                    toast("Cette photo existe déjà")
+                }
             }
             .show()
     }
 
+    // ====================================================
+    // RETIRER UNE PHOTO
+    // ====================================================
+
+    fun retirerPhoto(produit: Produit) {
+
+        if (produit.images.isEmpty()) {
+            toast("Aucune photo disponible")
+            return
+        }
+
+        val photos = produit.images.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("Choisir la photo à retirer")
+            .setItems(photos) { _, position ->
+
+                AlertDialog.Builder(this)
+                    .setTitle("Retirer cette photo ?")
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton("Retirer") { _, _ ->
+
+                        produit.images.removeAt(position)
+
+                        sauvegarderGestion(produit)
+                    }
+                    .show()
+            }
+            .setNegativeButton("Fermer", null)
+            .show()
+    }
+
+    // ====================================================
+    // SUPPRIMER DEFINITIVEMENT
+    // ====================================================
+
+    fun supprimerProduit(produit: Produit) {
+
+        AlertDialog.Builder(this)
+            .setTitle("⚠️ Supprimer le produit")
+            .setMessage(
+                "Voulez-vous vraiment supprimer définitivement ${produit.nom} ?"
+            )
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Supprimer") { _, _ ->
+
+                FirebaseFirestore.getInstance()
+                    .collection("Produits")
+                    .document(produit.id)
+                    .delete()
+                    .addOnSuccessListener {
+
+                        produits.removeAll {
+                            it.id == produit.id
+                        }
+
+                        sauvegarderProduitsLocalement()
+
+                        toast("Produit supprimé définitivement")
+
+                        afficherMesProduitsVendeur()
+                    }
+                    .addOnFailureListener { erreur ->
+
+                        toast(
+                            "Suppression impossible : ${erreur.localizedMessage}"
+                        )
+                    }
+            }
+            .show()
+    }
+
+    // ====================================================
+    // MODIFIER LE STOCK
+    // ====================================================
+
     fun modifierStock(produit: Produit, ajouter: Boolean) {
-        val champ = android.widget.EditText(this).apply {
+
+        val champ = EditText(this).apply {
             hint = "Quantité"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
         }
 
-        android.app.AlertDialog.Builder(this)
-            .setTitle(if (ajouter) "Augmenter le stock" else "Diminuer le stock")
+        AlertDialog.Builder(this)
+            .setTitle(
+                if (ajouter) "Ajouter au stock"
+                else "Retirer du stock"
+            )
             .setView(champ)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Valider") { _, _ ->
-                val quantite = champ.text.toString().toIntOrNull()
+
+                val quantite =
+                    champ.text.toString().toIntOrNull()
+
                 if (quantite == null || quantite <= 0) {
                     toast("Quantité invalide")
                     return@setPositiveButton
                 }
 
                 if (ajouter) {
+
                     produit.stock += quantite
-                    if (!produit.actif && produit.stock > 0) {
+
+                    if (produit.stock > 0) {
                         produit.actif = true
                     }
+
                 } else {
+
                     if (quantite > produit.stock) {
                         toast("Stock insuffisant")
                         return@setPositiveButton
                     }
+
                     produit.stock -= quantite
+
                     if (produit.stock == 0) {
                         produit.actif = false
                     }
@@ -5553,95 +5860,181 @@ private fun afficherMesProduitsVendeur() {
             .show()
     }
 
-    var nombre = 0
+    // ====================================================
+    // LISTE DES PRODUITS
+    // ====================================================
 
-    for (produit in produits) {
-        val appartient =
-            produit.vendeurId == compte.id ||
-                (uidAuth != null && produit.vendeurId == uidAuth) ||
-                (
-                    produit.vendeurId.isBlank() &&
-                        (
-                            produit.vendeur == compte.nom ||
-                                produit.entreprise == compte.entreprise
-                            )
-                    )
-
-        if (estAdmin || appartient) {
-            val bloc = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(12, 12, 12, 20)
-                setBackgroundColor(Color.WHITE)
-            }
-
-            ajouterCarteProduit(bloc, produit)
-
-            val statutTexte = when {
-                produit.stock <= 0 -> "⚠️ Rupture de stock (0)"
-                produit.actif -> "🟢 En vente • Stock : ${produit.stock}"
-                else -> "🔴 Masqué • Stock : ${produit.stock}"
-            }
-
-            bloc.addView(
-                texte(statutTexte, 15f).apply {
-                    setPadding(0, 8, 0, 8)
-                }
-            )
-
-            bloc.addView(
-                bouton("✏️ Modifier le produit") {
-                    afficherModification(produit)
-                }
-            )
-
-            val ligneStock = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-            }
-
-            val btnMoins = bouton("➖") { modifierStock(produit, false) }.apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            val btnPlus = bouton("➕") { modifierStock(produit, true) }.apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-
-            ligneStock.addView(btnMoins)
-            ligneStock.addView(btnPlus)
-            bloc.addView(ligneStock)
-
-            bloc.addView(
-                bouton(
-                    if (produit.actif) "👁️ Masquer de la boutique"
-                    else "🛍️ Remettre en vente"
-                ) {
-                    if (!produit.actif && produit.stock <= 0) {
-                        toast("Ajoutez du stock avant de remettre le produit en vente")
-                        return@bouton
-                    }
-                    produit.actif = !produit.actif
-                    sauvegarderGestion(produit)
-                }
-            )
-
-            liste.addView(bloc)
-            nombre++
+    root.addView(
+        texte("MES PRODUITS", 20f).apply {
+            setTextColor(Color.rgb(25, 75, 45))
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(5, 12, 5, 12)
         }
-    }
+    )
 
-    if (nombre == 0) {
+    if (produitsVendeur.isEmpty()) {
+
         liste.addView(
-            texte("Vous n'avez encore aucun produit.", 17f).apply {
+            texte("Vous n'avez encore aucun produit.", 16f).apply {
                 gravity = Gravity.CENTER
-                setPadding(10, 35, 10, 35)
+                setPadding(20, 40, 20, 40)
             }
         )
     }
 
+    for (produit in produitsVendeur) {
+
+        val bloc = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(15, 15, 15, 15)
+
+            background =
+                android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    cornerRadius = 22f
+                    setStroke(1, Color.rgb(225, 235, 228))
+                }
+
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = 18
+            }
+        }
+
+        // Photo et informations existantes
+        ajouterCarteProduit(bloc, produit)
+
+        bloc.addView(
+            texte(produit.nom, 19f).apply {
+                setTextColor(Color.rgb(25, 75, 45))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(0, 10, 0, 5)
+            }
+        )
+
+        bloc.addView(
+            texte("${produit.prix} FCFA", 18f).apply {
+                setTextColor(Color.rgb(25, 125, 65))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            }
+        )
+
+        bloc.addView(
+            texte("Catégorie : ${produit.categorie}", 14f)
+        )
+
+        bloc.addView(
+            texte(
+                "Stock : ${produit.stock} unités",
+                14f
+            )
+        )
+
+        val statut = when {
+            produit.stock <= 0 -> "Rupture de stock"
+            produit.actif -> "Disponible en boutique"
+            else -> "Produit masqué"
+        }
+
+        bloc.addView(
+            texte(
+                statut,
+                14f
+            ).apply {
+                setTextColor(
+                    if (produit.actif && produit.stock > 0)
+                        Color.rgb(25, 130, 65)
+                    else
+                        Color.rgb(190, 75, 55)
+                )
+                setPadding(0, 7, 0, 10)
+            }
+        )
+
+        // Modifier
+        bloc.addView(
+            bouton("✏️ Modifier les informations") {
+                afficherModification(produit)
+            }
+        )
+
+        // Gestion des photos
+        bloc.addView(
+            bouton("📸 Ajouter une photo (URL)") {
+                ajouterPhotoURL(produit)
+            }
+        )
+
+        bloc.addView(
+            bouton("🖼️ Retirer une photo") {
+                retirerPhoto(produit)
+            }
+        )
+
+        // Gestion du stock
+        val ligneStock = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+
+        ligneStock.addView(
+            bouton("➖ Retirer stock") {
+                modifierStock(produit, false)
+            },
+            LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+        )
+
+        ligneStock.addView(
+            bouton("➕ Ajouter stock") {
+                modifierStock(produit, true)
+            },
+            LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+        )
+
+        bloc.addView(ligneStock)
+
+        // Visibilité boutique
+        bloc.addView(
+            bouton(
+                if (produit.actif)
+                    "👁️ Masquer de la boutique"
+                else
+                    "🛍️ Remettre en vente"
+            ) {
+
+                if (!produit.actif && produit.stock <= 0) {
+                    toast("Ajoutez du stock avant la remise en vente")
+                    return@bouton
+                }
+
+                produit.actif = !produit.actif
+
+                sauvegarderGestion(produit)
+            }
+        )
+
+        // Suppression
+        bloc.addView(
+            bouton("🗑️ Supprimer définitivement") {
+                supprimerProduit(produit)
+            }
+        )
+
+        liste.addView(bloc)
+    }
+
     setContentView(scroll(root))
 }
-            
-
-                    
+                 
 // ========================================================  
 // COMPTE  
 // ========================================================  
