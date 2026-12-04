@@ -699,6 +699,181 @@ private fun toast(
     ).show()  
 }  
 
+
+ // ========================================================
+ // VIE ESPOIR MARKETING
+ // SYSTEME PHOTO ET VIDEO
+ // ========================================================
+
+ // 1. PRENDRE UNE PHOTO
+ private fun prendrePhotoProduit() {
+     val intention = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+
+     if (intention.resolveActivity(packageManager) != null) {
+         startActivityForResult(intention, CAMERA_REQUEST)
+     } else {
+         toast("Caméra photo indisponible")
+     }
+ }
+
+ // 2. CHOISIR PLUSIEURS PHOTOS
+ private fun choisirPhotosProduit() {
+     val intention = Intent(Intent.ACTION_GET_CONTENT).apply {
+         type = "image/*"
+         putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+     }
+
+     startActivityForResult(
+         Intent.createChooser(intention, "Choisir les photos"),
+         MULTI_GALLERY_REQUEST
+     )
+ }
+
+ // 3. CHOISIR UNE VIDEO
+ private fun choisirVideoProduit() {
+     val intention = Intent(Intent.ACTION_GET_CONTENT).apply {
+         type = "video/*"
+     }
+
+     startActivityForResult(
+         Intent.createChooser(intention, "Choisir une vidéo"),
+         VIDEO_GALLERY_REQUEST
+     )
+ }
+
+ // 4. FILMER UN PRODUIT
+ private fun filmerProduit() {
+     val intention = Intent(MediaStore.ACTION_VIDEO_CAPTURE)
+
+     if (intention.resolveActivity(packageManager) != null) {
+         startActivityForResult(intention, VIDEO_CAMERA_REQUEST)
+     } else {
+         toast("Caméra vidéo indisponible")
+     }
+ }
+
+ // 5. COPIER LES FICHIERS
+ private fun copierUriVersFichier(
+     uri: Uri,
+     type: String
+ ): String {
+     return try {
+         val extension = if (type == "video") ".mp4" else ".jpg"
+
+         val fichier = File(
+             cacheDir,
+             "${type}_${System.currentTimeMillis()}$extension"
+         )
+
+         contentResolver.openInputStream(uri)?.use { entree ->
+             fichier.outputStream().use { sortie ->
+                 entree.copyTo(sortie)
+             }
+         } ?: return ""
+
+         fichier.absolutePath
+
+     } catch (e: Exception) {
+         Log.e("MEDIA_PRODUIT", "Erreur de copie", e)
+         toast("Erreur de récupération du fichier")
+         ""
+     }
+ }
+
+ // 6. RECUPERATION DES PHOTOS ET VIDEOS
+ // ATTENTION : UN SEUL onActivityResult DANS LA CLASSE
+
+ override fun onActivityResult(
+     requestCode: Int,
+     resultCode: Int,
+     data: Intent?
+ ) {
+     super.onActivityResult(requestCode, resultCode, data)
+
+     if (resultCode != RESULT_OK) return
+
+     when (requestCode) {
+
+         CAMERA_REQUEST -> {
+             val bitmap = data?.extras?.get("data") as? Bitmap
+
+             if (bitmap != null) {
+                 try {
+                     val fichier = File(
+                         cacheDir,
+                         "photo_${System.currentTimeMillis()}.jpg"
+                     )
+
+                     FileOutputStream(fichier).use {
+                         bitmap.compress(
+                             Bitmap.CompressFormat.JPEG,
+                             90,
+                             it
+                         )
+                     }
+
+                     imagesProduit.add(fichier.absolutePath)
+                     imageProduit = fichier.absolutePath
+                     toast("Photo ajoutée avec succès")
+
+                 } catch (e: Exception) {
+                     Log.e("MEDIA_PRODUIT", "Erreur photo", e)
+                     toast("Erreur de sauvegarde de la photo")
+                 }
+             }
+         }
+
+         MULTI_GALLERY_REQUEST -> {
+             val clip = data?.clipData
+
+             if (clip != null) {
+                 for (i in 0 until clip.itemCount) {
+                     val chemin = copierUriVersFichier(
+                         clip.getItemAt(i).uri,
+                         "photo"
+                     )
+
+                     if (chemin.isNotBlank()) {
+                         imagesProduit.add(chemin)
+                         imageProduit = chemin
+                     }
+                 }
+             } else {
+                 data?.data?.let { uri ->
+                     val chemin = copierUriVersFichier(uri, "photo")
+
+                     if (chemin.isNotBlank()) {
+                         imagesProduit.add(chemin)
+                         imageProduit = chemin
+                     }
+                 }
+             }
+
+             toast("${imagesProduit.size} photo(s) sélectionnée(s)")
+         }
+
+         VIDEO_CAMERA_REQUEST -> {
+             val uri = data?.data
+
+             if (uri != null) {
+                 videoProduit = copierUriVersFichier(uri, "video")
+                 toast("Vidéo enregistrée")
+             } else {
+                 toast("Aucune vidéo récupérée")
+             }
+         }
+
+         VIDEO_GALLERY_REQUEST -> {
+             val uri = data?.data
+
+             if (uri != null) {
+                 videoProduit = copierUriVersFichier(uri, "video")
+                 toast("Vidéo sélectionnée")
+             }
+         }
+     }
+ }
+
 // ========================================================  
 // ACCUEIL  
 // ========================================================
