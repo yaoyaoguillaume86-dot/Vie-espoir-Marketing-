@@ -407,7 +407,8 @@ private var imageProduit = ""
 private val imagesProduit = ArrayList<String>()
 private var videoProduit = ""
   
-
+private val VIDEO_CAMERA_REQUEST = 103
+private val VIDEO_GALLERY_REQUEST = 104
 // ========================================================  
 // HISTORIQUE DES ÉCRANS  
 // ========================================================  
