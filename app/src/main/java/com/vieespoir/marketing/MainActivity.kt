@@ -1,12 +1,18 @@
+
 package com.vieespoir.marketing
 
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.ClipData
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -14,6 +20,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.text.InputType
+import android.text.TextUtils
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -22,27 +30,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
-import java.util.Locale
-import com.google.firebase.firestore.FirebaseFirestore 
-import com.google.firebase.firestore.ListenerRegistration
 import java.net.HttpURLConnection
 import java.net.URL
-import android.graphics.BitmapFactory
+import java.util.Locale
+
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
-import android.content.ClipData
-import android.text.TextUtils
-import android.util.Log
-import android.net.Uri
-import android.content.Intent
-import android.provider.MediaStore
-import android.widget.VideoView
-import android.widget.MediaController
-import androidx.activity.result.contract.ActivityResultContracts
-import java.io.File
+
 // ========================================================
 // VIE ESPOIR MARKETING
 // ECRAN DE BIENVENUE OFFICIEL AVEC LOGO LION
