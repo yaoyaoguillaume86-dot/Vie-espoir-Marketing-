@@ -409,6 +409,8 @@ private var videoProduit = ""
   
 private val VIDEO_CAMERA_REQUEST = 103
 private val VIDEO_GALLERY_REQUEST = 104
+private lateinit var zoneProduits: LinearLayout
+private lateinit var galeriePhotos: LinearLayout
 // ========================================================  
 // HISTORIQUE DES ÉCRANS  
 // ========================================================  
