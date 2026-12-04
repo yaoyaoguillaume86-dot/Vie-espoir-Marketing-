@@ -5599,6 +5599,42 @@ private fun afficherMesProduitsVendeur() {
             }
     }
 
+private fun supprimerProduit(produit: Produit) {
+
+    AlertDialog.Builder(this)
+        .setTitle("⚠️ Supprimer le produit")
+        .setMessage(
+            "Voulez-vous vraiment supprimer définitivement ${produit.nom} ?"
+        )
+        .setNegativeButton("Annuler", null)
+        .setPositiveButton("Supprimer") { _, _ ->
+
+            FirebaseFirestore.getInstance()
+                .collection("Produits")
+                .document(produit.id)
+                .delete()
+                .addOnSuccessListener {
+
+                    produits.removeAll {
+                        it.id == produit.id
+                    }
+
+                    sauvegarderProduitsLocalement()
+
+                    toast("Produit supprimé définitivement")
+
+                    afficherMesProduitsVendeur()
+                }
+                .addOnFailureListener { erreur ->
+
+                    toast(
+                        "Suppression impossible : ${erreur.localizedMessage}"
+                    )
+                }
+        }
+        .show()
+}
+
     // ====================================================
     // MODIFICATION COMPLETE
     // ====================================================
