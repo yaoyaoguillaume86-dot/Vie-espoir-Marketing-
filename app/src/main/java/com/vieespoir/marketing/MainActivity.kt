@@ -1951,7 +1951,7 @@ override fun onDestroy() {
 
 // ========================================================
 // VIE ESPOIR MARKETING
-// CARROUSEL AUTOMATIQUE - 30 SECONDES
+// CARROUSEL AUTOMATIQUE - 3 SECONDES
 // ========================================================
 
 private val accueilCarrouselHandler =
@@ -1966,25 +1966,31 @@ private fun arreterCarrouselAccueil() {
     accueilCarrouselRunnable = null
 }
 
+// ========================================================
+// CARROUSEL HORIZONTAL DES PRODUITS
+// ========================================================
+
 private fun ajouterCarrouselAccueil(
-    parent: LinearLayout
+    parent: LinearLayout,
+    liste: List<Produit>
 ) {
+
     arreterCarrouselAccueil()
 
-    if (produits.isEmpty()) return
+    if (liste.isEmpty()) return
 
     val densite = resources.displayMetrics.density
 
-    fun dp(v: Int): Int =
-        (v * densite).toInt()
+    fun dp(v: Int): Int = (v * densite).toInt()
 
     parent.addView(
-        titre("✨ Découvrez nos produits")
+        titre("✨ DÉCOUVREZ NOS PRODUITS")
     )
 
     val defilement = HorizontalScrollView(this).apply {
         isHorizontalScrollBarEnabled = false
         isFillViewport = false
+        overScrollMode = View.OVER_SCROLL_NEVER
     }
 
     val ligne = LinearLayout(this).apply {
@@ -1995,7 +2001,7 @@ private fun ajouterCarrouselAccueil(
     defilement.addView(ligne)
     parent.addView(defilement)
 
-    produits.forEach { produit ->
+    liste.forEach { produit ->
 
         val conteneur = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2017,10 +2023,9 @@ private fun ajouterCarrouselAccueil(
         )
     }
 
-    if (produits.size <= 1) return
+    if (liste.size <= 1) return
 
     val largeurEtape = dp(180)
-    var position = 0
 
     val animation = object : Runnable {
 
@@ -2036,35 +2041,43 @@ private fun ajouterCarrouselAccueil(
 
             if (maximum > 0) {
 
-                position += largeurEtape
+                val prochainePosition =
+                    defilement.scrollX + largeurEtape
 
-                if (position > maximum) {
-                    position = 0
+                if (prochainePosition >= maximum) {
+
+                    defilement.smoothScrollTo(0, 0)
+
+                } else {
+
+                    defilement.smoothScrollTo(
+                        prochainePosition,
+                        0
+                    )
                 }
-
-                defilement.smoothScrollTo(
-                    position,
-                    0
-                )
             }
 
             accueilCarrouselHandler.postDelayed(
-    this,
-    5_000L
-)
+                this,
+                3_000L
+            )
         }
     }
 
     accueilCarrouselRunnable = animation
 
-accueilCarrouselHandler.postDelayed(
-    animation,
-   5_000L
-)
+    defilement.post {
+        accueilCarrouselHandler.postDelayed(
+            animation,
+            3_000L
+        )
+    }
 }
 
 // ========================================================
-// FIN CARROUSEL AUTOMATIQUE
+// VIE ESPOIR MARKETING
+// AFFICHER LES PRODUITS SUR L'ACCUEIL
+// STYLE JUMIA - DEUX COLONNES
 // ========================================================
 
 private fun afficherProduitsAccueil() {
@@ -2079,17 +2092,25 @@ private fun afficherProduitsAccueil() {
         (valeur * densite).toInt()
 
     zoneProduits.setPadding(
-        dp(10), dp(4), dp(10), dp(16)
+        dp(10),
+        dp(4),
+        dp(10),
+        dp(16)
     )
 
     zoneProduits.clipToPadding = false
 
-    // Afficher uniquement les produits actifs
+    // ========================================================
+    // 1. PRODUITS DISPONIBLES
+    // ========================================================
+
     val produitsDisponibles = produits.filter {
         it.actif
     }
 
     if (produitsDisponibles.isEmpty()) {
+
+        arreterCarrouselAccueil()
 
         zoneProduits.addView(
             texte(
@@ -2097,8 +2118,12 @@ private fun afficherProduitsAccueil() {
                 16f
             ).apply {
                 gravity = Gravity.CENTER
+
                 setPadding(
-                    dp(12), dp(30), dp(12), dp(30)
+                    dp(12),
+                    dp(30),
+                    dp(12),
+                    dp(30)
                 )
             }
         )
@@ -2107,28 +2132,169 @@ private fun afficherProduitsAccueil() {
     }
 
     // ========================================================
-    // CARROUSEL AUTOMATIQUE
+    // 2. FONCTION TITRE DE SECTION
     // ========================================================
 
-    ajouterCarrouselAccueil(zoneProduits)
+    fun ajouterTitreSection(
+        nom: String,
+        description: String
+    ) {
+
+        zoneProduits.addView(
+            TextView(this).apply {
+
+                text = nom
+                textSize = 19f
+                setTextColor(VERT)
+                typeface = Typeface.DEFAULT_BOLD
+
+                setPadding(
+                    dp(4),
+                    dp(20),
+                    dp(4),
+                    dp(5)
+                )
+            }
+        )
+
+        zoneProduits.addView(
+            texte(
+                description,
+                12f
+            ).apply {
+                setPadding(
+                    dp(4),
+                    0,
+                    dp(4),
+                    dp(8)
+                )
+            }
+        )
+    }
 
     // ========================================================
-    // REGROUPEMENT PAR CATEGORIE
+    // 3. FONCTION PRODUITS HORIZONTAUX
     // ========================================================
+
+    fun ajouterRangeeHorizontale(
+        liste: List<Produit>
+    ) {
+
+        if (liste.isEmpty()) return
+
+        val defilement = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+
+        val ligne = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(
+                dp(3),
+                dp(5),
+                dp(3),
+                dp(10)
+            )
+        }
+
+        liste.forEach { produit ->
+
+            val carte = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+
+            ligne.addView(
+                carte,
+                LinearLayout.LayoutParams(
+                    dp(170),
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginEnd = dp(10)
+                }
+            )
+
+            ajouterCarteProduit(
+                parent = carte,
+                produit = produit,
+                compact = true
+            )
+        }
+
+        defilement.addView(ligne)
+
+        zoneProduits.addView(
+            defilement,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+    }
+
+    // ========================================================
+    // 4. CARROUSEL AUTOMATIQUE
+    // ========================================================
+
+    ajouterCarrouselAccueil(
+        zoneProduits,
+        produitsDisponibles
+    )
+
+    // ========================================================
+    // 5. PRODUITS A DECOUVRIR
+    // ========================================================
+
+    ajouterTitreSection(
+        "🔥 NOS PRODUITS À DÉCOUVRIR",
+        "Retrouvez une sélection de notre boutique."
+    )
+
+    ajouterRangeeHorizontale(
+        produitsDisponibles.take(8)
+    )
+
+    // ========================================================
+    // 6. NOUVELLES SELECTIONS
+    // ========================================================
+
+    ajouterTitreSection(
+        "✨ AUTRES PRODUITS",
+        "Découvrez encore plus de produits."
+    )
+
+    ajouterRangeeHorizontale(
+        produitsDisponibles.reversed().take(8)
+    )
+
+    // ========================================================
+    // 7. REGROUPEMENT PAR CATEGORIE
+    // ========================================================
+
+    ajouterTitreSection(
+        "🛍️ TOUTES NOS CATÉGORIES",
+        "Retrouvez tous nos produits par catégorie."
+    )
 
     val groupes = produitsDisponibles.groupBy { produit ->
 
         produit.categorie.trim()
-            .ifEmpty { "Autres produits" }
+            .ifEmpty {
+                "Autres produits"
+            }
     }
 
     for ((categorie, listeProduits) in groupes) {
 
+        // TITRE CATEGORIE
+
         val titreCategorie = TextView(this).apply {
 
-            text = categorie.replaceFirstChar {
-                if (it.isLowerCase()) it.titlecase()
-                else it.toString()
+            text = "🛍️ " + categorie.replaceFirstChar {
+                if (it.isLowerCase()) {
+                    it.titlecase()
+                } else {
+                    it.toString()
+                }
             }
 
             textSize = 20f
@@ -2136,7 +2302,10 @@ private fun afficherProduitsAccueil() {
             typeface = Typeface.DEFAULT_BOLD
 
             setPadding(
-                dp(4), dp(20), dp(4), dp(10)
+                dp(4),
+                dp(22),
+                dp(4),
+                dp(10)
             )
         }
 
@@ -2148,7 +2317,10 @@ private fun afficherProduitsAccueil() {
             )
         )
 
-        // Deux produits par rangée
+        // ====================================================
+        // DEUX PRODUITS PAR LIGNE
+        // ====================================================
+
         for (paire in listeProduits.chunked(2)) {
 
             val rangeeProduits = LinearLayout(this).apply {
@@ -2165,7 +2337,10 @@ private fun afficherProduitsAccueil() {
                     orientation = LinearLayout.VERTICAL
 
                     setPadding(
-                        dp(4), dp(4), dp(4), dp(8)
+                        dp(4),
+                        dp(4),
+                        dp(4),
+                        dp(8)
                     )
                 }
 
@@ -2178,7 +2353,8 @@ private fun afficherProduitsAccueil() {
                     )
                 )
 
-                // Carte client existante
+                // CARTE PRODUIT EXISTANTE
+
                 ajouterCarteProduit(
                     parent = carteConteneur,
                     produit = produit,
@@ -2186,7 +2362,8 @@ private fun afficherProduitsAccueil() {
                 )
             }
 
-            // Garder la deuxième colonne vide
+            // COLONNE VIDE SI PRODUIT UNIQUE
+
             if (paire.size == 1) {
 
                 rangeeProduits.addView(
@@ -2210,6 +2387,12 @@ private fun afficherProduitsAccueil() {
     }
 }
 
+// ========================================================
+// FIN AFFICHAGE PRODUITS ACCUEIL
+// VIE ESPOIR MARKETING
+// ========================================================
+
+                
 // ========================================================
 // CARTE PRODUIT — STYLE JUMIA
 // VIE ESPOIR MARKETING
