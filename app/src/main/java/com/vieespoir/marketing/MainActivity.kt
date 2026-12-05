@@ -5340,6 +5340,57 @@ private fun envoyerPhotoCloudinary(chemin: String): String {
 
 
 // ========================================================
+// ENVOYER UNE VIDEO VERS CLOUDINARY
+// ========================================================
+
+private fun envoyerVideoCloudinary(chemin: String): String {
+    val uri = Uri.parse(chemin)
+    val boundary = "----VieEspoirVideo" + System.currentTimeMillis()
+    val connexion = URL(
+        "https://api.cloudinary.com/v1_1/wxpenkfy/video/upload"
+    ).openConnection() as HttpURLConnection
+
+    try {
+        connexion.requestMethod = "POST"
+        connexion.doOutput = true
+        connexion.connectTimeout = 30000
+        connexion.readTimeout = 120000
+        connexion.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+
+        connexion.outputStream.use { sortie ->
+            fun ecrire(texte: String) {
+                sortie.write(texte.toByteArray(Charsets.UTF_8))
+            }
+            ecrire("--$boundary\r\n")
+            ecrire("Content-Disposition: form-data; name=\"upload_preset\"\r\n\r\n")
+            ecrire("vie_espoir_products\r\n")
+            ecrire("--$boundary\r\n")
+            ecrire("Content-Disposition: form-data; name=\"file\"; filename=\"presentation.mp4\"\r\n")
+            ecrire("Content-Type: video/mp4\r\n\r\n")
+            val entree = when (uri.scheme) {
+                "content" -> contentResolver.openInputStream(uri)
+                "file" -> File(uri.path ?: "").takeIf { it.exists() }?.inputStream()
+                else -> File(chemin).takeIf { it.exists() }?.inputStream()
+            } ?: throw Exception("Vidéo inaccessible")
+            entree.use { it.copyTo(sortie) }
+            ecrire("\r\n--$boundary--\r\n")
+        }
+
+        val code = connexion.responseCode
+        val flux = if (code in 200..299) connexion.inputStream else connexion.errorStream
+        val reponse = flux?.bufferedReader()?.use { it.readText() }
+            ?: throw Exception("Réponse Cloudinary vide : HTTP $code")
+        if (code !in 200..299) throw Exception("Cloudinary HTTP $code : $reponse")
+        val url = org.json.JSONObject(reponse).optString("secure_url")
+        if (!url.startsWith("https://")) throw Exception("URL vidéo Cloudinary invalide")
+        return url
+    } finally {
+        connexion.disconnect()
+    }
+}
+
+
+// ========================================================
 // CHARGER UNE IMAGE LOCALE OU HEBERGEE EN LIGNE
 // ========================================================
 
@@ -10835,6 +10886,13 @@ private fun sauvegarderProduits() {
                     }
                 }
 
+                // Envoyer la vidéo de présentation si elle existe
+                val videoEnLigne = if (produit.videoUrl.isNotBlank()) {
+                    if (produit.videoUrl.startsWith("https://") ||
+                        produit.videoUrl.startsWith("http://")) produit.videoUrl
+                    else envoyerVideoCloudinary(produit.videoUrl)
+                } else ""
+
                 // Préparer les informations du produit
                 val donnees = hashMapOf<String, Any>(
                     "id" to produit.id,
@@ -10844,6 +10902,7 @@ private fun sauvegarderProduits() {
                     "stock" to produit.stock,
                     "description" to produit.description,
                     "images" to imagesEnLigne,
+                    "videoUrl" to videoEnLigne,
                     "vendeur" to produit.vendeur,
                     "entreprise" to produit.entreprise,
 
