@@ -3338,8 +3338,11 @@ private fun afficherMesCommandes() {
                                 paiement = document.getString("paiement") ?: "",
                                 statut = document.getString("statut") ?: "Nouvelle",
                                 vendeurId = document.getString("vendeurId") ?: "",
-                                dateCommande = document.getLong("dateCommande")
-                                    ?: 0L
+                                dateCommande = when (val date = document.get("dateCommande")) {
+    is Number -> date.toLong()
+    is com.google.firebase.Timestamp -> date.toDate().time
+    else -> 0L
+}
                             )
                         } catch (e: Exception) {
                             Log.e(
