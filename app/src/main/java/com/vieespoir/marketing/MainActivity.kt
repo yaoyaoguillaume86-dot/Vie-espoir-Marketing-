@@ -2040,6 +2040,7 @@ private fun chargerProduitsFirebase() {
                     stock = stock,
                     description = description,
                     images = images,
+                    videoUrl = donnees["videoUrl"]?.toString() ?: "",
                     vendeur = vendeur,
                     entreprise = entreprise,
                     vendeurId = vendeurId,
