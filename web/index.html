@@ -473,7 +473,68 @@ function afficherProduits() {
       ajouterAuPanier(produit);
     });
 
-    carte.append(image, nom, prix, stock, bouton);
+    const actionsProduit = document.createElement("div");
+    actionsProduit.className = "actions";
+
+    const boutonPartager = document.createElement("button");
+    boutonPartager.type = "button";
+    boutonPartager.textContent = "↗ Partager";
+    boutonPartager.style.background = "#075e54";
+    boutonPartager.addEventListener("click", async () => {
+      const lienProduit = new URL(window.location.href);
+      lienProduit.search = "";
+      lienProduit.searchParams.set("produit", produit.id);
+
+      const textePartage =
+        "🛍️ " + produit.nom + "\n" +
+        "Prix : " + produit.prix.toLocaleString("fr-FR") + " F CFA\n" +
+        "Découvrez ce produit sur VIE ESPOIR MARKETING : " +
+        lienProduit.toString();
+
+      const photoPartage = produit.images.find(
+        url => typeof url === "string" && /^https:\/\//i.test(url)
+      );
+
+      try {
+        if (navigator.share) {
+          const donneesPartage = {
+            title: produit.nom + " - VIE ESPOIR MARKETING",
+            text: textePartage,
+            url: lienProduit.toString()
+          };
+          if (photoPartage && navigator.canShare) {
+            try {
+              const reponseImage = await fetch(photoPartage);
+              const fichierImage = await reponseImage.blob();
+              const fichier = new File(
+                [fichierImage],
+                "produit-vie-espoir.jpg",
+                { type: fichierImage.type || "image/jpeg" }
+              );
+              if (navigator.canShare({ files: [fichier] })) {
+                donneesPartage.files = [fichier];
+              }
+            } catch (erreurImage) {
+              console.warn("Photo non jointe au partage :", erreurImage);
+            }
+          }
+          await navigator.share(donneesPartage);
+        } else {
+          const lienWhatsApp =
+            "https://wa.me/?text=" + encodeURIComponent(textePartage);
+          window.open(lienWhatsApp, "_blank", "noopener");
+        }
+      } catch (erreurPartage) {
+        if (erreurPartage.name !== "AbortError") {
+          alert("Impossible de partager pour le moment. Copiez ce lien : " +
+            lienProduit.toString());
+        }
+      }
+    });
+
+    actionsProduit.append(bouton, boutonPartager);
+    carte.append(image, nom, prix, stock, actionsProduit);
+    carte.id = "produit-" + produit.id;
 
     zone.appendChild(carte);
 
@@ -529,6 +590,22 @@ async function chargerProduits() {
     });
 
     afficherProduits();
+
+    const produitPartage = new URLSearchParams(window.location.search).get("produit");
+    if (produitPartage) {
+      const produitCible = produits.find(p => p.id === produitPartage);
+      if (produitCible) {
+        recherche.value = "";
+        afficherProduits();
+        setTimeout(() => {
+          const carteCible = document.getElementById("produit-" + produitPartage);
+          if (carteCible) {
+            carteCible.scrollIntoView({ behavior: "smooth", block: "center" });
+            carteCible.style.outline = "3px solid #08632e";
+          }
+        }, 300);
+      }
+    }
 
   } catch (erreur) {
 
