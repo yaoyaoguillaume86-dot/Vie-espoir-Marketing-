@@ -393,57 +393,47 @@ private lateinit var galeriePhotos: LinearLayout
  * progressivement aux écrans précédents.  
  */  
 
-private val historiqueEcrans = ArrayList<View>()  
+private val historiqueEcrans = ArrayList<View>()
 
-private var restaurationEcran = false  
+private var restaurationEcran = false
 
-override fun setContentView(view: View) {  
+// Chaque nouvel écran est conservé pour le bouton Retour du téléphone.
+// On évite d'empiler deux fois exactement le même écran.
+override fun setContentView(view: View) {
+    if (!restaurationEcran) {
+        if (historiqueEcrans.lastOrNull() !== view) {
+            historiqueEcrans.add(view)
+        }
+    }
+    super.setContentView(view)
+}
 
-    if (!restaurationEcran) {  
-        historiqueEcrans.add(view)  
-    }  
+private fun afficherEcranPrecedent(): Boolean {
+    if (historiqueEcrans.size <= 1) return false
 
-    super.setContentView(view)  
-}  
+    // Retirer l'écran actuel, puis restaurer le précédent.
+    historiqueEcrans.removeAt(historiqueEcrans.lastIndex)
+    val precedent = historiqueEcrans.lastOrNull() ?: return false
 
-private fun afficherEcranPrecedent(): Boolean {  
+    restaurationEcran = true
+    try {
+        super.setContentView(precedent)
+    } finally {
+        restaurationEcran = false
+    }
+    return true
+}
 
-    if (historiqueEcrans.size <= 1) {  
-        return false  
-    }  
+private fun viderHistoriqueEtAfficher(view: View) {
+    historiqueEcrans.clear()
+    historiqueEcrans.add(view)
 
-    historiqueEcrans.removeAt(  
-        historiqueEcrans.lastIndex  
-    )  
-
-    val precedent =  
-        historiqueEcrans.lastOrNull()  
-            ?: return false  
-
-    restaurationEcran = true  
-
-    try {  
-        super.setContentView(precedent)  
-    } finally {  
-        restaurationEcran = false  
-    }  
-
-    return true  
-}  
-
-private fun viderHistoriqueEtAfficher(view: View) {  
-
-    historiqueEcrans.clear()  
-
-    historiqueEcrans.add(view)  
-
-    restaurationEcran = true  
-
-    try {  
-        super.setContentView(view)  
-    } finally {  
-        restaurationEcran = false  
-    }  
+    restaurationEcran = true
+    try {
+        super.setContentView(view)
+    } finally {
+        restaurationEcran = false
+    }
 }  
 
 private var dernierAppuiRetour = 0L
@@ -687,10 +677,24 @@ private fun bouton(
     action: () -> Unit  
 ): Button {  
 
-    return Button(this).apply {  
+    return Button(this).apply {
 
-        text = texte  
-        textSize = 15f  
+        text = texte
+
+        // Les anciens boutons de retour à l'écran sont masqués.
+        // La navigation se fait désormais avec le bouton Retour Android.
+        val libelleNavigation = texte.lowercase(Locale.ROOT)
+        if (
+            libelleNavigation.contains("retour") ||
+            libelleNavigation.startsWith("⬅") ||
+            libelleNavigation.startsWith("←") ||
+            libelleNavigation.startsWith("◀")
+        ) {
+            visibility = View.GONE
+            isEnabled = false
+        }
+
+        textSize = 15f
         setTextColor(TEXTE)  
         setBackgroundColor(GRIS)  
         typeface = Typeface.DEFAULT_BOLD  
@@ -714,10 +718,23 @@ private fun boutonVert(
     action: () -> Unit  
 ): Button {  
 
-    return Button(this).apply {  
+    return Button(this).apply {
 
-        text = texte  
-        textSize = 15f  
+        text = texte
+
+        // Masquer aussi les boutons de retour créés en vert.
+        val libelleNavigation = texte.lowercase(Locale.ROOT)
+        if (
+            libelleNavigation.contains("retour") ||
+            libelleNavigation.startsWith("⬅") ||
+            libelleNavigation.startsWith("←") ||
+            libelleNavigation.startsWith("◀")
+        ) {
+            visibility = View.GONE
+            isEnabled = false
+        }
+
+        textSize = 15f
         setTextColor(Color.WHITE)  
         setBackgroundColor(VERT)  
         typeface = Typeface.DEFAULT_BOLD  
