@@ -61,86 +61,120 @@ class SplashActivity : android.app.Activity() {
         super.onCreate(savedInstanceState)
 
         val fond = android.widget.FrameLayout(this).apply {
-            setBackgroundColor(android.graphics.Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(
+                    android.graphics.Color.rgb(5, 12, 9),
+                    android.graphics.Color.rgb(17, 43, 29),
+                    android.graphics.Color.rgb(3, 8, 6)
+                )
+            )
         }
 
-        // ====================================================
-        // IMAGE DE BIENVENUE : LION VERT ET DORE
-        // ====================================================
+        // Logo officiel fourni : apparition progressive et agrandissement
+        val presentation = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+        }
 
         val imageBienvenue = android.widget.ImageView(this).apply {
-            setImageResource(R.drawable.a_clean_app_splash_screen_welcome_screen_for_vie)
+            setImageResource(R.drawable.logo_lion_dore)
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            adjustViewBounds = true
+            alpha = 0f
+            scaleX = 0.18f
+            scaleY = 0.18f
+            contentDescription = "Logo officiel Vie Espoir Marketing"
         }
 
-        fond.addView(
+        presentation.addView(
             imageBienvenue,
+            android.widget.LinearLayout.LayoutParams(dp(270), dp(270))
+        )
+
+        val sousTitre = android.widget.TextView(this).apply {
+            text = "VOTRE BOUTIQUE EN LIGNE"
+            textSize = 14f
+            letterSpacing = 0.20f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(android.graphics.Color.rgb(226, 190, 112))
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            alpha = 0f
+            setPadding(0, dp(8), 0, 0)
+        }
+        presentation.addView(sousTitre)
+
+        fond.addView(
+            presentation,
             android.widget.FrameLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.CENTER
             )
         )
 
-        // ====================================================
-        // ZONE DE CONNEXION INTERNET
-        // ====================================================
+        // Animation : le logo démarre petit puis prend sa taille normale
+        imageBienvenue.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(1800)
+            .setInterpolator(android.view.animation.OvershootInterpolator(0.8f))
+            .start()
 
+        sousTitre.animate()
+            .alpha(1f)
+            .setStartDelay(900)
+            .setDuration(1200)
+            .start()
+
+        // Zone de connexion en bas de l'écran
         val zoneConnexion = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER
             setPadding(dp(16), dp(12), dp(16), dp(16))
-            setBackgroundColor(
-                android.graphics.Color.argb(235, 255, 255, 255)
-            )
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.argb(225, 12, 25, 18))
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), android.graphics.Color.rgb(153, 119, 55))
+            }
         }
 
-        val chargement =
-            android.widget.ProgressBar(this).apply {
-                isIndeterminate = true
-                indeterminateTintList =
-                    android.content.res.ColorStateList.valueOf(
-                        android.graphics.Color.rgb(0, 125, 45)
-                    )
-            }
+        val chargement = android.widget.ProgressBar(this).apply {
+            isIndeterminate = true
+            indeterminateTintList =
+                android.content.res.ColorStateList.valueOf(
+                    android.graphics.Color.rgb(226, 190, 112)
+                )
+        }
 
         zoneConnexion.addView(
             chargement,
-            android.widget.LinearLayout.LayoutParams(
-                dp(36),
-                dp(36)
-            )
+            android.widget.LinearLayout.LayoutParams(dp(32), dp(32))
         )
 
         message = android.widget.TextView(this).apply {
-            text = "Vérification de la connexion Internet..."
-            textSize = 15f
+            text = "Préparation de votre boutique..."
+            textSize = 14f
             gravity = android.view.Gravity.CENTER
-            setTextColor(
-                android.graphics.Color.rgb(0, 85, 35)
-            )
-            setPadding(0, dp(12), 0, dp(8))
+            setTextColor(android.graphics.Color.WHITE)
+            setPadding(0, dp(10), 0, dp(8))
         }
-
         zoneConnexion.addView(message)
 
         boutonReessayer = android.widget.Button(this).apply {
             text = "Réessayer"
             visibility = android.view.View.GONE
-            setTextColor(android.graphics.Color.WHITE)
+            setTextColor(android.graphics.Color.rgb(20, 29, 23))
             backgroundTintList =
                 android.content.res.ColorStateList.valueOf(
-                    android.graphics.Color.rgb(0, 125, 45)
+                    android.graphics.Color.rgb(226, 190, 112)
                 )
-
             setOnClickListener {
                 visibility = android.view.View.GONE
-                message.text =
-                    "Vérification de la connexion Internet..."
+                message.text = "Vérification de la connexion Internet..."
                 verifierInternet()
             }
         }
-
         zoneConnexion.addView(boutonReessayer)
 
         fond.addView(
@@ -150,58 +184,33 @@ class SplashActivity : android.app.Activity() {
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.Gravity.BOTTOM
             ).apply {
-                bottomMargin = dp(30)
+                setMargins(dp(18), 0, dp(18), dp(24))
             }
         )
 
         setContentView(fond)
 
-        // ====================================================
-        // AFFICHAGE DE BIENVENUE PENDANT 10 SECONDES
-        // ====================================================
-
+        // Laisse le temps à l'animation de se terminer avant la vérification
         handler.postDelayed({
-            if (!ecranDetruit) {
-                verifierInternet()
-            }
+            if (!ecranDetruit) verifierInternet()
         }, 10000)
     }
 
-    // ========================================================
-    // CONVERSION DP
-    // ========================================================
-
     private fun dp(valeur: Int): Int {
-        return (
-            valeur * resources.displayMetrics.density
-        ).toInt()
+        return (valeur * resources.displayMetrics.density).toInt()
     }
 
-    // ========================================================
-    // VERIFICATION DE LA CONNEXION INTERNET
-    // ========================================================
-
     private fun verifierInternet() {
-
-        if (verificationEnCours || ouvertureEnCours || ecranDetruit) {
-            return
-        }
-
+        if (verificationEnCours || ouvertureEnCours || ecranDetruit) return
         verificationEnCours = true
 
         Thread {
-
             val connecte = try {
-
                 val gestionnaire =
                     getSystemService(CONNECTIVITY_SERVICE) as
                         android.net.ConnectivityManager
-
                 val reseau = gestionnaire.activeNetwork
-
-                val capacites =
-                    gestionnaire.getNetworkCapabilities(reseau)
-
+                val capacites = gestionnaire.getNetworkCapabilities(reseau)
                 capacites != null &&
                     capacites.hasCapability(
                         android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET
@@ -209,73 +218,39 @@ class SplashActivity : android.app.Activity() {
                     capacites.hasCapability(
                         android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED
                     )
-
             } catch (_: Exception) {
                 false
             }
 
             runOnUiThread {
-
-                if (ecranDetruit || isFinishing) {
-                    return@runOnUiThread
-                }
-
+                if (ecranDetruit || isFinishing) return@runOnUiThread
                 verificationEnCours = false
 
                 if (connecte) {
-
-                    if (ouvertureEnCours) {
-                        return@runOnUiThread
-                    }
-
+                    if (ouvertureEnCours) return@runOnUiThread
                     ouvertureEnCours = true
-
-                    message.text =
-                        "Connexion réussie. Ouverture de l'application..."
-
-                    boutonReessayer.visibility =
-                        android.view.View.GONE
+                    message.text = "Connexion réussie. Ouverture de la boutique..."
+                    boutonReessayer.visibility = android.view.View.GONE
 
                     handler.postDelayed({
-
                         if (!ecranDetruit && !isFinishing) {
-
                             startActivity(
-                                android.content.Intent(
-                                    this,
-                                    MainActivity::class.java
-                                )
+                                android.content.Intent(this, MainActivity::class.java)
                             )
-
                             finish()
                         }
-
-                    }, 500)
-
+                    }, 700)
                 } else {
-
                     message.text =
                         "Pas de connexion Internet. Active Internet puis réessaie."
-
-                    boutonReessayer.visibility =
-                        android.view.View.VISIBLE
-
+                    boutonReessayer.visibility = android.view.View.VISIBLE
                     handler.postDelayed({
-
-                        if (!ecranDetruit && !ouvertureEnCours) {
-                            verifierInternet()
-                        }
-
+                        if (!ecranDetruit && !ouvertureEnCours) verifierInternet()
                     }, 5000)
                 }
             }
-
         }.start()
     }
-
-    // ========================================================
-    // FERMETURE PROPRE DE L'ECRAN
-    // ========================================================
 
     override fun onDestroy() {
         ecranDetruit = true
@@ -283,12 +258,6 @@ class SplashActivity : android.app.Activity() {
         super.onDestroy()
     }
 }
-
-// ========================================================
-// FIN ECRAN DE BIENVENUE VIE ESPOIR MARKETING
-// ========================================================
-
-
 
 // ============================================================
 // APPLICATION PRINCIPALE
