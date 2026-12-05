@@ -5725,25 +5725,29 @@ private fun afficherFormulaireInscription(role: String) {
 
         if (
             n.isEmpty() ||
-            e.isEmpty() ||
             tel.isEmpty() ||
             a.isEmpty() ||
             mdp.isEmpty() ||
             (estVendeur && ent.isEmpty())
         ) {
-
-            toast("Remplissez tous les champs obligatoires")
+            toast("Le nom, le téléphone, l'adresse et le mot de passe sont obligatoires")
             return@boutonVert
         }
 
         if (
-            !android.util.Patterns.EMAIL_ADDRESS
-                .matcher(e)
-                .matches()
+            e.isNotBlank() &&
+            !android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()
         ) {
-
             toast("Adresse e-mail invalide")
             return@boutonVert
+        }
+
+        // L'e-mail est facultatif : si le client ou vendeur n'en possède pas,
+        // un identifiant technique basé sur son téléphone est utilisé pour Firebase.
+        val emailAuthentification = if (e.isNotBlank()) {
+            e
+        } else {
+            "tel${tel.filter { it.isDigit() }}@compte.vieespoir.com"
         }
 
         if (mdp.length < 6) {
@@ -5770,7 +5774,7 @@ private fun afficherFormulaireInscription(role: String) {
         toast("Création du compte en cours...")
 
         FirebaseAuth.getInstance()
-            .createUserWithEmailAndPassword(e, mdp)
+            .createUserWithEmailAndPassword(emailAuthentification, mdp)
             .addOnSuccessListener { resultat ->
 
                 val uid = resultat.user?.uid
@@ -5938,26 +5942,25 @@ private fun afficherConnexion() {
                 return@boutonVert
             }
 
-            val e = email.text.toString().trim()
+            val identifiant = email.text.toString().trim()
             val mdp = password.text.toString()
 
-            if (e.isEmpty() || mdp.isEmpty()) {
-
-                toast(
-                    "Entrez votre e-mail et votre mot de passe"
-                )
-
+            if (identifiant.isEmpty() || mdp.isEmpty()) {
+                toast("Entrez votre e-mail ou téléphone et votre mot de passe")
                 return@boutonVert
             }
 
-            if (
-                !android.util.Patterns.EMAIL_ADDRESS
-                    .matcher(e)
-                    .matches()
+            val emailConnexion = if (
+                android.util.Patterns.EMAIL_ADDRESS.matcher(identifiant).matches()
             ) {
-
-                toast("Adresse e-mail invalide")
-                return@boutonVert
+                identifiant
+            } else {
+                val numero = identifiant.filter { it.isDigit() }
+                if (numero.length < 8) {
+                    toast("Entrez un e-mail valide ou un numéro de téléphone valide")
+                    return@boutonVert
+                }
+                "tel${numero}@compte.vieespoir.com"
             }
 
             connexionEnCours = true
@@ -5969,7 +5972,7 @@ private fun afficherConnexion() {
             // ============================================
 
             FirebaseAuth.getInstance()
-                .signInWithEmailAndPassword(e, mdp)
+                .signInWithEmailAndPassword(emailConnexion, mdp)
                 .addOnSuccessListener { resultat ->
 
                     val uid = resultat.user?.uid
@@ -6057,7 +6060,7 @@ val compteFirebase = Compte(
     id = uid,
     nom = document.getString("nom") ?: "",
     entreprise = document.getString("entreprise") ?: "",
-    email = document.getString("email") ?: e,
+    email = document.getString("email") ?: "",
     telephone = document.getString("telephone") ?: "",
     adresse = document.getString("adresse") ?: "",
     motDePasse = "",
@@ -9000,14 +9003,11 @@ val abonnements = creerCarte(
 
     val finances = creerCarte(
         "📊",
-        "Finances",
-        "Suivi des revenus",
+        "Gestion finances",
+        "Ventes et revenus",
         android.graphics.Color.rgb(8, 145, 178)
     ) {
-        afficherInformation(
-            "GESTION FINANCIÈRE",
-            "Cette rubrique permettra de suivre les ventes, les revenus, les commissions, les paiements et les dépenses de l'entreprise."
-        )
+        afficherFinancesAdmin()
     }
 
     val livreurs = creerCarte(
@@ -9028,7 +9028,17 @@ val abonnements = creerCarte(
     ajouterLigne(produits, commandes)
 
     ajouterLigne(notifications, finances)
-    ajouterLigne(livreurs, produits)
+    ajouterLigne(
+        livreurs,
+        creerCarte(
+            "📋",
+            "Missions",
+            "Suivi des livraisons",
+            android.graphics.Color.rgb(5, 120, 100)
+        ) {
+            afficherLivreursAdmin()
+        }
+    )
 
     // =========================================
     // 7. PARAMÈTRES ADMINISTRATEUR
@@ -9089,6 +9099,71 @@ val abonnements = creerCarte(
     val page = scroll(root)
 
     viderHistoriqueEtAfficher(page)
+}
+
+
+private fun afficherFinancesAdmin() {
+    val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
+    val utilisateur = FirebaseAuth.getInstance().currentUser
+    if (utilisateur == null || utilisateur.uid != uidAdmin) {
+        afficherConnexionAdmin()
+        return
+    }
+
+    val root = layoutBase()
+    root.addView(titre("📊 GESTION DES FINANCES"))
+    root.addView(texte("Bilan des commandes et des abonnements enregistrés.", 15f, TEXTE))
+    root.addView(bouton("⬅ RETOUR À L'ADMINISTRATION") { afficherAdministration() })
+    val chargement = texte("Chargement des données financières...", 15f)
+    root.addView(chargement)
+    viderHistoriqueEtAfficher(scroll(root))
+
+    val db = FirebaseFirestore.getInstance()
+    db.collection("Commandes").get()
+        .addOnSuccessListener { commandesResultat ->
+            val nombreCommandes = commandesResultat.size()
+            var chiffreAffaires = 0L
+            var commandesLivrees = 0
+            var commandesEnAttente = 0
+
+            for (doc in commandesResultat.documents) {
+                val montant = (doc.get("montant") as? Number)?.toLong()
+                    ?: doc.getString("montant")
+                        ?.replace(" ", "")?.replace(",", ".")
+                        ?.toDoubleOrNull()?.toLong() ?: 0L
+                chiffreAffaires += montant
+                val statut = (doc.getString("statut") ?: "").lowercase()
+                if (statut.contains("livr")) commandesLivrees++
+                if (statut.contains("nouvelle") || statut.contains("attente")) commandesEnAttente++
+            }
+
+            root.removeView(chargement)
+            root.addView(texte("COMMANDES : $nombreCommandes", 18f, VERT))
+            root.addView(texte("CHIFFRE D'AFFAIRES DES COMMANDES : ${formaterNombre(chiffreAffaires.toInt())} FCFA", 17f, TEXTE))
+            root.addView(texte("Commandes livrées : $commandesLivrees", 15f, TEXTE))
+            root.addView(texte("Commandes en attente : $commandesEnAttente", 15f, TEXTE))
+            root.addView(texte("Remarque : le chiffre d'affaires additionne les montants des commandes enregistrées, quel que soit leur statut.", 13f, TEXTE))
+            db.collection("PaiementsAbonnement")
+                .whereEqualTo("statut", "valide")
+                .get()
+                .addOnSuccessListener { paiements ->
+                    var totalAbonnements = 0L
+                    for (doc in paiements.documents) {
+                        totalAbonnements += (doc.get("montant") as? Number)?.toLong()
+                            ?: doc.getString("montant")?.toLongOrNull() ?: 0L
+                    }
+                    root.addView(texte("ABONNEMENTS VALIDÉS : ${paiements.size()}", 17f, VERT))
+                    root.addView(texte("Total abonnements validés : ${formaterNombre(totalAbonnements.toInt())} FCFA", 16f, TEXTE))
+                }
+                .addOnFailureListener { erreur ->
+                    root.addView(texte("Données d'abonnement indisponibles : ${erreur.localizedMessage}", 13f, TEXTE))
+                }
+        }
+        .addOnFailureListener { erreur ->
+            root.removeView(chargement)
+            root.addView(texte("Impossible de charger les finances : ${erreur.localizedMessage}", 15f, Color.RED))
+            root.addView(boutonVert("🔄 RÉESSAYER") { afficherFinancesAdmin() })
+        }
 }
 
 // ========================================================
