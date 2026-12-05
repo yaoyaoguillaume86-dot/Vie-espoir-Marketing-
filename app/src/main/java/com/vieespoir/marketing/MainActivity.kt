@@ -425,15 +425,17 @@ private fun afficherEcranPrecedent(): Boolean {
 }
 
 private fun viderHistoriqueEtAfficher(view: View) {
+    // Conserver l'écran précédent pour le bouton Retour Android.
+    if (historiqueEcrans.lastOrNull() !== view) historiqueEcrans.add(view)
+    restaurationEcran = true
+    try { super.setContentView(view) } finally { restaurationEcran = false }
+}
+
+private fun reinitialiserHistoriqueEtAfficher(view: View) {
     historiqueEcrans.clear()
     historiqueEcrans.add(view)
-
     restaurationEcran = true
-    try {
-        super.setContentView(view)
-    } finally {
-        restaurationEcran = false
-    }
+    try { super.setContentView(view) } finally { restaurationEcran = false }
 }  
 
 private var dernierAppuiRetour = 0L
@@ -1889,7 +1891,7 @@ handlerVitrine.post(actualiserPoints)
         )
     )
 
-    viderHistoriqueEtAfficher(ensemble)
+    reinitialiserHistoriqueEtAfficher(ensemble)
 
     // ========================================================
     // 14. DEMARRAGE DU CARROUSEL
@@ -4231,6 +4233,38 @@ private fun enregistrerCommandeEnLigne(
  // AFFICHAGE SECURISE DES COMMANDES
  // ========================================================
 
+
+private fun proposerSuppressionCommandeLivree(commandeId: String, recharger: () -> Unit) {
+    AlertDialog.Builder(this)
+        .setTitle("Supprimer cette commande ?")
+        .setMessage("La suppression est définitive et réservée aux commandes livrées. Voulez-vous continuer ?")
+        .setNegativeButton("GARDER", null)
+        .setPositiveButton("SUPPRIMER") { _, _ ->
+            val reference = FirebaseFirestore.getInstance().collection("Commandes").document(commandeId)
+            reference.get()
+                .addOnSuccessListener { document ->
+                    val statut = document.getString("statut") ?: ""
+                    if (!document.exists() || !statut.trim().equals("Livrée", ignoreCase = true)) {
+                        toast("Seule une commande livrée peut être supprimée.")
+                        recharger()
+                        return@addOnSuccessListener
+                    }
+                    reference.delete()
+                        .addOnSuccessListener {
+                            toast("Commande livrée supprimée.")
+                            recharger()
+                        }
+                        .addOnFailureListener { erreur ->
+                            toast("Suppression impossible : ${erreur.localizedMessage}")
+                        }
+                }
+                .addOnFailureListener { erreur ->
+                    toast("Vérification impossible : ${erreur.localizedMessage}")
+                }
+        }
+        .show()
+}
+
 private fun afficherMesCommandes() {
 
     try {
@@ -4413,6 +4447,20 @@ private fun afficherMesCommandes() {
                                 )
                             )
 
+                            val estMaCommandeClient = commande.clientId == uid || commande.clientId == compte.id
+                            val estMaCommandeVendeur = commande.vendeurId == uid || commande.vendeurId == compte.id
+                            if (commande.statut.trim().equals("Livrée", ignoreCase = true) &&
+                                (estAdmin || estMaCommandeClient || estMaCommandeVendeur)
+                            ) {
+                                val libelleSuppression = when {
+                                    estAdmin -> "🗑️ SUPPRIMER CETTE COMMANDE (ADMIN)"
+                                    estMaCommandeVendeur -> "🗑️ SUPPRIMER DE MES COMMANDES VENDEUR"
+                                    else -> "🗑️ SUPPRIMER DE MES COMMANDES"
+                                }
+                                carte.addView(bouton(libelleSuppression) {
+                                    proposerSuppressionCommandeLivree(commande.id) { afficherMesCommandes() }
+                                })
+                            }
                             liste.addView(carte)
 
                         } catch (e: Exception) {
@@ -7861,6 +7909,11 @@ private fun afficherCommandes() {
                         modifierStatut("Annulée")
                     })
 
+                    if (commande.statut.trim().equals("Livrée", ignoreCase = true)) {
+                        bloc.addView(bouton("🗑️ SUPPRIMER CETTE COMMANDE") {
+                            proposerSuppressionCommandeLivree(commande.id) { afficherCommandes() }
+                        })
+                    }
                     root.addView(bloc)
                 }
 
@@ -9832,6 +9885,11 @@ private fun afficherCommandesAdmin() {
                             .show()
                     })
 
+                    if (statut.trim().equals("Livrée", ignoreCase = true)) {
+                        bloc.addView(bouton("🗑️ SUPPRIMER CETTE COMMANDE") {
+                            proposerSuppressionCommandeLivree(doc.id) { chargerCommandesAdmin() }
+                        })
+                    }
                     zoneListe.addView(bloc)
                 }
             }
