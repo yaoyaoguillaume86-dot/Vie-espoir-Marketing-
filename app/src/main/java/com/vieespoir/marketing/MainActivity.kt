@@ -876,25 +876,49 @@ private fun toast(
      }
  }
 
- // ========================================================
- // VIE ESPOIR MARKETING
- // ACCUEIL PREMIUM AVEC NAVIGATION FIXE EN BAS
- // ========================================================
+ 
+    
+// ========================================================
+// VIE ESPOIR MARKETING
+// ACCUEIL PREMIUM STYLE JUMIA
+// BANNIERES AUTOMATIQUES + CATEGORIES + PRODUITS
+// ========================================================
 
 private fun afficherAccueil() {
 
     val root = layoutBase()
     val densite = resources.displayMetrics.density
+    fun dp(v: Int) = (v * densite).toInt()
 
-    fun dp(v: Int): Int = (v * densite).toInt()
-
-    val vertFonce = Color.rgb(10, 75, 39)
-    val vert = Color.rgb(20, 105, 57)
-    val gris = Color.rgb(105, 115, 108)
+    val vertFonce = Color.rgb(5, 65, 31)
+    val vert = Color.rgb(15, 115, 57)
+    val vertClair = Color.rgb(30, 145, 75)
+    val jaune = Color.rgb(255, 215, 0)
+    val gris = Color.rgb(110, 120, 112)
     val fond = Color.rgb(247, 249, 247)
 
     root.setPadding(dp(12), dp(10), dp(12), dp(15))
     root.setBackgroundColor(fond)
+
+    // ========================================================
+    // OUTIL : FOND ARRONDI
+    // ========================================================
+
+    fun fondArrondi(
+        couleur: Int,
+        rayon: Int = 14,
+        bordure: Int = 0
+    ): android.graphics.drawable.GradientDrawable {
+
+        return android.graphics.drawable.GradientDrawable().apply {
+            setColor(couleur)
+            cornerRadius = dp(rayon).toFloat()
+
+            if (bordure != 0) {
+                setStroke(dp(1), bordure)
+            }
+        }
+    }
 
     // ========================================================
     // 1. EN-TETE PROFESSIONNEL
@@ -904,19 +928,14 @@ private fun afficherAccueil() {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(10), dp(12), dp(10), dp(12))
-
-        background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(vertFonce)
-            cornerRadius = dp(15).toFloat()
-        }
-
+        background = fondArrondi(vertFonce, 20)
         elevation = dp(5).toFloat()
     }
 
     val logo = ImageView(this).apply {
         setImageResource(applicationInfo.icon)
         scaleType = ImageView.ScaleType.FIT_CENTER
-        layoutParams = LinearLayout.LayoutParams(dp(62), dp(62))
+        layoutParams = LinearLayout.LayoutParams(dp(65), dp(65))
     }
 
     val nom = TextView(this).apply {
@@ -935,9 +954,29 @@ private fun afficherAccueil() {
         }
     }
 
+    val boutonMenu = TextView(this).apply {
+        text = "☰"
+        textSize = 29f
+        setTextColor(Color.WHITE)
+        gravity = Gravity.CENTER
+        setPadding(dp(8), 0, dp(8), 0)
+
+        setOnClickListener {
+            afficherMenu()
+        }
+    }
+
+    header.addView(boutonMenu)
     header.addView(logo)
     header.addView(nom)
-    root.addView(header)
+
+    root.addView(
+        header,
+        LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    )
 
     // ========================================================
     // 2. SLOGAN
@@ -946,7 +985,7 @@ private fun afficherAccueil() {
     root.addView(
         texte(
             "ENSEMBLE POUR UN MEILLEUR AVENIR",
-            13f,
+            14f,
             vert
         ).apply {
             gravity = Gravity.CENTER
@@ -954,169 +993,290 @@ private fun afficherAccueil() {
                 Typeface.DEFAULT,
                 Typeface.ITALIC
             )
-            setPadding(0, dp(12), 0, dp(12))
+            setPadding(0, dp(13), 0, dp(13))
         }
     )
 
     // ========================================================
-    // 3. BIENVENUE CLIENT
+    // 3. BANNIERES QUI DEFILENT AUTOMATIQUEMENT
     // ========================================================
 
-    if (compteConnecteId.isNotEmpty()) {
-
-        val compte = compteActuel()
-
-        if (compte != null) {
-            root.addView(
-                texte(
-                    "👋 Bienvenue dans votre boutique !",
-                    15f,
-                    vert
-                ).apply {
-                    gravity = Gravity.CENTER
-                    typeface = Typeface.DEFAULT_BOLD
-                    setPadding(0, dp(5), 0, dp(8))
-                }
-            )
-        }
-    }
-
-    // ========================================================
-    // 4. GRANDE BANNIERE COMMERCIALE
-    // ========================================================
-
-    val hero = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(20), dp(24), dp(20), dp(24))
-
-        background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(
-                vertFonce,
-                vert,
-                Color.rgb(37, 137, 76)
-            )
-        ).apply {
-            cornerRadius = dp(20).toFloat()
-        }
-
-        elevation = dp(5).toFloat()
-    }
-
-    hero.addView(
-        texte(
-            "✨ BIENVENUE CHEZ VIE ESPOIR",
-            13f,
-            Color.rgb(210, 245, 220)
-        ).apply {
-            typeface = Typeface.DEFAULT_BOLD
-        }
-    )
-
-    hero.addView(
-        TextView(this).apply {
-            text = "Découvrez nos produits et faites-vous plaisir !"
-            textSize = 25f
-            setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD
-            setLineSpacing(dp(3).toFloat(), 1f)
-            setPadding(0, dp(12), 0, dp(10))
-        }
-    )
-
-    hero.addView(
-        texte(
-            "Votre satisfaction est notre priorité. Découvrez notre sélection de produits.",
-            14f,
-            Color.WHITE
+    val carrousel = android.widget.ViewFlipper(this).apply {
+        flipInterval = 4000
+        isAutoStart = false
+        setInAnimation(
+            this@MainActivity,
+            android.R.anim.fade_in
         )
-    )
-
-    val boutonDecouvrir = TextView(this).apply {
-        text = "🛍️  DÉCOUVRIR NOS PRODUITS"
-        textSize = 14f
-        typeface = Typeface.DEFAULT_BOLD
-        setTextColor(vertFonce)
-        gravity = Gravity.CENTER
-        setPadding(dp(15), dp(14), dp(15), dp(14))
-
-        background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(Color.WHITE)
-            cornerRadius = dp(12).toFloat()
-        }
-
-        setOnClickListener {
-            afficherProduits("")
-        }
+        setOutAnimation(
+            this@MainActivity,
+            android.R.anim.fade_out
+        )
+        background = fondArrondi(vertFonce, 20)
+        elevation = dp(4).toFloat()
     }
 
-    hero.addView(
-        boutonDecouvrir,
-        LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            topMargin = dp(18)
-        }
-    )
+    fun creerBanniere(
+        petitTitre: String,
+        grandTitre: String,
+        description: String,
+        emoji: String,
+        couleur1: Int,
+        couleur2: Int
+    ): LinearLayout {
 
-    root.addView(
-        hero,
-        LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            bottomMargin = dp(18)
-        }
-    )
-
-    // ========================================================
-    // 5. AVANTAGES DE LA BOUTIQUE
-    // ========================================================
-
-    val avantages = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER
-        setPadding(dp(5), dp(12), dp(5), dp(12))
-
-        background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(Color.WHITE)
-            cornerRadius = dp(14).toFloat()
-        }
-    }
-
-    fun ajouterAvantage(emoji: String, label: String) {
-
-        val bloc = LinearLayout(this).apply {
+        val carte = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(22), dp(20), dp(18), dp(20))
+
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(couleur1, couleur2)
+            ).apply {
+                cornerRadius = dp(20).toFloat()
+            }
         }
 
-        bloc.addView(texte(emoji, 23f, vert))
-
-        bloc.addView(
-            texte(label, 11f, vertFonce).apply {
-                gravity = Gravity.CENTER
+        carte.addView(
+            texte(
+                "$emoji  $petitTitre",
+                14f,
+                Color.WHITE
+            ).apply {
                 typeface = Typeface.DEFAULT_BOLD
             }
         )
 
-        avantages.addView(
+        carte.addView(
+            TextView(this).apply {
+                text = grandTitre
+                textSize = 26f
+                setTextColor(jaune)
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(0, dp(9), 0, dp(8))
+            }
+        )
+
+        carte.addView(
+            texte(
+                description,
+                14f,
+                Color.WHITE
+            )
+        )
+
+        val bouton = TextView(this).apply {
+            text = "DECOUVRIR MAINTENANT  →"
+            textSize = 14f
+            setTextColor(vertFonce)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(dp(15), dp(12), dp(15), dp(12))
+            background = fondArrondi(jaune, 12)
+
+            setOnClickListener {
+                afficherProduits("")
+            }
+        }
+
+        carte.addView(
+            bouton,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(16)
+            }
+        )
+
+        return carte
+    }
+
+    carrousel.addView(
+        creerBanniere(
+            "BIENVENUE CHEZ VIE ESPOIR",
+            "Découvrez nos produits !",
+            "Santé, bien-être, cosmétiques et bien plus encore.",
+            "✨",
+            vertFonce,
+            vertClair
+        )
+    )
+
+    carrousel.addView(
+        creerBanniere(
+            "NOS PRODUITS",
+            "La qualité au quotidien",
+            "Retrouvez vos produits préférés dans notre boutique.",
+            "🛍️",
+            Color.rgb(8, 85, 42),
+            Color.rgb(35, 145, 75)
+        )
+    )
+
+    carrousel.addView(
+        creerBanniere(
+            "COMMANDE FACILE",
+            "Achetez en ligne !",
+            "Choisissez vos articles et ajoutez-les directement au panier.",
+            "🛒",
+            Color.rgb(10, 70, 45),
+            Color.rgb(25, 125, 90)
+        )
+    )
+
+    root.addView(
+        carrousel,
+        LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(255)
+        ).apply {
+            bottomMargin = dp(10)
+        }
+    )
+
+    // ========================================================
+    // 4. INDICATEURS DU CARROUSEL
+    // ========================================================
+
+    val points = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        setPadding(0, dp(7), 0, dp(15))
+    }
+
+    val indicateurs = ArrayList<TextView>()
+
+    repeat(carrousel.childCount) {
+        val point = TextView(this).apply {
+            text = "●"
+            textSize = 13f
+            setTextColor(if (it == 0) vert else Color.LTGRAY)
+            setPadding(dp(5), 0, dp(5), 0)
+        }
+
+        indicateurs.add(point)
+        points.addView(point)
+    }
+
+    root.addView(points)
+
+    val handler = android.os.Handler(
+        android.os.Looper.getMainLooper()
+    )
+
+    val defilement = object : Runnable {
+        override fun run() {
+
+            if (carrousel.childCount > 0) {
+                carrousel.showNext()
+
+                indicateurs.forEachIndexed { index, point ->
+                    point.setTextColor(
+                        if (index == carrousel.displayedChild) {
+                            vert
+                        } else {
+                            Color.LTGRAY
+                        }
+                    )
+                }
+            }
+
+            handler.postDelayed(this, 4000)
+        }
+    }
+
+    handler.postDelayed(defilement, 4000)
+
+    // ========================================================
+    // 5. CATEGORIES AUTOMATIQUES DEPUIS LES PRODUITS
+    // ========================================================
+
+    root.addView(
+        texte(
+            "NOS CATEGORIES",
+            19f,
+            vertFonce
+        ).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(3), dp(10), 0, dp(12))
+        }
+    )
+
+    val categories = produits
+        .map { it.categorie.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .sorted()
+
+    val zoneCategories = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+    }
+
+    categories.forEach { categorie ->
+
+        val bloc = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(13), dp(12), dp(13))
+            background = fondArrondi(Color.WHITE, 14, Color.LTGRAY)
+            elevation = dp(2).toFloat()
+
+            setOnClickListener {
+                afficherProduits(categorie)
+            }
+        }
+
+        val emoji = when {
+            categorie.contains("sant", true) -> "🌿"
+            categorie.contains("parfum", true) -> "🌸"
+            categorie.contains("savon", true) -> "🧼"
+            categorie.contains("cosm", true) -> "💄"
+            categorie.contains("boisson", true) -> "☕"
+            else -> "🛍️"
+        }
+
+        bloc.addView(
+            texte(emoji, 27f, vert)
+        )
+
+        bloc.addView(
+            texte(categorie, 12f, vertFonce).apply {
+                gravity = Gravity.CENTER
+                typeface = Typeface.DEFAULT_BOLD
+                maxLines = 2
+            }
+        )
+
+        zoneCategories.addView(
             bloc,
             LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f
+                dp(115),
+                dp(105)
+            ).apply {
+                marginEnd = dp(10)
+            }
+        )
+    }
+
+    if (categories.isEmpty()) {
+        zoneCategories.addView(
+            texte(
+                "Nos catégories apparaîtront automatiquement.",
+                13f,
+                gris
             )
         )
     }
 
-    ajouterAvantage("🛍️", "Choix")
-    ajouterAvantage("💰", "Prix affichés")
-    ajouterAvantage("🛒", "Commande facile")
+    val scrollCategories = android.widget.HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        addView(zoneCategories)
+    }
 
     root.addView(
-        avantages,
+        scrollCategories,
         LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1126,17 +1286,75 @@ private fun afficherAccueil() {
     )
 
     // ========================================================
-    // 6. BARRE DE RECHERCHE
+    // 6. BANNIERE PRODUIT VEDETTE
+    // ========================================================
+
+    val vedette = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(18), dp(18), dp(18), dp(18))
+
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                Color.rgb(3, 65, 30),
+                Color.rgb(25, 135, 65)
+            )
+        ).apply {
+            cornerRadius = dp(18).toFloat()
+        }
+    }
+
+    vedette.addView(
+        texte(
+            "⭐  NOTRE BOUTIQUE",
+            13f,
+            jaune
+        ).apply {
+            typeface = Typeface.DEFAULT_BOLD
+        }
+    )
+
+    vedette.addView(
+        texte(
+            "Découvrez nos meilleures offres !",
+            21f,
+            Color.WHITE
+        ).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(8), 0, dp(8))
+        }
+    )
+
+    vedette.addView(
+        texte(
+            "Des produits pour votre quotidien.",
+            14f,
+            Color.WHITE
+        )
+    )
+
+    root.addView(
+        vedette,
+        LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            bottomMargin = dp(20)
+        }
+    )
+
+    // ========================================================
+    // 7. BARRE DE RECHERCHE
     // ========================================================
 
     root.addView(
         texte(
             "TROUVEZ CE QUE VOUS CHERCHEZ",
-            15f,
+            16f,
             vertFonce
         ).apply {
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(3), dp(5), dp(3), dp(10))
+            setPadding(dp(3), dp(5), 0, dp(10))
         }
     )
 
@@ -1144,15 +1362,10 @@ private fun afficherAccueil() {
         hint = "🔎  Rechercher un produit..."
         textSize = 16f
         setSingleLine(true)
-        setPadding(dp(15), dp(14), dp(15), dp(14))
+        setPadding(dp(15), dp(13), dp(15), dp(13))
         setTextColor(Color.DKGRAY)
         setHintTextColor(gris)
-
-        background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(Color.WHITE)
-            cornerRadius = dp(13).toFloat()
-            setStroke(dp(1), Color.rgb(220, 230, 222))
-        }
+        background = fondArrondi(Color.WHITE, 14, Color.LTGRAY)
     }
 
     root.addView(
@@ -1161,62 +1374,213 @@ private fun afficherAccueil() {
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
-            bottomMargin = dp(10)
+            bottomMargin = dp(8)
         }
     )
 
     root.addView(
         boutonVert("🔎 RECHERCHER") {
-            afficherProduits(
-                recherche.text.toString().trim()
+            afficherProduits(recherche.text.toString().trim())
+        }
+    )
+
+    // ========================================================
+    // OUTIL : TITRE DE SECTION
+    // ========================================================
+
+    fun titreSection(titre: String, sousTitre: String = "") {
+
+        root.addView(
+            TextView(this).apply {
+                text = titre
+                textSize = 19f
+                setTextColor(vertFonce)
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(3), dp(22), dp(3), dp(5))
+            }
+        )
+
+        if (sousTitre.isNotEmpty()) {
+            root.addView(
+                texte(sousTitre, 12f, gris).apply {
+                    setPadding(dp(3), 0, 0, dp(10))
+                }
             )
         }
-    )
+    }
 
     // ========================================================
-    // 7. TITRE DES PRODUITS
+    // OUTIL : CARROUSEL HORIZONTAL DE PRODUITS
     // ========================================================
 
-    root.addView(
-        texte("🛍️  NOS PRODUITS", 21f, vertFonce).apply {
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(3), dp(22), dp(3), dp(5))
+    fun ajouterRangeeProduits(liste: List<Produit>) {
+
+        val rangee = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
         }
-    )
 
-    root.addView(
-        texte(
-            "Découvrez notre sélection et trouvez votre bonheur.",
-            13f,
-            gris
-        ).apply {
-            setPadding(dp(3), 0, dp(3), dp(12))
+        liste.forEach { produit ->
+
+            val conteneur = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(3), dp(3), dp(3), dp(3))
+                background = fondArrondi(Color.WHITE, 12)
+            }
+
+            // Utilise la carte produit déjà présente dans ton application.
+            ajouterCarteProduit(
+                parent = conteneur,
+                produit = produit,
+                compact = true
+            )
+
+            rangee.addView(
+                conteneur,
+                LinearLayout.LayoutParams(
+                    dp(225),
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginEnd = dp(10)
+                }
+            )
         }
-    )
+
+        val defilementProduits =
+            android.widget.HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(rangee)
+            }
+
+        root.addView(
+            defilementProduits,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+    }
 
     // ========================================================
-    // 8. AFFICHAGE DES PRODUITS FIREBASE
+    // 8. PRODUITS POPULAIRES
     // ========================================================
+
+    titreSection(
+        "🔥 NOS PRODUITS POPULAIRES",
+        "Découvrez les produits de notre boutique."
+    )
+
+    if (produits.isNotEmpty()) {
+        ajouterRangeeProduits(produits.take(8))
+    } else {
+        root.addView(
+            texte("Les produits apparaîtront ici.", 14f, gris)
+        )
+    }
+
+    // ========================================================
+    // 9. NOUVEAUTES
+    // ========================================================
+
+    titreSection(
+        "✨ NOUVEAUTÉS",
+        "Découvrez les derniers produits disponibles."
+    )
+
+    if (produits.isNotEmpty()) {
+        ajouterRangeeProduits(
+            produits.takeLast(8).reversed()
+        )
+    }
+
+    // ========================================================
+    // 10. TOUS LES PRODUITS EN GRILLE
+    // ========================================================
+
+    titreSection(
+        "🛍️ TOUS NOS PRODUITS",
+        "Faites défiler pour découvrir toute notre collection."
+    )
 
     zoneProduits = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
     }
 
+    if (produits.isEmpty()) {
+
+        zoneProduits.addView(
+            texte(
+                "Aucun produit disponible pour le moment.",
+                15f,
+                gris
+            ).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(10), dp(25), dp(10), dp(25))
+            }
+        )
+
+    } else {
+
+        // Deux produits par ligne
+        produits.chunked(2).forEach { paire ->
+
+            val ligne = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
+            }
+
+            paire.forEach { produit ->
+
+                val conteneur = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(3), dp(3), dp(3), dp(3))
+                    background = fondArrondi(Color.WHITE, 12)
+                }
+
+                ajouterCarteProduit(
+                    parent = conteneur,
+                    produit = produit,
+                    compact = true
+                )
+
+                ligne.addView(
+                    conteneur,
+                    LinearLayout.LayoutParams(
+                        0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        1f
+                    ).apply {
+                        marginEnd = dp(5)
+                        bottomMargin = dp(10)
+                    }
+                )
+            }
+
+            if (paire.size == 1) {
+                ligne.addView(
+                    View(this),
+                    LinearLayout.LayoutParams(
+                        0,
+                        1,
+                        1f
+                    )
+                )
+            }
+
+            zoneProduits.addView(ligne)
+        }
+    }
+
     root.addView(zoneProduits)
 
     // ========================================================
-    // 9. PIED DE PAGE
+    // 11. PIED DE PAGE
     // ========================================================
 
     val footer = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         setPadding(dp(12), dp(22), dp(12), dp(22))
-
-        background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(Color.rgb(235, 244, 237))
-            cornerRadius = dp(15).toFloat()
-        }
+        background = fondArrondi(Color.rgb(230, 243, 233), 15)
     }
 
     footer.addView(
@@ -1251,10 +1615,18 @@ private fun afficherAccueil() {
         }
     )
 
-    root.addView(footer)
+    root.addView(
+        footer,
+        LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            topMargin = dp(20)
+        }
+    )
 
     // ========================================================
-    // 10. BARRE DE NAVIGATION FIXE EN BAS
+    // 12. NAVIGATION FIXE EN BAS
     // ========================================================
 
     val barreBas = LinearLayout(this).apply {
@@ -1315,17 +1687,14 @@ private fun afficherAccueil() {
         )
     }
 
-    // ACCUEIL
     boutonNavigation("🏠", "Accueil", {
         afficherAccueil()
     }, true)
 
-    // MENU
     boutonNavigation("☰", "Menu", {
         afficherMenu()
     })
 
-    // MON COMPTE
     boutonNavigation("👤", "Mon compte", {
         if (compteActuel() != null) {
             afficherMenu()
@@ -1334,13 +1703,12 @@ private fun afficherAccueil() {
         }
     })
 
-    // PANIER
     boutonNavigation("🛒", "Panier", {
         afficherPanier()
     })
 
     // ========================================================
-    // 11. CONTENU DEFILANT + BARRE FIXE
+    // 13. AFFICHAGE FINAL
     // ========================================================
 
     val ensemble = LinearLayout(this).apply {
@@ -1365,20 +1733,20 @@ private fun afficherAccueil() {
         )
     )
 
-    // ========================================================
-    // 12. AFFICHAGE FINAL
-    // ========================================================
-
     viderHistoriqueEtAfficher(ensemble)
 
-    // Conserver le chargement des produits existant
-    afficherProduitsAccueil()
+    // ========================================================
+    // 14. DEMARRAGE DU CARROUSEL
+    // ========================================================
+
+    carrousel.startFlipping()
 }
 
 // ========================================================
-// FIN ACCUEIL PREMIUM
+// FIN ACCUEIL PREMIUM STYLE JUMIA
 // VIE ESPOIR MARKETING
 // ========================================================
+
 
 
 
