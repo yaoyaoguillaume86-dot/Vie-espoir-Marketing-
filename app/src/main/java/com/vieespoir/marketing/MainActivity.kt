@@ -654,8 +654,7 @@ private fun afficherDiagnosticCrashSiDisponible() {
     }
 
     android.app.AlertDialog.Builder(this)
-        .setTitle("Diagnostic du plantage")
-        .setMessage("Un rapport technique du dernier plantage est disponible. Fais une capture d'écran de ce rapport et envoie-la-moi.")
+        .setTitle("Diagnostic du plantage — envoie cette capture")
         .setView(conteneur)
         .setPositiveButton("Fermer", null)
         .setNeutralButton("Effacer le rapport") { _, _ ->
@@ -7672,10 +7671,7 @@ private fun enregistrerDemandeAbonnement(
 
 private fun afficherCommandes() {
 
-    // Écran vendeur / administrateur : toutes les erreurs sont journalisées
-    // afin d'éviter qu'un problème de données fasse fermer l'application.
     val utilisateur = FirebaseAuth.getInstance().currentUser
-
     if (utilisateur == null) {
         toast("Votre session a expiré. Veuillez vous reconnecter.")
         afficherConnexion()
@@ -7687,6 +7683,8 @@ private fun afficherCommandes() {
     val db = FirebaseFirestore.getInstance()
     val root = layoutBase()
 
+    // IMPORTANT : cet écran est installé UNE SEULE FOIS.
+    // Les résultats Firebase remplacent uniquement son contenu.
     fun afficherErreurCommandes(message: String) {
         android.util.Log.e("COMMANDES_VENDEUR", message)
         root.removeAllViews()
@@ -7698,16 +7696,16 @@ private fun afficherCommandes() {
                 TEXTE
             )
         )
-        root.addView(
-            boutonVert("🔄 Réessayer") {
-                afficherCommandes()
-            }
-        )
-        setContentView(scroll(root))
+        root.addView(boutonVert("🔄 Réessayer") {
+            afficherCommandes()
+        })
     }
 
     root.addView(titre("📦 Mes commandes"))
     root.addView(texte("Chargement des commandes...", 16f))
+
+    // Ne pas rappeler setContentView(scroll(root)) dans les callbacks :
+    // root appartient déjà à ce ScrollView.
     setContentView(scroll(root))
 
     try {
@@ -7742,7 +7740,11 @@ private fun afficherCommandes() {
                             paiement = doc.getString("paiement") ?: "",
                             statut = doc.getString("statut") ?: "Nouvelle",
                             vendeurId = doc.getString("vendeurId") ?: "",
-                            dateCommande = (doc.get("dateCommande") as? Number)?.toLong() ?: 0L
+                            dateCommande = when (val date = doc.get("dateCommande")) {
+                                is Number -> date.toLong()
+                                is com.google.firebase.Timestamp -> date.toDate().time
+                                else -> 0L
+                            }
                         )
                     } catch (e: Exception) {
                         android.util.Log.e(
@@ -7756,6 +7758,14 @@ private fun afficherCommandes() {
 
                 commandes.clear()
                 commandes.addAll(liste)
+
+                root.addView(
+                    texte(
+                        "Nombre de commandes : ${liste.size}",
+                        15f,
+                        VERT
+                    )
+                )
 
                 if (liste.isEmpty()) {
                     root.addView(
@@ -7838,7 +7848,7 @@ private fun afficherCommandes() {
                                     "Erreur modification statut",
                                     erreur
                                 )
-                                toast("Erreur de mise à jour : ${erreur.message}")
+                                toast("Erreur de mise à jour : ${erreur.localizedMessage}")
                             }
                     }
 
@@ -7861,7 +7871,7 @@ private fun afficherCommandes() {
                     root.addView(bloc)
                 }
 
-                setContentView(scroll(root))
+                // Pas de second setContentView ici.
 
             } catch (e: Throwable) {
                 android.util.Log.e(
@@ -7895,7 +7905,6 @@ private fun afficherCommandes() {
         )
     }
 }
-
 
 // ========================================================
 // 1. LIVRAISONS VENDEUR
