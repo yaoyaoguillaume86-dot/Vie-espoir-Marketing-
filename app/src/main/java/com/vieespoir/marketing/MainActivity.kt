@@ -9695,9 +9695,7 @@ private fun afficherVendeursAdmin() {
 private fun afficherCommandesAdmin() {
 
     val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
-
-    val utilisateur =
-        FirebaseAuth.getInstance().currentUser
+    val utilisateur = FirebaseAuth.getInstance().currentUser
 
     if (utilisateur == null || utilisateur.uid != uidAdmin) {
         toast("Accès réservé à l'administrateur")
@@ -9706,114 +9704,150 @@ private fun afficherCommandesAdmin() {
     }
 
     val root = layoutBase()
+    root.addView(titre("📦 TOUTES LES COMMANDES"))
+    root.addView(bouton("⬅ RETOUR À L'ADMINISTRATION") {
+        afficherAdministration()
+    })
 
-    root.addView(titre("📦 Toutes les commandes"))
+    val zoneListe = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+    }
+    root.addView(zoneListe)
 
-    root.addView(
-        texte("Chargement des commandes...", 16f)
-    )
+    // Installer l'écran une seule fois : évite de rattacher deux fois
+    // le même conteneur après la réponse Firebase.
+    viderHistoriqueEtAfficher(scroll(root))
 
-    setContentView(scroll(root))
+    fun chargerCommandesAdmin() {
+        zoneListe.removeAllViews()
+        zoneListe.addView(texte("⏳ Chargement des commandes...", 16f))
 
-    FirebaseFirestore.getInstance()
-        .collection("Commandes")
-        .get()
-        .addOnSuccessListener { resultat ->
+        FirebaseFirestore.getInstance()
+            .collection("Commandes")
+            .get()
+            .addOnSuccessListener { resultat ->
+                zoneListe.removeAllViews()
 
-            root.removeAllViews()
-
-            root.addView(titre("📦 Toutes les commandes"))
-
-            if (resultat.isEmpty) {
-
-                root.addView(
-                    texte("Aucune commande enregistrée.", 18f)
-                )
-
-            } else {
-
-                val liste = resultat.documents.mapNotNull { doc ->
-
-                    try {
-                        Commande(
-                            id = doc.getString("id") ?: doc.id,
-                            clientId = doc.getString("clientId") ?: "",
-                            client = doc.getString("client") ?: "",
-                            telephone = doc.getString("telephone") ?: "",
-                            adresse = doc.getString("adresse") ?: "",
-                            produit = doc.getString("produit") ?: "",
-                            montant = doc.get("montant")?.toString() ?: "0",
-                            paiement = doc.getString("paiement") ?: "",
-                            statut = doc.getString("statut") ?: "Nouvelle",
-                            vendeurId = doc.getString("vendeurId") ?: "",
-                            dateCommande = doc.getLong("dateCommande")
-                                ?: 0L
-                        )
-                    } catch (e: Exception) {
-                        null
+                val documents = resultat.documents.sortedByDescending { doc ->
+                    when (val date = doc.get("dateCommande")) {
+                        is Number -> date.toLong()
+                        is com.google.firebase.Timestamp -> date.toDate().time
+                        else -> 0L
                     }
                 }
 
-                for (commande in liste) {
+                zoneListe.addView(
+                    texte("Nombre de commandes : ${documents.size}", 16f, VERT)
+                )
+
+                if (documents.isEmpty()) {
+                    zoneListe.addView(
+                        texte("Aucune commande enregistrée pour le moment.", 17f, TEXTE)
+                    )
+                    return@addOnSuccessListener
+                }
+
+                for (doc in documents) {
+                    val montantTexte = doc.get("montant")?.toString() ?: "0"
+                    val montant = montantTexte
+                        .replace(" ", "")
+                        .replace(",", ".")
+                        .toDoubleOrNull()?.toLong() ?: 0L
+
+                    val dateTexte = when (val date = doc.get("dateCommande")) {
+                        is Number -> android.text.format.DateFormat.format(
+                            "dd/MM/yyyy HH:mm", date.toLong()
+                        ).toString()
+                        is com.google.firebase.Timestamp -> android.text.format.DateFormat.format(
+                            "dd/MM/yyyy HH:mm", date.toDate()
+                        ).toString()
+                        else -> "Date non renseignée"
+                    }
+
+                    val client = doc.getString("client") ?: "Non renseigné"
+                    val telephone = doc.getString("telephone") ?: "Non renseigné"
+                    val adresse = doc.getString("adresse") ?: "Non renseignée"
+                    val produit = doc.getString("produit") ?: "Non renseigné"
+                    val paiement = doc.getString("paiement") ?: "Non renseigné"
+                    val statut = doc.getString("statut") ?: "Nouvelle"
+                    val vendeurId = doc.getString("vendeurId") ?: "Non renseigné"
 
                     val bloc = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
-                        setPadding(15, 15, 15, 15)
+                        setPadding(18, 18, 18, 18)
                         setBackgroundColor(Color.WHITE)
-
-                        layoutParams =
-                            LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.WRAP_CONTENT
-                            ).apply {
-                                setMargins(0, 8, 0, 8)
-                            }
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply { setMargins(0, 8, 0, 12) }
                     }
 
-                    bloc.addView(
-                        texte(
-                            """
-                            📦 Commande #${commande.id}
+                    bloc.addView(texte("📦 Commande #${doc.id}", 17f, VERT))
+                    bloc.addView(texte("👤 Client : $client", 15f, TEXTE))
+                    bloc.addView(texte("📞 Téléphone : $telephone", 15f, TEXTE))
+                    bloc.addView(texte("📍 Adresse : $adresse", 15f, TEXTE))
+                    bloc.addView(texte("🛍️ Produits : $produit", 15f, TEXTE))
+                    bloc.addView(texte("💰 Montant : ${formaterNombre(montant.toInt())} FCFA", 15f, TEXTE))
+                    bloc.addView(texte("💳 Paiement : $paiement", 15f, TEXTE))
+                    bloc.addView(texte("📌 Statut : $statut", 15f, TEXTE))
+                    bloc.addView(texte("🏪 Identifiant vendeur : $vendeurId", 13f, TEXTE))
+                    bloc.addView(texte("🗓️ Date : $dateTexte", 13f, TEXTE))
 
-                            👤 Client : ${commande.client}
-
-                            📞 Téléphone : ${commande.telephone}
-
-                            📍 Livraison : ${commande.adresse}
-
-                            🛍️ Produits : ${commande.produit}
-
-                            💰 Montant : ${
-                                formaterNombre(
-                                    commande.montant.toIntOrNull() ?: 0
-                                )
-                            } FCFA
-
-                            💳 Paiement : ${commande.paiement}
-
-                            📌 Statut : ${commande.statut}
-
-                            🏪 Vendeur : ${commande.vendeurId}
-                            """.trimIndent(),
-                            15f,
-                            TEXTE
-                        )
+                    val statuts = arrayOf(
+                        "Nouvelle",
+                        "Confirmée",
+                        "En préparation",
+                        "Attribuée au livreur",
+                        "En cours de livraison",
+                        "Livrée",
+                        "Annulée"
                     )
 
-                    root.addView(bloc)
+                    bloc.addView(bouton("✏️ MODIFIER LE STATUT") {
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle("Statut de la commande")
+                            .setItems(statuts) { _, choix ->
+                                val nouveauStatut = statuts[choix]
+                                FirebaseFirestore.getInstance()
+                                    .collection("Commandes")
+                                    .document(doc.id)
+                                    .update("statut", nouveauStatut)
+                                    .addOnSuccessListener {
+                                        toast("Statut mis à jour")
+                                        chargerCommandesAdmin()
+                                    }
+                                    .addOnFailureListener { erreur ->
+                                        toast("Modification impossible : ${erreur.localizedMessage}")
+                                    }
+                            }
+                            .setNegativeButton("ANNULER", null)
+                            .show()
+                    })
+
+                    zoneListe.addView(bloc)
                 }
             }
+            .addOnFailureListener { erreur ->
+                zoneListe.removeAllViews()
+                zoneListe.addView(
+                    texte(
+                        "Impossible de charger les commandes.\n${erreur.localizedMessage ?: "Erreur inconnue"}",
+                        15f,
+                        Color.RED
+                    )
+                )
+                zoneListe.addView(boutonVert("🔄 RÉESSAYER") {
+                    chargerCommandesAdmin()
+                })
+            }
+    }
 
-            setContentView(scroll(root))
-        }
-        .addOnFailureListener { erreur ->
-
-            toast("Erreur Firebase : ${erreur.message}")
-
-        }
+    root.addView(boutonVert("🔄 ACTUALISER LES COMMANDES") {
+        chargerCommandesAdmin()
+    })
+    chargerCommandesAdmin()
 }
 
-// ========================================================  
 // ADMIN EVENEMENTS  
 // ========================================================  
 
