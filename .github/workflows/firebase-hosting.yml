@@ -2,6 +2,9 @@
 name: Publier Vie Espoir Marketing Web
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
