@@ -5646,14 +5646,6 @@ private fun afficherFormulaireInscription(role: String) {
         hint = "Nom de l'entreprise / boutique"
     }
 
-    val email = EditText(this).apply {
-        hint = "Adresse e-mail"
-
-        inputType =
-            InputType.TYPE_CLASS_TEXT or
-            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-    }
-
     val telephone = EditText(this).apply {
         hint = "Téléphone"
         inputType = InputType.TYPE_CLASS_PHONE
@@ -5689,7 +5681,7 @@ private fun afficherFormulaireInscription(role: String) {
         root.addView(entreprise)
     }
 
-    root.addView(email)
+    // Aucun e-mail demandé à l'inscription : le téléphone sert d'identifiant.
     root.addView(telephone)
     root.addView(adresse)
     root.addView(password)
@@ -5730,7 +5722,7 @@ private fun afficherFormulaireInscription(role: String) {
 
         val n = nom.text.toString().trim()
         val ent = entreprise.text.toString().trim()
-        val e = email.text.toString().trim()
+        val e = ""
         val tel = telephone.text.toString().trim()
         val a = adresse.text.toString().trim()
         val mdp = password.text.toString()
@@ -5751,21 +5743,15 @@ private fun afficherFormulaireInscription(role: String) {
             return@boutonVert
         }
 
-        if (
-            e.isNotBlank() &&
-            !android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()
-        ) {
-            toast("Adresse e-mail invalide")
+        // L'inscription se fait uniquement avec le téléphone.
+        // Firebase Auth utilise un identifiant technique invisible à l'utilisateur.
+        val numeroNormalise = tel.filter { it.isDigit() }
+        if (numeroNormalise.length < 8) {
+            toast("Entrez un numéro de téléphone valide")
             return@boutonVert
         }
-
-        // L'e-mail est facultatif : si le client ou vendeur n'en possède pas,
-        // un identifiant technique basé sur son téléphone est utilisé pour Firebase.
-        val emailAuthentification = if (e.isNotBlank()) {
-            e
-        } else {
-            "tel${tel.filter { it.isDigit() }}@compte.vieespoir.com"
-        }
+        val emailAuthentification =
+            "tel${numeroNormalise}@compte.vieespoir.com"
 
         if (mdp.length < 6) {
 
@@ -9257,8 +9243,9 @@ private fun afficherDemandesAbonnementAdmin() {
     // LECTURE FIREBASE
     // =========================================
 
+    // Afficher toutes les demandes : en attente, validées et refusées.
+    // L'administrateur garde ainsi l'historique complet des abonnements.
     db.collection("PaiementsAbonnement")
-        .whereEqualTo("statut", "en_attente")
         .get()
         .addOnSuccessListener { resultat ->
 
@@ -9270,22 +9257,24 @@ private fun afficherDemandesAbonnementAdmin() {
             )
 
             if (resultat.isEmpty) {
-
-                root.addView(
-                    texte(
-                        "📭 Aucune demande d'abonnement en attente.",
-                        17f
-                    )
-                )
-
+                root.addView(texte("📭 Aucune demande d'abonnement enregistrée.", 17f))
                 return@addOnSuccessListener
+            }
+
+            val demandesTriees = resultat.documents.sortedByDescending { document ->
+                val date = document.get("dateDemande")
+                when (date) {
+                    is com.google.firebase.Timestamp -> date.toDate().time
+                    is Number -> date.toLong()
+                    else -> 0L
+                }
             }
 
             // =================================
             // AFFICHAGE DES DEMANDES
             // =================================
 
-            for (document in resultat.documents) {
+            for (document in demandesTriees) {
 
                 val nom = document.getString("nomVendeur")
                     ?: "Inconnu"
@@ -9310,6 +9299,13 @@ private fun afficherDemandesAbonnementAdmin() {
 
                 val moyen = document.getString("moyenPaiement")
                     ?: "Non renseigné"
+                val statutDemande = document.getString("statut") ?: "inconnu"
+                val statutAffiche = when (statutDemande) {
+                    "en_attente" -> "EN ATTENTE DE VALIDATION"
+                    "valide" -> "ABONNEMENT ACCEPTÉ / ACTIVÉ"
+                    "refuse" -> "DEMANDE REFUSÉE"
+                    else -> statutDemande.uppercase(Locale.ROOT)
+                }
 
                 // CARTE DEMANDE
 
@@ -9360,64 +9356,59 @@ private fun afficherDemandesAbonnementAdmin() {
                 )
 
                 carte.addView(
-                    texte("🟠 STATUT : EN ATTENTE", 16f)
+                    texte("📌 STATUT : $statutAffiche", 16f,
+                        if (statutDemande == "valide") VERT
+                        else if (statutDemande == "refuse") Color.RED
+                        else TEXTE)
                 )
 
-                // =================================
-                // VALIDER LA DEMANDE
-                // =================================
-
-                carte.addView(
-                    boutonVert("✅ VALIDER L'ABONNEMENT") {
-
-                        if (vendeurId.isBlank()) {
-                            toast("Identifiant vendeur introuvable")
-                            return@boutonVert
-                        }
-
-                        if (mois <= 0) {
-                            toast("Durée d'abonnement invalide")
-                            return@boutonVert
-                        }
-
-                        activerAbonnementVendeur(
-                            document.id,
-                            vendeurId,
-                            mois.toInt()
-                        )
-                    }
-                )
-
-                // =================================
-                // REFUSER LA DEMANDE
-                // =================================
-
-                carte.addView(
-                    bouton("❌ REFUSER") {
-
-                        db.collection("PaiementsAbonnement")
-                            .document(document.id)
-                            .update("statut", "refuse")
-                            .addOnSuccessListener {
-
-                                toast("Demande refusée")
-
-                                afficherDemandesAbonnementAdmin()
+                // Les décisions ne sont possibles que pour une demande en attente.
+                if (statutDemande == "en_attente") {
+                    carte.addView(
+                        boutonVert("✅ ACCEPTER ET ACTIVER") {
+                            if (vendeurId.isBlank()) {
+                                toast("Identifiant vendeur introuvable")
+                                return@boutonVert
                             }
-                            .addOnFailureListener { erreur ->
-
-                                android.util.Log.e(
-                                    "ADMIN_ABONNEMENT",
-                                    "Erreur refus",
-                                    erreur
-                                )
-
-                                toast(
-                                    "Erreur : ${erreur.message}"
-                                )
+                            if (mois !in 1L..3L) {
+                                toast("Durée d'abonnement invalide")
+                                return@boutonVert
                             }
-                    }
-                )
+                            activerAbonnementVendeur(
+                                document.id,
+                                vendeurId,
+                                mois.toInt()
+                            )
+                        }
+                    )
+
+                    carte.addView(
+                        bouton("❌ REFUSER LA DEMANDE") {
+                            AlertDialog.Builder(this)
+                                .setTitle("Refuser cet abonnement ?")
+                                .setMessage("La demande de $nom sera marquée comme refusée.")
+                                .setNegativeButton("Annuler", null)
+                                .setPositiveButton("Confirmer") { _, _ ->
+                                    db.collection("PaiementsAbonnement")
+                                        .document(document.id)
+                                        .update(
+                                            mapOf(
+                                                "statut" to "refuse",
+                                                "dateRefus" to FieldValue.serverTimestamp()
+                                            )
+                                        )
+                                        .addOnSuccessListener {
+                                            toast("Demande refusée")
+                                            afficherDemandesAbonnementAdmin()
+                                        }
+                                        .addOnFailureListener { erreur ->
+                                            toast("Erreur de refus : ${erreur.localizedMessage}")
+                                        }
+                                }
+                                .show()
+                        }
+                    )
+                }
 
                 root.addView(carte)
             }
