@@ -966,14 +966,15 @@ private fun afficherAccueil() {
     val densite = resources.displayMetrics.density
     fun dp(v: Int) = (v * densite).toInt()
 
-    val vertFonce = Color.rgb(5, 65, 31)
-    val vert = Color.rgb(15, 115, 57)
-    val vertClair = Color.rgb(30, 145, 75)
-    val jaune = Color.rgb(255, 215, 0)
-    val gris = Color.rgb(110, 120, 112)
-    val fond = Color.rgb(247, 249, 247)
+    // Identité visuelle premium : ivoire, graphite, émeraude discret et champagne
+    val vertFonce = Color.rgb(28, 48, 40)
+    val vert = Color.rgb(34, 112, 79)
+    val vertClair = Color.rgb(75, 145, 111)
+    val jaune = Color.rgb(201, 164, 92)
+    val gris = Color.rgb(112, 116, 113)
+    val fond = Color.rgb(247, 246, 242)
 
-    root.setPadding(dp(12), dp(10), dp(12), dp(15))
+    root.setPadding(dp(14), dp(12), dp(14), dp(18))
     root.setBackgroundColor(fond)
 
     // ========================================================
@@ -1003,26 +1004,23 @@ private fun afficherAccueil() {
     val header = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(10), dp(12), dp(10))
-        background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(Color.rgb(3, 58, 27), Color.rgb(18, 125, 62))
-        ).apply { cornerRadius = dp(20).toFloat() }
-        elevation = dp(6).toFloat()
+        setPadding(dp(14), dp(11), dp(14), dp(11))
+        background = fondArrondi(Color.WHITE, 18, Color.rgb(235, 231, 222))
+        elevation = dp(3).toFloat()
     }
 
     val logo = ImageView(this).apply {
         setImageResource(applicationInfo.icon)
         scaleType = ImageView.ScaleType.FIT_CENTER
         setPadding(dp(5), dp(5), dp(5), dp(5))
-        background = fondArrondi(Color.WHITE, 16)
+        background = fondArrondi(Color.rgb(242, 239, 231), 16)
         layoutParams = LinearLayout.LayoutParams(dp(58), dp(58))
     }
 
     val nom = TextView(this).apply {
         text = "VIE ESPOIR\nMARKETING"
         textSize = 20f
-        setTextColor(Color.WHITE)
+        setTextColor(vertFonce)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER_VERTICAL
 
@@ -1038,7 +1036,7 @@ private fun afficherAccueil() {
     val boutonMenu = TextView(this).apply {
         text = "☰"
         textSize = 29f
-        setTextColor(Color.WHITE)
+        setTextColor(vertFonce)
         gravity = Gravity.CENTER
         setPadding(dp(8), 0, dp(8), 0)
 
@@ -1066,8 +1064,8 @@ private fun afficherAccueil() {
     root.addView(
         texte(
             "ENSEMBLE POUR UN MEILLEUR AVENIR",
-            14f,
-            vert
+            13f,
+            gris
         ).apply {
             gravity = Gravity.CENTER
             typeface = Typeface.create(
@@ -1109,8 +1107,8 @@ val vitrine = android.widget.ViewFlipper(this).apply {
         android.R.anim.fade_out
     )
 
-    background = fondArrondi(vertFonce, 18)
-    elevation = dp(5).toFloat()
+    background = fondArrondi(Color.rgb(35, 48, 43), 20)
+    elevation = dp(4).toFloat()
 }
 
 categoriesPublicitaires.forEach { (categorie, listeProduits) ->
@@ -1132,7 +1130,7 @@ categoriesPublicitaires.forEach { (categorie, listeProduits) ->
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(14), dp(12), dp(14))
-            background = fondArrondi(vertFonce, 12)
+            background = fondArrondi(Color.rgb(35, 48, 43), 12)
         }
     )
 
@@ -1235,7 +1233,7 @@ categoriesPublicitaires.forEach { (categorie, listeProduits) ->
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(10), dp(8), dp(10))
-            setBackgroundColor(vert)
+            setBackgroundColor(Color.rgb(57, 91, 75))
         }
     )
 
@@ -1257,7 +1255,7 @@ if (vitrine.childCount == 0) {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(15), dp(25), dp(15), dp(25))
-            background = fondArrondi(vertFonce, 18)
+            background = fondArrondi(Color.rgb(35, 48, 43), 20)
 
             addView(
                 TextView(this@MainActivity).apply {
@@ -1366,8 +1364,8 @@ handlerVitrine.post(actualiserPoints)
 
     root.addView(
         texte(
-            "NOS CATEGORIES",
-            19f,
+            "Explorer les catégories",
+            20f,
             vertFonce
         ).apply {
             typeface = Typeface.DEFAULT_BOLD
@@ -1391,7 +1389,7 @@ handlerVitrine.post(actualiserPoints)
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(13), dp(12), dp(13))
-            background = fondArrondi(Color.rgb(239, 248, 241), 16, Color.rgb(211, 231, 216))
+            background = fondArrondi(Color.WHITE, 16, Color.rgb(235, 231, 222))
             elevation = dp(3).toFloat()
 
             setOnClickListener {
@@ -1467,8 +1465,8 @@ handlerVitrine.post(actualiserPoints)
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
             intArrayOf(
-                Color.rgb(3, 65, 30),
-                Color.rgb(25, 135, 65)
+                Color.rgb(35, 48, 43),
+                Color.rgb(65, 86, 73)
             )
         ).apply {
             cornerRadius = dp(18).toFloat()
@@ -1477,8 +1475,8 @@ handlerVitrine.post(actualiserPoints)
 
     vedette.addView(
         texte(
-            "⭐  NOTRE BOUTIQUE",
-            13f,
+            "SÉLECTION VIE ESPOIR",
+            12f,
             jaune
         ).apply {
             typeface = Typeface.DEFAULT_BOLD
@@ -1487,8 +1485,8 @@ handlerVitrine.post(actualiserPoints)
 
     vedette.addView(
         texte(
-            "Découvrez nos meilleures offres !",
-            21f,
+            "Le meilleur de notre boutique, au même endroit.",
+            20f,
             Color.WHITE
         ).apply {
             typeface = Typeface.DEFAULT_BOLD
@@ -1520,8 +1518,8 @@ handlerVitrine.post(actualiserPoints)
 
     root.addView(
         texte(
-            "TROUVEZ CE QUE VOUS CHERCHEZ",
-            16f,
+            "Que recherchez-vous aujourd'hui ?",
+            17f,
             vertFonce
         ).apply {
             typeface = Typeface.DEFAULT_BOLD
@@ -1537,7 +1535,7 @@ handlerVitrine.post(actualiserPoints)
         setPadding(dp(15), dp(13), dp(15), dp(13))
         setTextColor(Color.DKGRAY)
         setHintTextColor(gris)
-        background = fondArrondi(Color.WHITE, 14, Color.LTGRAY)
+        background = fondArrondi(Color.WHITE, 15, Color.rgb(226, 222, 213))
     }
 
     root.addView(
@@ -1806,7 +1804,7 @@ handlerVitrine.post(actualiserPoints)
         gravity = Gravity.CENTER
         setPadding(dp(4), dp(8), dp(4), dp(8))
         setBackgroundColor(Color.WHITE)
-        elevation = dp(12).toFloat()
+        elevation = dp(10).toFloat()
     }
 
     fun boutonNavigation(
@@ -2593,14 +2591,14 @@ private fun ajouterCarteProduit(
         orientation = LinearLayout.VERTICAL
 
         setPadding(
-            dp(5), dp(5), dp(5), dp(7)
+            dp(7), dp(7), dp(7), dp(9)
         )
 
         background =
             android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.WHITE)
-                cornerRadius = dp(9).toFloat()
-                setStroke(dp(1), Color.LTGRAY)
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), Color.rgb(235, 231, 222))
             }
 
         elevation = dp(2).toFloat()
@@ -2622,7 +2620,7 @@ private fun ajouterCarteProduit(
 
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(if (compact) 245 else 300)
+            dp(if (compact) 205 else 270)
         )
 
         scaleType = ImageView.ScaleType.CENTER_CROP
@@ -2962,7 +2960,7 @@ carte.addView(image)
         texte(
             "${formaterNombre(prix)} FCFA",
             17f,
-            Color.BLACK
+            Color.rgb(34, 112, 79)
         ).apply {
             typeface = Typeface.DEFAULT_BOLD
 
@@ -3024,7 +3022,7 @@ val petitPanier = TextView(this).apply {
     background =
         android.graphics.drawable.GradientDrawable().apply {
 
-            setColor(Color.rgb(232, 247, 235))
+            setColor(Color.rgb(238, 245, 239))
 
             cornerRadius = dp(9).toFloat()
         }
