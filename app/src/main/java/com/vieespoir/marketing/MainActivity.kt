@@ -5574,6 +5574,12 @@ private fun afficherCreationCompte() {
     )
 
     root.addView(
+        boutonVert("🚚 Créer un compte livreur") {
+            afficherFormulaireInscription("livreur")
+        }
+    )
+
+    root.addView(
         bouton("🔐 J'ai déjà un compte") {
             afficherConnexion()
         }
@@ -5589,7 +5595,7 @@ private fun afficherCreationCompte() {
 
 private fun afficherFormulaireInscription(role: String) {
 
-    if (role != "client" && role != "vendeur") {
+    if (role != "client" && role != "vendeur" && role != "livreur") {
         toast("Type de compte invalide")
         return
     }
@@ -5597,11 +5603,14 @@ private fun afficherFormulaireInscription(role: String) {
     val root = layoutBase()
 
     val estVendeur = role == "vendeur"
+    val estLivreur = role == "livreur"
 
     root.addView(
         titre(
             if (estVendeur) {
                 "🏪 Inscription vendeur"
+            } else if (estLivreur) {
+                "🚚 Inscription livreur"
             } else {
                 "👤 Inscription client"
             }
@@ -5799,7 +5808,9 @@ private fun afficherFormulaireInscription(role: String) {
 
                     "dateCreation" to System.currentTimeMillis(),
 
-                    "valide" to !estVendeur
+                    "valide" to !estVendeur,
+                    "disponible" to estLivreur,
+                    "enMission" to false
                 )
 
                 // ========================================
@@ -5820,6 +5831,9 @@ db.collection("Comptes")
         if (estVendeur) {
             toast("Bienvenue dans votre espace vendeur")
             afficherEspaceVendeur()
+        } else if (estLivreur) {
+            toast("Bienvenue dans votre espace livreur")
+            afficherEspaceLivreur()
         } else {
             toast("Bienvenue dans votre espace client")
             afficherAccueil()
@@ -6525,8 +6539,8 @@ private fun rendreUiEspaceVendeur(compte: Compte) {
         creerCarte("🏬", "Gestion du stock", "Inventaire et quantités") {
             afficherStock()
         },
-        creerCarte("🚚", "Livraisons", "Suivre les livraisons") {
-            afficherLivraisonsVendeur()
+        creerCarte("🚚", "Livreurs & livraisons", "Attribuer les commandes") {
+            afficherGestionLivreursVendeur()
         }
     )
 
@@ -7972,6 +7986,135 @@ private fun afficherLivraisonsVendeur() {
 }
 
 
+private fun afficherEspaceLivreur() {
+    val uid = FirebaseAuth.getInstance().currentUser?.uid
+    if (uid == null) { afficherConnexion(); return }
+    val root = layoutBase()
+    root.addView(titre("🚚 ESPACE LIVREUR"))
+    root.addView(bouton("🔄 Actualiser") { afficherEspaceLivreur() })
+    root.addView(bouton("⬅️ Accueil") { afficherAccueil() })
+    val attente = texte("Chargement des missions...", 15f)
+    root.addView(attente)
+    setContentView(scroll(root))
+    db.collection("MissionsLivraison").whereEqualTo("livreurId", uid).get()
+        .addOnSuccessListener { result ->
+            root.removeView(attente)
+            if (result.isEmpty) root.addView(texte("Aucune mission pour le moment.", 16f))
+            result.documents.forEach { mission ->
+                val state = mission.getString("statut") ?: "Attribuée"
+                root.addView(texte(
+                    "Produit : ${mission.getString("produit") ?: "Commande"}\nClient : ${mission.getString("client") ?: ""}\nTéléphone : ${mission.getString("telephoneClient") ?: ""}\nAdresse : ${mission.getString("adresse") ?: ""}\nStatut : $state",
+                    15f, VERT
+                ))
+                fun updateState(value: String) {
+                    mission.reference.update("statut", value, "misAJour", System.currentTimeMillis())
+                        .addOnSuccessListener { toast("Mission : $value"); afficherEspaceLivreur() }
+                        .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
+                }
+                when (state) {
+                    "Attribuée" -> root.addView(boutonVert("Accepter la mission") { updateState("Acceptée") })
+                    "Acceptée" -> root.addView(boutonVert("Confirmer la prise des produits") { updateState("Produits récupérés") })
+                    "Produits récupérés" -> root.addView(boutonVert("Démarrer la livraison") { updateState("En cours") })
+                    "En cours" -> root.addView(boutonVert("Confirmer la livraison") {
+                        updateState("Livrée")
+                        db.collection("Comptes").document(uid).update("disponible", true, "enMission", false)
+                    })
+                }
+            }
+        }
+        .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : ${e.localizedMessage}", 14f)) }
+}
+
+private fun afficherGestionLivreursVendeur() {
+    val vendeur = compteActuel()
+    val vendeurId = FirebaseAuth.getInstance().currentUser?.uid ?: vendeur?.id
+    if (vendeurId == null) { afficherConnexion(); return }
+    val root = layoutBase()
+    root.addView(titre("🚚 GESTION DES LIVREURS"))
+    root.addView(bouton("Retour vendeur") { afficherEspaceVendeur() })
+    val attente = texte("Recherche des livreurs disponibles...", 15f)
+    root.addView(attente)
+    setContentView(scroll(root))
+    db.collection("Comptes").whereEqualTo("role", "livreur").whereEqualTo("disponible", true).get()
+        .addOnSuccessListener { result ->
+            root.removeView(attente)
+            if (result.isEmpty) root.addView(texte("Aucun livreur disponible.", 15f))
+            result.documents.forEach { driver ->
+                val name = driver.getString("nom") ?: "Livreur"
+                val phone = driver.getString("telephone") ?: "Téléphone absent"
+                root.addView(boutonVert("$name - $phone") {
+                    afficherCommandesAAttribuer(vendeurId, vendeur?.nom ?: "Vendeur", driver.id, name, phone)
+                })
+            }
+        }
+        .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : ${e.localizedMessage}", 14f)) }
+}
+
+private fun afficherCommandesAAttribuer(vendeurId: String, vendeurNom: String, driverId: String, driverName: String, driverPhone: String) {
+    val root = layoutBase()
+    root.addView(titre("COMMANDES À ATTRIBUER"))
+    root.addView(bouton("Retour") { afficherGestionLivreursVendeur() })
+    val attente = texte("Chargement...", 15f)
+    root.addView(attente)
+    setContentView(scroll(root))
+    db.collection("Commandes").whereEqualTo("vendeurId", vendeurId).get()
+        .addOnSuccessListener { result ->
+            root.removeView(attente)
+            val pending = result.documents.filter { doc ->
+                val state = doc.getString("statut") ?: "Nouvelle"
+                state != "Livrée" && state != "Annulée" && state != "Attribuée au livreur"
+            }
+            if (pending.isEmpty()) root.addView(texte("Aucune commande à attribuer.", 15f))
+            pending.forEach { order ->
+                val product = order.getString("produit") ?: "Commande"
+                val client = order.getString("client") ?: ""
+                root.addView(boutonVert("$product - $client") {
+                    val data = hashMapOf<String, Any>(
+                        "commandeId" to order.id, "vendeurId" to vendeurId, "vendeurNom" to vendeurNom,
+                        "livreurId" to driverId, "livreurNom" to driverName, "livreurTelephone" to driverPhone,
+                        "produit" to product, "client" to client,
+                        "telephoneClient" to (order.getString("telephone") ?: ""),
+                        "adresse" to (order.getString("adresse") ?: ""),
+                        "statut" to "Attribuée", "creeLe" to System.currentTimeMillis()
+                    )
+                    db.collection("MissionsLivraison").add(data)
+                        .addOnSuccessListener {
+                            order.reference.update("statut", "Attribuée au livreur")
+                            db.collection("Comptes").document(driverId).update("disponible", false, "enMission", true)
+                            toast("Mission confiée à $driverName")
+                            afficherGestionLivreursVendeur()
+                        }
+                        .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
+                })
+            }
+        }
+        .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : ${e.localizedMessage}", 14f)) }
+}
+
+private fun afficherLivreursAdmin() {
+    val adminUid = "1kpZWN50IHhvz4y4OxS60MVjckx1"
+    if (FirebaseAuth.getInstance().currentUser?.uid != adminUid) { afficherConnexionAdmin(); return }
+    val root = layoutBase()
+    root.addView(titre("🚚 LIVREURS INSCRITS"))
+    root.addView(bouton("Actualiser") { afficherLivreursAdmin() })
+    root.addView(bouton("Administration") { afficherAdministration() })
+    val attente = texte("Chargement...", 15f)
+    root.addView(attente)
+    setContentView(scroll(root))
+    db.collection("Comptes").whereEqualTo("role", "livreur").get()
+        .addOnSuccessListener { result ->
+            root.removeView(attente)
+            if (result.isEmpty) root.addView(texte("Aucun livreur inscrit.", 15f))
+            result.documents.forEach { doc ->
+                val name = doc.getString("nom") ?: "Sans nom"
+                val phone = doc.getString("telephone") ?: "Non renseigné"
+                val available = doc.getBoolean("disponible") == true
+                root.addView(texte("$name\nTéléphone : $phone\nDisponibilité : ${if (available) "Disponible" else "Indisponible"}", 16f, VERT))
+            }
+        }
+        .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : ${e.localizedMessage}", 14f)) }
+}
+
 // ========================================================
 // 2. FINANCES VENDEUR
 // ========================================================
@@ -8867,6 +9010,15 @@ val abonnements = creerCarte(
         )
     }
 
+    val livreurs = creerCarte(
+        "🚚",
+        "Livreurs",
+        "Comptes et disponibilité",
+        android.graphics.Color.rgb(5, 150, 105)
+    ) {
+        afficherLivreursAdmin()
+    }
+
     // =========================================
     // AFFICHAGE DES SIX CARTES
     // =========================================
@@ -8876,6 +9028,7 @@ val abonnements = creerCarte(
     ajouterLigne(produits, commandes)
 
     ajouterLigne(notifications, finances)
+    ajouterLigne(livreurs, produits)
 
     // =========================================
     // 7. PARAMÈTRES ADMINISTRATEUR
