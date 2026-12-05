@@ -565,6 +565,8 @@ private var produitIdEnAttente: String? = null
 override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 
+    installerDiagnosticCrash()
+
     window.statusBarColor = VERT_FONCE
     window.navigationBarColor = Color.WHITE
 
@@ -586,8 +588,83 @@ override fun onCreate(savedInstanceState: Bundle?) {
             ?.lastPathSegment
 
     afficherAccueil()
+    afficherDiagnosticCrashSiDisponible()
 
     chargerProduitsFirebase()
+}
+
+// ========================================================
+// DIAGNOSTIC DES FERMETURES INATTENDUES
+// Le rapport est conservé pour être consulté au prochain
+// démarrage et identifier précisément la ligne en erreur.
+// ========================================================
+
+private fun installerDiagnosticCrash() {
+    val gestionnairePrecedent =
+        Thread.getDefaultUncaughtExceptionHandler()
+
+    Thread.setDefaultUncaughtExceptionHandler { thread, erreur ->
+        try {
+            val rapport = Log.getStackTraceString(erreur)
+            getSharedPreferences("vie_espoir_diagnostic", MODE_PRIVATE)
+                .edit()
+                .putString("dernier_crash", rapport)
+                .putLong("date_crash", System.currentTimeMillis())
+                .commit()
+        } catch (diagnosticErreur: Throwable) {
+            Log.e("DIAGNOSTIC_CRASH", "Impossible de sauvegarder le rapport", diagnosticErreur)
+        }
+
+        if (gestionnairePrecedent != null) {
+            gestionnairePrecedent.uncaughtException(thread, erreur)
+        } else {
+            kotlin.system.exitProcess(2)
+        }
+    }
+}
+
+private fun afficherDiagnosticCrashSiDisponible() {
+    val diagnosticPrefs =
+        getSharedPreferences("vie_espoir_diagnostic", MODE_PRIVATE)
+
+    val rapport =
+        diagnosticPrefs.getString("dernier_crash", null)
+            ?: return
+
+    val date =
+        diagnosticPrefs.getLong("date_crash", 0L)
+
+    val dateTexte =
+        if (date > 0L) {
+            android.text.format.DateFormat.format("dd/MM/yyyy HH:mm", date).toString()
+        } else {
+            "Date inconnue"
+        }
+
+    val message = TextView(this).apply {
+        text = "Un plantage a été détecté le $dateTexte.\n\n$rapport"
+        textSize = 12f
+        setTextColor(Color.DKGRAY)
+        setTextIsSelectable(true)
+        setPadding(24, 16, 24, 16)
+    }
+
+    val conteneur = ScrollView(this).apply {
+        addView(message)
+    }
+
+    android.app.AlertDialog.Builder(this)
+        .setTitle("Diagnostic du plantage")
+        .setMessage("Un rapport technique du dernier plantage est disponible. Fais une capture d'écran de ce rapport et envoie-la-moi.")
+        .setView(conteneur)
+        .setPositiveButton("Fermer", null)
+        .setNeutralButton("Effacer le rapport") { _, _ ->
+            diagnosticPrefs.edit()
+                .remove("dernier_crash")
+                .remove("date_crash")
+                .apply()
+        }
+        .show()
 }
 
 // ========================================================  
