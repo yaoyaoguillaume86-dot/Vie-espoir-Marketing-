@@ -447,6 +447,20 @@ function afficherProduits() {
     const nom = document.createElement("h3");
     nom.textContent = produit.nom;
 
+    if (produit.videoUrl) {
+      const video = document.createElement("video");
+      video.src = produit.videoUrl;
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.style.width = "100%";
+      video.style.maxHeight = "220px";
+      video.style.borderRadius = "8px";
+      video.style.marginTop = "8px";
+      video.setAttribute("aria-label", "Vidéo de présentation de " + produit.nom);
+      carte.appendChild(video);
+    }
+
     const prix = document.createElement("p");
     prix.className = "prix";
 
@@ -580,6 +594,8 @@ async function chargerProduits() {
         ),
 
         images,
+
+        videoUrl: String(p.videoUrl ?? ""),
 
         vendeurId: String(p.vendeurId ?? ""),
 
