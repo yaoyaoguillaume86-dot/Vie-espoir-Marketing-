@@ -3261,189 +3261,221 @@ private fun enregistrerCommandeEnLigne(
 }
 
  
-// ========================================================
-// VIE ESPOIR MARKETING
-// AFFICHER LES COMMANDES DE L'UTILISATEUR
-// ========================================================
+ // ========================================================
+ // VIE ESPOIR MARKETING
+ // AFFICHAGE SECURISE DES COMMANDES
+ // ========================================================
 
 private fun afficherMesCommandes() {
 
-    val compte = compteActuel()
+    try {
+        val compte = compteActuel()
 
-    if (compte == null) {
-        afficherConnexion()
-        return
-    }
-
-    val uid = FirebaseAuth.getInstance().currentUser?.uid
-
-    if (uid == null) {
-        toast("Veuillez vous connecter")
-        afficherConnexion()
-        return
-    }
-
-    val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
-
-    val estAdmin =
-        compte.id == uidAdmin ||
-        uid == uidAdmin ||
-        compte.type.equals("admin", ignoreCase = true)
-
-    val root = layoutBase()
-
-    root.setPadding(16, 16, 16, 20)
-    root.setBackgroundColor(Color.rgb(244, 248, 245))
-
-    root.addView(
-        texte("MES COMMANDES", 23f).apply {
-            setTextColor(Color.rgb(20, 95, 53))
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(5, 15, 5, 15)
+        if (compte == null) {
+            afficherConnexion()
+            return
         }
-    )
 
-    val message = texte("Chargement des commandes...", 15f)
-    root.addView(message)
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
 
-    val liste = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-    }
+        if (uid == null) {
+            toast("Veuillez vous connecter")
+            afficherConnexion()
+            return
+        }
 
-    root.addView(liste)
+        val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
 
-    setContentView(scroll(root))
+        val estAdmin =
+            compte.id == uidAdmin ||
+            uid == uidAdmin ||
+            compte.type.equals("admin", ignoreCase = true)
 
-    FirebaseFirestore.getInstance()
-        .collection("Commandes")
-        .get()
-        .addOnSuccessListener { resultat ->
+        val root = layoutBase()
 
-            liste.removeAllViews()
+        root.setPadding(16, 16, 16, 20)
+        root.setBackgroundColor(Color.rgb(244, 248, 245))
 
-            val commandes = resultat.documents.mapNotNull { document ->
+        root.addView(
+            texte("MES COMMANDES", 23f).apply {
+                setTextColor(Color.rgb(20, 95, 53))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(5, 15, 5, 15)
+            }
+        )
+
+        val message = texte("Chargement des commandes...", 15f)
+        root.addView(message)
+
+        val liste = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        root.addView(liste)
+
+        setContentView(scroll(root))
+
+        FirebaseFirestore.getInstance()
+            .collection("Commandes")
+            .get()
+            .addOnSuccessListener { resultat ->
 
                 try {
-                    Commande(
-                        id = document.getString("id")
-                            ?: document.id,
-                        clientId = document.getString("clientId") ?: "",
-                        client = document.getString("client") ?: "",
-                        telephone = document.getString("telephone") ?: "",
-                        adresse = document.getString("adresse") ?: "",
-                        produit = document.getString("produit") ?: "",
-                        montant = document.get("montant")?.toString() ?: "0",
-                        paiement = document.getString("paiement") ?: "",
-                        statut = document.getString("statut") ?: "Nouvelle",
-                        vendeurId = document.getString("vendeurId") ?: "",
-                        dateCommande = document.getLong("dateCommande")
-                            ?: System.currentTimeMillis()
-                    )
-                } catch (e: Exception) {
-                    null
-                }
-            }
+                    liste.removeAllViews()
 
-            val mesCommandes = commandes.filter { commande ->
+                    val commandes = resultat.documents.mapNotNull { document ->
 
-                estAdmin ||
-                commande.clientId == uid ||
-                commande.clientId == compte.id ||
-                commande.vendeurId == uid ||
-                commande.vendeurId == compte.id
-            }
-
-            message.text = if (mesCommandes.isEmpty()) {
-                "Aucune commande trouvée."
-            } else {
-                "${mesCommandes.size} commande(s) trouvée(s)"
-            }
-
-            for (commande in mesCommandes.sortedByDescending {
-                it.dateCommande
-            }) {
-
-                val carte = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(16, 16, 16, 16)
-
-                    background =
-                        android.graphics.drawable.GradientDrawable().apply {
-                            setColor(Color.WHITE)
-                            cornerRadius = 18f
-                            setStroke(1, Color.rgb(225, 235, 228))
-                        }
-
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply {
-                        bottomMargin = 14
-                    }
-                }
-
-                carte.addView(
-                    texte("Commande : ${commande.id}", 13f)
-                )
-
-                carte.addView(
-                    texte("Client : ${commande.client}", 16f)
-                )
-
-                carte.addView(
-                    texte("Téléphone : ${commande.telephone}", 14f)
-                )
-
-                carte.addView(
-                    texte("Adresse : ${commande.adresse}", 14f)
-                )
-
-                carte.addView(
-                    texte("Produit : ${commande.produit}", 16f)
-                )
-
-                carte.addView(
-                    texte("Montant : ${commande.montant} FCFA", 17f).apply {
-                        setTextColor(Color.rgb(20, 125, 60))
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                    }
-                )
-
-                carte.addView(
-                    texte("Paiement : ${commande.paiement}", 14f)
-                )
-
-                carte.addView(
-                    texte("Statut : ${commande.statut}", 15f).apply {
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                    }
-                )
-
-                carte.addView(
-                    texte(
-                        "Date : ${
-                            android.text.format.DateFormat.format(
-                                "dd/MM/yyyy HH:mm",
-                                commande.dateCommande
+                        try {
+                            Commande(
+                                id = document.getString("id")
+                                    ?: document.id,
+                                clientId = document.getString("clientId") ?: "",
+                                client = document.getString("client") ?: "",
+                                telephone = document.getString("telephone") ?: "",
+                                adresse = document.getString("adresse") ?: "",
+                                produit = document.getString("produit") ?: "",
+                                montant = document.get("montant")?.toString() ?: "0",
+                                paiement = document.getString("paiement") ?: "",
+                                statut = document.getString("statut") ?: "Nouvelle",
+                                vendeurId = document.getString("vendeurId") ?: "",
+                                dateCommande = document.getLong("dateCommande")
+                                    ?: 0L
                             )
-                        }",
-                        13f
-                    )
-                )
+                        } catch (e: Exception) {
+                            Log.e(
+                                "COMMANDES",
+                                "Document ignoré : ${document.id}",
+                                e
+                            )
+                            null
+                        }
+                    }
 
-                liste.addView(carte)
+                    val mesCommandes = commandes.filter { commande ->
+                        estAdmin ||
+                        commande.clientId == uid ||
+                        commande.clientId == compte.id ||
+                        commande.vendeurId == uid ||
+                        commande.vendeurId == compte.id
+                    }
+
+                    message.text = if (mesCommandes.isEmpty()) {
+                        "Aucune commande trouvée."
+                    } else {
+                        "${mesCommandes.size} commande(s) trouvée(s)"
+                    }
+
+                    for (commande in mesCommandes.sortedByDescending {
+                        it.dateCommande
+                    }) {
+
+                        try {
+                            val carte = LinearLayout(this).apply {
+                                orientation = LinearLayout.VERTICAL
+                                setPadding(16, 16, 16, 16)
+
+                                background =
+                                    android.graphics.drawable.GradientDrawable().apply {
+                                        setColor(Color.WHITE)
+                                        cornerRadius = 18f
+                                        setStroke(
+                                            1,
+                                            Color.rgb(225, 235, 228)
+                                        )
+                                    }
+
+                                layoutParams = LinearLayout.LayoutParams(
+                                    LinearLayout.LayoutParams.MATCH_PARENT,
+                                    LinearLayout.LayoutParams.WRAP_CONTENT
+                                ).apply {
+                                    bottomMargin = 14
+                                }
+                            }
+
+                            carte.addView(
+                                texte("Commande : ${commande.id}", 13f)
+                            )
+
+                            carte.addView(
+                                texte("Client : ${commande.client}", 16f)
+                            )
+
+                            carte.addView(
+                                texte("Téléphone : ${commande.telephone}", 14f)
+                            )
+
+                            carte.addView(
+                                texte("Adresse : ${commande.adresse}", 14f)
+                            )
+
+                            carte.addView(
+                                texte("Produit : ${commande.produit}", 16f)
+                            )
+
+                            carte.addView(
+                                texte(
+                                    "Montant : ${commande.montant} FCFA",
+                                    17f
+                                ).apply {
+                                    setTextColor(Color.rgb(20, 125, 60))
+                                    setTypeface(
+                                        null,
+                                        android.graphics.Typeface.BOLD
+                                    )
+                                }
+                            )
+
+                            carte.addView(
+                                texte("Paiement : ${commande.paiement}", 14f)
+                            )
+
+                            carte.addView(
+                                texte("Statut : ${commande.statut}", 15f)
+                            )
+
+                            carte.addView(
+                                texte(
+                                    "Date : ${
+                                        android.text.format.DateFormat.format(
+                                            "dd/MM/yyyy HH:mm",
+                                            commande.dateCommande
+                                        )
+                                    }",
+                                    13f
+                                )
+                            )
+
+                            liste.addView(carte)
+
+                        } catch (e: Exception) {
+                            Log.e(
+                                "COMMANDES",
+                                "Erreur affichage commande ${commande.id}",
+                                e
+                            )
+                        }
+                    }
+
+                } catch (e: Exception) {
+                    Log.e("COMMANDES", "Erreur traitement commandes", e)
+                    message.text = "Erreur pendant l'affichage des commandes."
+                    toast("Erreur d'affichage des commandes")
+                }
             }
-        }
-        .addOnFailureListener { erreur ->
+            .addOnFailureListener { erreur ->
 
-            message.text = "Impossible de charger les commandes."
+                Log.e("COMMANDES", "Erreur Firebase", erreur)
 
-            toast(
-                "Erreur Firebase : ${erreur.localizedMessage}"
-            )
-        }
+                message.text = "Impossible de charger les commandes."
+
+                toast("Erreur Firebase : ${erreur.localizedMessage}")
+            }
+
+    } catch (e: Exception) {
+        Log.e("COMMANDES", "Erreur ouverture page commandes", e)
+        toast("Erreur lors de l'ouverture des commandes")
+    }
 }
-
 
 // ========================================================  
 // RECHERCHE  
