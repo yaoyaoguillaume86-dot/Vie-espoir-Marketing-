@@ -997,197 +997,287 @@ private fun afficherAccueil() {
         }
     )
 
-    // ========================================================
-    // 3. BANNIERES QUI DEFILENT AUTOMATIQUEMENT
-    // ========================================================
+    
+// ========================================================
+// 3. VITRINE PUBLICITAIRE AUTOMATIQUE
+// VIE ESPOIR MARKETING
+// PHOTOS REELLES DEPUIS LES PRODUITS
+// ========================================================
 
-    val carrousel = android.widget.ViewFlipper(this).apply {
-        flipInterval = 4000
+val categoriesPublicitaires = produits
+    .filter { it.actif }
+    .filter { it.categorie.isNotBlank() }
+    .filter { produit ->
+        produit.images.any { it.isNotBlank() }
+    }
+    .groupBy { it.categorie.trim() }
+    .toList()
+    .sortedBy { it.first.lowercase() }
+
+val vitrine = android.widget.ViewFlipper(this).apply {
+    flipInterval = 6500
+    isAutoStart = false
+
+    setInAnimation(
+        this@MainActivity,
+        android.R.anim.fade_in
+    )
+
+    setOutAnimation(
+        this@MainActivity,
+        android.R.anim.fade_out
+    )
+
+    background = fondArrondi(vertFonce, 18)
+    elevation = dp(5).toFloat()
+}
+
+categoriesPublicitaires.forEach { (categorie, listeProduits) ->
+
+    val page = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = fondArrondi(vertFonce, 18)
+        clipChildren = true
+        clipToPadding = true
+    }
+
+    // TITRE DE LA CATEGORIE
+
+    page.addView(
+        TextView(this).apply {
+            text = "DÉCOUVREZ NOTRE UNIVERS $categorie"
+            textSize = 17f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(12), dp(10), dp(12))
+            background = fondArrondi(vertFonce, 12)
+        }
+    )
+
+    // CARROUSEL DES PRODUITS DE LA CATEGORIE
+
+    val photosProduits = android.widget.ViewFlipper(this).apply {
+        flipInterval = 2300
         isAutoStart = false
+
         setInAnimation(
             this@MainActivity,
             android.R.anim.fade_in
         )
+
         setOutAnimation(
             this@MainActivity,
             android.R.anim.fade_out
         )
-        background = fondArrondi(vertFonce, 20)
-        elevation = dp(4).toFloat()
     }
 
-    fun creerBanniere(
-        petitTitre: String,
-        grandTitre: String,
-        description: String,
-        emoji: String,
-        couleur1: Int,
-        couleur2: Int
-    ): LinearLayout {
+    listeProduits.forEach { produit ->
 
-        val carte = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(22), dp(20), dp(18), dp(20))
+        val cheminPhoto = produit.images
+            .firstOrNull { it.isNotBlank() }
 
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(couleur1, couleur2)
-            ).apply {
-                cornerRadius = dp(20).toFloat()
+        if (cheminPhoto != null) {
+
+            val blocProduit = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setBackgroundColor(Color.WHITE)
             }
-        }
 
-        carte.addView(
-            texte(
-                "$emoji  $petitTitre",
-                14f,
-                Color.WHITE
-            ).apply {
-                typeface = Typeface.DEFAULT_BOLD
-            }
-        )
+            val photo = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(175)
+                )
 
-        carte.addView(
-            TextView(this).apply {
-                text = grandTitre
-                textSize = 26f
-                setTextColor(jaune)
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(0, dp(9), 0, dp(8))
-            }
-        )
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                contentDescription = produit.nom
 
-        carte.addView(
-            texte(
-                description,
-                14f,
-                Color.WHITE
-            )
-        )
-
-        val bouton = TextView(this).apply {
-            text = "DECOUVRIR MAINTENANT  →"
-            textSize = 14f
-            setTextColor(vertFonce)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setPadding(dp(15), dp(12), dp(15), dp(12))
-            background = fondArrondi(jaune, 12)
-
-            setOnClickListener {
-                afficherProduits("")
-            }
-        }
-
-        carte.addView(
-            bouton,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = dp(16)
-            }
-        )
-
-        return carte
-    }
-
-    carrousel.addView(
-        creerBanniere(
-            "BIENVENUE CHEZ VIE ESPOIR",
-            "Découvrez nos produits !",
-            "Santé, bien-être, cosmétiques et bien plus encore.",
-            "✨",
-            vertFonce,
-            vertClair
-        )
-    )
-
-    carrousel.addView(
-        creerBanniere(
-            "NOS PRODUITS",
-            "La qualité au quotidien",
-            "Retrouvez vos produits préférés dans notre boutique.",
-            "🛍️",
-            Color.rgb(8, 85, 42),
-            Color.rgb(35, 145, 75)
-        )
-    )
-
-    carrousel.addView(
-        creerBanniere(
-            "COMMANDE FACILE",
-            "Achetez en ligne !",
-            "Choisissez vos articles et ajoutez-les directement au panier.",
-            "🛒",
-            Color.rgb(10, 70, 45),
-            Color.rgb(25, 125, 90)
-        )
-    )
-
-    root.addView(
-        carrousel,
-        LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(255)
-        ).apply {
-            bottomMargin = dp(10)
-        }
-    )
-
-    // ========================================================
-    // 4. INDICATEURS DU CARROUSEL
-    // ========================================================
-
-    val points = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER
-        setPadding(0, dp(7), 0, dp(15))
-    }
-
-    val indicateurs = ArrayList<TextView>()
-
-    repeat(carrousel.childCount) {
-        val point = TextView(this).apply {
-            text = "●"
-            textSize = 13f
-            setTextColor(if (it == 0) vert else Color.LTGRAY)
-            setPadding(dp(5), 0, dp(5), 0)
-        }
-
-        indicateurs.add(point)
-        points.addView(point)
-    }
-
-    root.addView(points)
-
-    val handler = android.os.Handler(
-        android.os.Looper.getMainLooper()
-    )
-
-    val defilement = object : Runnable {
-        override fun run() {
-
-            if (carrousel.childCount > 0) {
-                carrousel.showNext()
-
-                indicateurs.forEachIndexed { index, point ->
-                    point.setTextColor(
-                        if (index == carrousel.displayedChild) {
-                            vert
-                        } else {
-                            Color.LTGRAY
-                        }
-                    )
+                setOnClickListener {
+                    afficherDetailProduit(produit)
                 }
             }
 
-            handler.postDelayed(this, 4000)
+            chargerImageProduit(photo, cheminPhoto)
+
+            blocProduit.addView(photo)
+
+            blocProduit.addView(
+                TextView(this).apply {
+                    text = produit.nom
+                    textSize = 15f
+                    setTextColor(vertFonce)
+                    typeface = Typeface.DEFAULT_BOLD
+                    gravity = Gravity.CENTER
+                    setPadding(dp(8), dp(8), dp(8), dp(8))
+                    maxLines = 1
+                }
+            )
+
+            photosProduits.addView(blocProduit)
         }
     }
 
-    handler.postDelayed(defilement, 4000)
+    page.addView(
+        photosProduits,
+        LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    )
+
+    // MESSAGE PUBLICITAIRE
+
+    page.addView(
+        TextView(this).apply {
+            text = when {
+                categorie.contains("sant", true) ->
+                    "🌿 Santé, bien-être et qualité au quotidien"
+
+                categorie.contains("parfum", true) ->
+                    "🌸 Découvrez nos différentes fragrances"
+
+                categorie.contains("cosm", true) ||
+                categorie.contains("beauté", true) ->
+                    "💄 Prenez soin de votre beauté"
+
+                categorie.contains("électron", true) ||
+                categorie.contains("télé", true) ->
+                    "📺 Découvrez nos équipements électroniques"
+
+                else ->
+                    "🛍️ Découvrez tous nos produits $categorie"
+            }
+
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(10), dp(8), dp(10))
+            setBackgroundColor(vert)
+        }
+    )
+
+    page.setOnClickListener {
+        afficherProduits(categorie)
+    }
+
+    vitrine.addView(page)
+
+    photosProduits.startFlipping()
+}
+
+// MESSAGE SI AUCUN PRODUIT N'A DE PHOTO
+
+if (vitrine.childCount == 0) {
+
+    vitrine.addView(
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(15), dp(25), dp(15), dp(25))
+            background = fondArrondi(vertFonce, 18)
+
+            addView(
+                TextView(this@MainActivity).apply {
+                    text = "✨ VIE ESPOIR MARKETING"
+                    textSize = 21f
+                    setTextColor(Color.WHITE)
+                    typeface = Typeface.DEFAULT_BOLD
+                    gravity = Gravity.CENTER
+                }
+            )
+
+            addView(
+                TextView(this@MainActivity).apply {
+                    text = "Découvrez prochainement nos produits !"
+                    textSize = 14f
+                    setTextColor(Color.WHITE)
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(12), 0, 0)
+                }
+            )
+        }
+    )
+}
+
+// AFFICHAGE DE LA VITRINE
+
+root.addView(
+    vitrine,
+    LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+    ).apply {
+        bottomMargin = dp(8)
+    }
+)
+
+// ========================================================
+// 4. INDICATEURS DES CATEGORIES
+// ========================================================
+
+val points = LinearLayout(this).apply {
+    orientation = LinearLayout.HORIZONTAL
+    gravity = Gravity.CENTER
+    setPadding(0, dp(7), 0, dp(15))
+}
+
+val indicateurs = ArrayList<TextView>()
+
+repeat(vitrine.childCount) { index ->
+
+    val point = TextView(this).apply {
+        text = "●"
+        textSize = 13f
+
+        setTextColor(
+            if (index == 0) vert else Color.LTGRAY
+        )
+
+        setPadding(dp(5), 0, dp(5), 0)
+    }
+
+    indicateurs.add(point)
+    points.addView(point)
+}
+
+root.addView(points)
+
+// MISE A JOUR DES INDICATEURS
+
+vitrine.setOnClickListener {
+    if (vitrine.childCount > 0) {
+        afficherProduits(categoriesPublicitaires
+            .getOrNull(vitrine.displayedChild)
+            ?.first ?: "")
+    }
+}
+
+val handlerVitrine = android.os.Handler(
+    android.os.Looper.getMainLooper()
+)
+
+val actualiserPoints = object : Runnable {
+
+    override fun run() {
+
+        indicateurs.forEachIndexed { index, point ->
+
+            point.setTextColor(
+                if (index == vitrine.displayedChild) {
+                    vert
+                } else {
+                    Color.LTGRAY
+                }
+            )
+        }
+
+        handlerVitrine.postDelayed(this, 500)
+    }
+}
+
+handlerVitrine.post(actualiserPoints)
 
     // ========================================================
     // 5. CATEGORIES AUTOMATIQUES DEPUIS LES PRODUITS
