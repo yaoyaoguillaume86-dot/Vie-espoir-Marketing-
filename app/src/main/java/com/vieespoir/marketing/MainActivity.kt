@@ -1003,20 +1003,25 @@ private fun afficherAccueil() {
     val header = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(10), dp(12), dp(10), dp(12))
-        background = fondArrondi(vertFonce, 20)
-        elevation = dp(5).toFloat()
+        setPadding(dp(12), dp(10), dp(12), dp(10))
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(Color.rgb(3, 58, 27), Color.rgb(18, 125, 62))
+        ).apply { cornerRadius = dp(20).toFloat() }
+        elevation = dp(6).toFloat()
     }
 
     val logo = ImageView(this).apply {
         setImageResource(applicationInfo.icon)
         scaleType = ImageView.ScaleType.FIT_CENTER
-        layoutParams = LinearLayout.LayoutParams(dp(65), dp(65))
+        setPadding(dp(5), dp(5), dp(5), dp(5))
+        background = fondArrondi(Color.WHITE, 16)
+        layoutParams = LinearLayout.LayoutParams(dp(58), dp(58))
     }
 
     val nom = TextView(this).apply {
         text = "VIE ESPOIR\nMARKETING"
-        textSize = 19f
+        textSize = 20f
         setTextColor(Color.WHITE)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER_VERTICAL
@@ -1042,9 +1047,9 @@ private fun afficherAccueil() {
         }
     }
 
-    header.addView(boutonMenu)
     header.addView(logo)
     header.addView(nom)
+    header.addView(boutonMenu)
 
     root.addView(
         header,
@@ -1126,7 +1131,7 @@ categoriesPublicitaires.forEach { (categorie, listeProduits) ->
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setPadding(dp(10), dp(12), dp(10), dp(12))
+            setPadding(dp(12), dp(14), dp(12), dp(14))
             background = fondArrondi(vertFonce, 12)
         }
     )
@@ -1164,7 +1169,7 @@ categoriesPublicitaires.forEach { (categorie, listeProduits) ->
             val photo = ImageView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    dp(175)
+                    dp(195)
                 )
 
                 scaleType = ImageView.ScaleType.CENTER_CROP
@@ -1386,8 +1391,8 @@ handlerVitrine.post(actualiserPoints)
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(13), dp(12), dp(13))
-            background = fondArrondi(Color.WHITE, 14, Color.LTGRAY)
-            elevation = dp(2).toFloat()
+            background = fondArrondi(Color.rgb(239, 248, 241), 16, Color.rgb(211, 231, 216))
+            elevation = dp(3).toFloat()
 
             setOnClickListener {
                 afficherProduits(categorie)
@@ -1527,6 +1532,7 @@ handlerVitrine.post(actualiserPoints)
     val recherche = EditText(this).apply {
         hint = "🔎  Rechercher un produit..."
         textSize = 16f
+        minHeight = dp(52)
         setSingleLine(true)
         setPadding(dp(15), dp(13), dp(15), dp(13))
         setTextColor(Color.DKGRAY)
