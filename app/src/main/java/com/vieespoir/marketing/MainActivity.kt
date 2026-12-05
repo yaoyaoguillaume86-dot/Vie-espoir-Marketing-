@@ -1829,7 +1829,7 @@ handlerVitrine.post(actualiserPoints)
     // 14. DEMARRAGE DU CARROUSEL
     // ========================================================
 
-    carrousel.startFlipping()
+    vitrine.startFlipping()
 }
 
 // ========================================================
