@@ -7595,229 +7595,226 @@ private fun enregistrerDemandeAbonnement(
 
 private fun afficherCommandes() {
 
-    val utilisateur =
-        FirebaseAuth.getInstance().currentUser
+    // Écran vendeur / administrateur : toutes les erreurs sont journalisées
+    // afin d'éviter qu'un problème de données fasse fermer l'application.
+    val utilisateur = FirebaseAuth.getInstance().currentUser
 
     if (utilisateur == null) {
-        toast("Connectez-vous pour consulter les commandes")
+        toast("Votre session a expiré. Veuillez vous reconnecter.")
+        afficherConnexion()
         return
     }
 
     val uid = utilisateur.uid
-
-    val uidAdmin =
-        "1kpZWN50IHhvz4y4OxS60MVjckx1"
-
-    val db =
-        FirebaseFirestore.getInstance()
-
+    val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
+    val db = FirebaseFirestore.getInstance()
     val root = layoutBase()
 
-    root.addView(
-        titre("📦 Mes commandes")
-    )
+    fun afficherErreurCommandes(message: String) {
+        android.util.Log.e("COMMANDES_VENDEUR", message)
+        root.removeAllViews()
+        root.addView(titre("📦 Mes commandes"))
+        root.addView(
+            texte(
+                "Les commandes n'ont pas pu être affichées.\n$message",
+                15f,
+                TEXTE
+            )
+        )
+        root.addView(
+            boutonVert("🔄 Réessayer") {
+                afficherCommandes()
+            }
+        )
+        setContentView(scroll(root))
+    }
 
-    root.addView(
-        texte("Chargement des commandes...", 16f)
-    )
-
+    root.addView(titre("📦 Mes commandes"))
+    root.addView(texte("Chargement des commandes...", 16f))
     setContentView(scroll(root))
 
-    // ============================================
-    // REQUETE FIREBASE
-    // ============================================
-
-    val requete =
-        if (uid == uidAdmin) {
-
-            db.collection("Commandes")
-                .get()
-
+    try {
+        val requete = if (uid == uidAdmin) {
+            db.collection("Commandes").get()
         } else {
-
             db.collection("Commandes")
                 .whereEqualTo("vendeurId", uid)
                 .get()
         }
 
-    requete.addOnSuccessListener { resultat ->
-
-        root.removeAllViews()
-
-        root.addView(
-            titre(
-                if (uid == uidAdmin)
-                    "📦 Toutes les commandes"
-                else
-                    "📦 Mes commandes"
-            )
-        )
-
-        val liste = resultat.documents.mapNotNull { doc ->
-
+        requete.addOnSuccessListener { resultat ->
             try {
-
-                Commande(
-                    id = doc.id,
-                    clientId = doc.getString("clientId") ?: "",
-                    client = doc.getString("client") ?: "",
-                    telephone = doc.getString("telephone") ?: "",
-                    adresse = doc.getString("adresse") ?: "",
-                    produit = doc.getString("produit") ?: "",
-                    montant = doc.get("montant")?.toString() ?: "0",
-                    paiement = doc.getString("paiement") ?: "",
-                    statut = doc.getString("statut") ?: "Nouvelle",
-                    vendeurId = doc.getString("vendeurId") ?: "",
-                    dateCommande = doc.getLong("dateCommande") ?: 0L
+                root.removeAllViews()
+                root.addView(
+                    titre(
+                        if (uid == uidAdmin) "📦 Toutes les commandes"
+                        else "📦 Mes commandes"
+                    )
                 )
 
-            } catch (e: Exception) {
-
-                null
-            }
-        }
-
-        commandes.clear()
-        commandes.addAll(liste)
-
-        if (liste.isEmpty()) {
-
-            root.addView(
-                texte(
-                    "Aucune commande reçue pour le moment.",
-                    18f
-                ).apply {
-                    gravity = Gravity.CENTER
-                    setPadding(15, 40, 15, 40)
-                }
-            )
-
-        }
-
-        // ========================================
-        // AFFICHER CHAQUE COMMANDE
-        // ========================================
-
-        for (commande in liste) {
-
-            val bloc = LinearLayout(this).apply {
-
-                orientation = LinearLayout.VERTICAL
-
-                setPadding(15, 15, 15, 15)
-
-                setBackgroundColor(Color.WHITE)
-
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply {
-                        setMargins(0, 8, 0, 8)
-                    }
-            }
-
-            bloc.addView(
-                texte(
-                    """
-                    📦 Commande #${commande.id}
-
-                    👤 Client : ${commande.client}
-
-                    📞 Téléphone : ${commande.telephone}
-
-                    📍 Adresse : ${commande.adresse}
-
-                    🛍️ Produits : ${commande.produit}
-
-                    💰 Montant : ${
-                        formaterNombre(
-                            commande.montant.toIntOrNull() ?: 0
+                val liste = resultat.documents.mapNotNull { doc ->
+                    try {
+                        Commande(
+                            id = doc.id,
+                            clientId = doc.getString("clientId") ?: "",
+                            client = doc.getString("client") ?: "",
+                            telephone = doc.getString("telephone") ?: "",
+                            adresse = doc.getString("adresse") ?: "",
+                            produit = doc.getString("produit") ?: "",
+                            montant = doc.get("montant")?.toString() ?: "0",
+                            paiement = doc.getString("paiement") ?: "",
+                            statut = doc.getString("statut") ?: "Nouvelle",
+                            vendeurId = doc.getString("vendeurId") ?: "",
+                            dateCommande = (doc.get("dateCommande") as? Number)?.toLong() ?: 0L
                         )
-                    } FCFA
+                    } catch (e: Exception) {
+                        android.util.Log.e(
+                            "COMMANDES_VENDEUR",
+                            "Commande ignorée : ${doc.id}",
+                            e
+                        )
+                        null
+                    }
+                }
 
-                    💳 Paiement : ${commande.paiement}
+                commandes.clear()
+                commandes.addAll(liste)
 
-                    📌 Statut : ${commande.statut}
+                if (liste.isEmpty()) {
+                    root.addView(
+                        texte(
+                            "Aucune commande reçue pour le moment.",
+                            18f
+                        ).apply {
+                            gravity = Gravity.CENTER
+                            setPadding(15, 40, 15, 40)
+                        }
+                    )
+                }
 
-                    """.trimIndent(),
-                    16f,
-                    TEXTE
+                for (commande in liste) {
+                    val bloc = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(15, 15, 15, 15)
+                        setBackgroundColor(Color.WHITE)
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply {
+                            setMargins(0, 8, 0, 8)
+                        }
+                    }
+
+                    val montantNombre = commande.montant
+                        .replace(" ", "")
+                        .replace(",", ".")
+                        .toDoubleOrNull()
+                        ?.toInt() ?: 0
+
+                    bloc.addView(
+                        texte(
+                            """
+                            📦 Commande #${commande.id}
+
+                            👤 Client : ${commande.client}
+
+                            📞 Téléphone : ${commande.telephone}
+
+                            📍 Adresse : ${commande.adresse}
+
+                            🛍️ Produits : ${commande.produit}
+
+                            💰 Montant : ${formaterNombre(montantNombre)} FCFA
+
+                            💳 Paiement : ${commande.paiement}
+
+                            📌 Statut : ${commande.statut}
+                            """.trimIndent(),
+                            16f,
+                            TEXTE
+                        )
+                    )
+
+                    fun modifierStatut(nouveauStatut: String) {
+                        db.collection("Commandes")
+                            .document(commande.id)
+                            .update("statut", nouveauStatut)
+                            .addOnSuccessListener {
+                                commande.statut = nouveauStatut
+                                try {
+                                    enregistrerEvenement(
+                                        "Commande #${commande.id} : $nouveauStatut"
+                                    )
+                                } catch (e: Exception) {
+                                    android.util.Log.e(
+                                        "COMMANDES_VENDEUR",
+                                        "Erreur journalisation statut",
+                                        e
+                                    )
+                                }
+                                toast("Statut mis à jour")
+                                afficherCommandes()
+                            }
+                            .addOnFailureListener { erreur ->
+                                android.util.Log.e(
+                                    "COMMANDES_VENDEUR",
+                                    "Erreur modification statut",
+                                    erreur
+                                )
+                                toast("Erreur de mise à jour : ${erreur.message}")
+                            }
+                    }
+
+                    bloc.addView(boutonVert("✅ Confirmer") {
+                        modifierStatut("Confirmée")
+                    })
+                    bloc.addView(bouton("📦 Préparer") {
+                        modifierStatut("En préparation")
+                    })
+                    bloc.addView(bouton("🚚 En livraison") {
+                        modifierStatut("En livraison")
+                    })
+                    bloc.addView(boutonVert("✅ Livrée") {
+                        modifierStatut("Livrée")
+                    })
+                    bloc.addView(bouton("❌ Annuler") {
+                        modifierStatut("Annulée")
+                    })
+
+                    root.addView(bloc)
+                }
+
+                setContentView(scroll(root))
+
+            } catch (e: Throwable) {
+                android.util.Log.e(
+                    "COMMANDES_VENDEUR",
+                    "Erreur pendant l'affichage des commandes",
+                    e
                 )
-            )
-
-            // ====================================
-            // MODIFIER LE STATUT DANS FIREBASE
-            // ====================================
-
-            fun modifierStatut(nouveauStatut: String) {
-
-                db.collection("Commandes")
-                    .document(commande.id)
-                    .update("statut", nouveauStatut)
-                    .addOnSuccessListener {
-
-                        commande.statut = nouveauStatut
-
-                        enregistrerEvenement(
-                            "Commande #${commande.id} : $nouveauStatut"
-                        )
-
-                        toast("Statut mis à jour")
-
-                        afficherCommandes()
-                    }
-                    .addOnFailureListener { erreur ->
-
-                        toast(
-                            "Erreur de mise à jour : ${erreur.message}"
-                        )
-                    }
+                afficherErreurCommandes(
+                    e.message ?: e.javaClass.simpleName
+                )
             }
-
-            // ====================================
-            // BOUTONS DE GESTION
-            // ====================================
-
-            bloc.addView(
-                boutonVert("✅ Confirmer") {
-                    modifierStatut("Confirmée")
-                }
+        }.addOnFailureListener { erreur ->
+            android.util.Log.e(
+                "COMMANDES_VENDEUR",
+                "Erreur de lecture Firebase",
+                erreur
             )
-
-            bloc.addView(
-                bouton("📦 Préparer") {
-                    modifierStatut("En préparation")
-                }
+            afficherErreurCommandes(
+                erreur.localizedMessage ?: "Erreur de connexion à Firebase"
             )
-
-            bloc.addView(
-                bouton("🚚 En livraison") {
-                    modifierStatut("En livraison")
-                }
-            )
-
-            bloc.addView(
-                boutonVert("✅ Livrée") {
-                    modifierStatut("Livrée")
-                }
-            )
-
-            bloc.addView(
-                bouton("❌ Annuler") {
-                    modifierStatut("Annulée")
-                }
-            )
-
-            root.addView(bloc)
         }
 
-        setContentView(scroll(root))
-
-    }.addOnFailureListener { erreur ->
-
-        toast(
-            "Impossible de charger les commandes : ${erreur.message}"
+    } catch (e: Throwable) {
+        android.util.Log.e(
+            "COMMANDES_VENDEUR",
+            "Erreur au démarrage de l'écran commandes",
+            e
+        )
+        afficherErreurCommandes(
+            e.message ?: e.javaClass.simpleName
         )
     }
 }
