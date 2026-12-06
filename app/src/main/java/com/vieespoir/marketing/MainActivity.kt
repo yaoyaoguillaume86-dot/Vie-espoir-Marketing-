@@ -5966,8 +5966,12 @@ private fun afficherFormulaireInscription(role: String) {
                 "role" to role,
                 "type" to role.uppercase(),
                 "dateCreation" to System.currentTimeMillis(),
-                "valide" to !estVendeur,
-                "disponible" to estLivreur,
+                "valide" to !(estVendeur || estLivreur),
+                "abonnementActif" to false,
+                "dateDebutAbonnement" to 0L,
+                "dateFinAbonnement" to 0L,
+                "formuleAbonnement" to 0,
+                "disponible" to false,
                 "enMission" to false
             )
 
@@ -8056,42 +8060,78 @@ private fun afficherLivraisonsVendeur() {
 private fun afficherEspaceLivreur() {
     val uid = FirebaseAuth.getInstance().currentUser?.uid
     if (uid == null) { afficherConnexion(); return }
+
     val root = layoutBase()
     root.addView(titre("🚚 ESPACE LIVREUR"))
+    root.addView(boutonVert("👤 Mon profil livreur") { afficherProfilLivreur() })
+    root.addView(boutonVert("📍 Mes tarifs par quartier") { afficherTarifsLivreur() })
+    root.addView(boutonVert("💳 Mon abonnement — 3 000 F/mois") { afficherAbonnementLivreur() })
     root.addView(bouton("🔄 Actualiser") { afficherEspaceLivreur() })
     root.addView(bouton("⬅️ Accueil") { afficherAccueil() })
-    val attente = texte("Chargement des missions...", 15f)
+
+    val attente = texte("Vérification de votre compte...", 15f)
     root.addView(attente)
     setContentView(scroll(root))
-    db.collection("MissionsLivraison").whereEqualTo("livreurId", uid).get()
-        .addOnSuccessListener { result ->
-            root.removeView(attente)
-            if (result.isEmpty) root.addView(texte("Aucune mission pour le moment.", 16f))
-            result.documents.forEach { mission ->
-                val state = mission.getString("statut") ?: "Attribuée"
-                root.addView(texte(
-                    "Produit : ${mission.getString("produit") ?: "Commande"}\nClient : ${mission.getString("client") ?: ""}\nTéléphone : ${mission.getString("telephoneClient") ?: ""}\nAdresse : ${mission.getString("adresse") ?: ""}\nStatut : $state",
-                    15f, VERT
-                ))
-                fun updateState(value: String) {
-                    mission.reference.update("statut", value, "misAJour", System.currentTimeMillis())
-                        .addOnSuccessListener { toast("Mission : $value"); afficherEspaceLivreur() }
-                        .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
-                }
-                when (state) {
-                    "Attribuée" -> root.addView(boutonVert("Accepter la mission") { updateState("Acceptée") })
-                    "Acceptée" -> root.addView(boutonVert("Confirmer la prise des produits") { updateState("Produits récupérés") })
-                    "Produits récupérés" -> root.addView(boutonVert("Démarrer la livraison") { updateState("En cours") })
-                    "En cours" -> root.addView(boutonVert("Confirmer la livraison") {
-                        updateState("Livrée")
-                        db.collection("Comptes").document(uid).update("disponible", true, "enMission", false)
-                    })
-                }
-            }
-        }
-        .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : ${e.localizedMessage}", 14f)) }
-}
 
+    db.collection("Comptes").document(uid).get()
+        .addOnSuccessListener { profil ->
+            root.removeView(attente)
+            val actif = profil.getBoolean("valide") == true &&
+                profil.getBoolean("abonnementActif") == true &&
+                (profil.getLong("dateFinAbonnement") ?: 0L) > System.currentTimeMillis()
+
+            if (!actif) {
+                root.addView(texte(
+                    "Votre compte livreur n'est pas encore activé ou votre abonnement est expiré.\n\n" +
+                    "Abonnement : 3 000 F CFA par mois.\n" +
+                    "Faites votre demande de paiement. L'administrateur vérifiera le paiement et activera votre compte. " +
+                    "Votre profil ne sera visible chez les vendeurs qu'après cette activation.",
+                    16f, VERT
+                ))
+                return@addOnSuccessListener
+            }
+
+            val attenteMissions = texte("Chargement des missions...", 15f)
+            root.addView(attenteMissions)
+            db.collection("MissionsLivraison").whereEqualTo("livreurId", uid).get()
+                .addOnSuccessListener { missions ->
+                    root.removeView(attenteMissions)
+                    if (missions.isEmpty) root.addView(texte("Aucune mission pour le moment.", 16f))
+                    missions.documents.forEach { mission ->
+                        val state = mission.getString("statut") ?: "Attribuée"
+                        root.addView(texte(
+                            "Produit : \${mission.getString("produit") ?: "Commande"}\n" +
+                            "Client : \${mission.getString("client") ?: ""}\n" +
+                            "Téléphone : \${mission.getString("telephoneClient") ?: ""}\n" +
+                            "Adresse : \${mission.getString("adresse") ?: ""}\nStatut : $state",
+                            15f, VERT
+                        ))
+                        fun updateState(value: String) {
+                            mission.reference.update("statut", value, "misAJour", System.currentTimeMillis())
+                                .addOnSuccessListener { toast("Mission : $value"); afficherEspaceLivreur() }
+                                .addOnFailureListener { e -> toast("Erreur : \${e.localizedMessage}") }
+                        }
+                        when (state) {
+                            "Attribuée" -> root.addView(boutonVert("Accepter la mission") { updateState("Acceptée") })
+                            "Acceptée" -> root.addView(boutonVert("Confirmer la prise des produits") { updateState("Produits récupérés") })
+                            "Produits récupérés" -> root.addView(boutonVert("Démarrer la livraison") { updateState("En cours") })
+                            "En cours" -> root.addView(boutonVert("Confirmer la livraison") {
+                                updateState("Livrée")
+                                db.collection("Comptes").document(uid).update("disponible", true, "enMission", false)
+                            })
+                        }
+                    }
+                }
+                .addOnFailureListener { e ->
+                    root.removeView(attenteMissions)
+                    root.addView(texte("Erreur : \${e.localizedMessage}", 14f))
+                }
+        }
+        .addOnFailureListener { e ->
+            root.removeView(attente)
+            root.addView(texte("Erreur : \${e.localizedMessage}", 14f))
+        }
+}
 private fun afficherGestionLivreursVendeur() {
     val vendeur = compteActuel()
     val vendeurId = FirebaseAuth.getInstance().currentUser?.uid ?: vendeur?.id
@@ -8102,11 +8142,17 @@ private fun afficherGestionLivreursVendeur() {
     val attente = texte("Recherche des livreurs disponibles...", 15f)
     root.addView(attente)
     setContentView(scroll(root))
-    db.collection("Comptes").whereEqualTo("role", "livreur").whereEqualTo("disponible", true).get()
+    db.collection("Comptes").whereEqualTo("role", "livreur")
+        .whereEqualTo("valide", true)
+        .whereEqualTo("abonnementActif", true)
+        .whereEqualTo("disponible", true).get()
         .addOnSuccessListener { result ->
             root.removeView(attente)
-            if (result.isEmpty) root.addView(texte("Aucun livreur disponible.", 15f))
-            result.documents.forEach { driver ->
+            val valides = result.documents.filter {
+                (it.getLong("dateFinAbonnement") ?: 0L) > System.currentTimeMillis()
+            }
+            if (valides.isEmpty()) root.addView(texte("Aucun livreur activé et disponible.", 15f))
+            valides.forEach { driver ->
                 val name = driver.getString("nom") ?: "Livreur"
                 val phone = driver.getString("telephone") ?: "Téléphone absent"
                 root.addView(boutonVert("$name - $phone") {
