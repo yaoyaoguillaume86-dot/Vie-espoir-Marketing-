@@ -1,0 +1,51 @@
+AJOUT À FAIRE DANS LES RÈGLES FIRESTORE EXISTANTES
+===================================================
+
+Ne remplace pas toutes les règles actuelles. Ajoute uniquement ces deux blocs
+à l'intérieur de :
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Index de connexion : lecture d'un document précis uniquement.
+    // Les identifiants sont hachés en SHA-256 par l'application.
+    match /IndexConnexionEmail/{hash} {
+      allow get: if true;
+      allow list: if false;
+
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid;
+
+      allow update: if request.auth != null
+                    && resource.data.uid == request.auth.uid
+                    && request.resource.data.uid == request.auth.uid;
+
+      allow delete: if false;
+    }
+
+    match /IndexConnexionTelephone/{hash} {
+      allow get: if true;
+      allow list: if false;
+
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid;
+
+      allow update: if request.auth != null
+                    && resource.data.uid == request.auth.uid
+                    && request.resource.data.uid == request.auth.uid;
+
+      allow delete: if false;
+    }
+
+    // Conserve ensuite toutes tes règles existantes pour Comptes,
+    // Produits, Commandes, MissionsLivraison et les autres collections.
+  }
+}
+
+IMPORTANT
+---------
+- Ne remplace pas les règles existantes de la collection Comptes.
+- Ces index ne contiennent que l'UID et l'alias technique Firebase.
+- La liste des index n'est pas accessible : seul get sur un identifiant haché
+  précis est autorisé.
+- Publie les règles dans Firebase Console > Firestore Database > Règles.
