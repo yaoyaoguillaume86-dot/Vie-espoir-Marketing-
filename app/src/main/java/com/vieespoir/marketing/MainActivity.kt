@@ -5992,158 +5992,184 @@ private fun afficherConnexion() {
 
     val root = layoutBase()
 
-    root.addView(
-        titre("🔐 Connexion à mon compte")
+    root.addView(titre("🔐 Connexion à mon compte"))
+
+    // L'utilisateur choisit d'abord le type de compte.
+    root.addView(texte("Sélectionnez votre type de compte", 15f, VERT_FONCE))
+
+    val choixRole = Spinner(this)
+    val roles = listOf("Client", "Vendeur", "Livreur")
+    choixRole.adapter = ArrayAdapter(
+        this,
+        android.R.layout.simple_spinner_dropdown_item,
+        roles
     )
+    root.addView(choixRole)
 
-    // ====================================================
-    // CHAMP E-MAIL
-    // ====================================================
-
-    val email = EditText(this).apply {
-
-        hint = "Adresse e-mail ou numéro de téléphone"
-
-        inputType = InputType.TYPE_CLASS_TEXT
+    // Connexion simple par numéro de téléphone : aucun e-mail demandé.
+    val telephone = EditText(this).apply {
+        hint = "Numéro de téléphone"
+        inputType = InputType.TYPE_CLASS_PHONE
+        setSingleLine(true)
     }
-
-    // ====================================================
-    // CHAMP MOT DE PASSE
-    // ====================================================
 
     val password = EditText(this).apply {
-
         hint = "Mot de passe"
-
-        inputType =
-            InputType.TYPE_CLASS_TEXT or
+        inputType = InputType.TYPE_CLASS_TEXT or
             InputType.TYPE_TEXT_VARIATION_PASSWORD
+        setSingleLine(true)
     }
 
-    root.addView(email)
+    root.addView(telephone)
     root.addView(password)
 
     var connexionEnCours = false
 
-    // ====================================================
-    // BOUTON SE CONNECTER
-    // ====================================================
+    root.addView(boutonVert("🔓 Se connecter") {
 
-    root.addView(
-        boutonVert("🔓 Se connecter") {
+        if (connexionEnCours) return@boutonVert
 
-            if (connexionEnCours) {
-                return@boutonVert
-            }
+        val numeroSaisi = telephone.text.toString().trim()
+        val numeroNormalise = numeroSaisi.filter { it.isDigit() }
+        val mdp = password.text.toString()
+        val roleDemande = when (choixRole.selectedItemPosition) {
+            1 -> "vendeur"
+            2 -> "livreur"
+            else -> "client"
+        }
 
-            val identifiant = email.text.toString().trim()
-            val mdp = password.text.toString()
+        if (numeroNormalise.length < 8) {
+            toast("Entrez un numéro de téléphone valide")
+            return@boutonVert
+        }
 
-            if (identifiant.isEmpty() || mdp.isEmpty()) {
-                toast("Entrez votre e-mail ou téléphone et votre mot de passe")
-                return@boutonVert
-            }
+        if (mdp.isEmpty()) {
+            toast("Entrez votre mot de passe")
+            return@boutonVert
+        }
 
-            val emailConnexion = if (
-                android.util.Patterns.EMAIL_ADDRESS.matcher(identifiant).matches()
-            ) {
-                identifiant
-            } else {
-                val numero = identifiant.filter { it.isDigit() }
-                if (numero.length < 8) {
-                    toast("Entrez un e-mail valide ou un numéro de téléphone valide")
-                    return@boutonVert
+        // Le compte est créé dans Firebase avec cet e-mail technique invisible.
+        val emailConnexion = "tel${numeroNormalise}@compte.vieespoir.com"
+
+        connexionEnCours = true
+        toast("Connexion en cours...")
+
+        FirebaseAuth.getInstance()
+            .signInWithEmailAndPassword(emailConnexion, mdp)
+            .addOnSuccessListener { resultat ->
+
+                val uid = resultat.user?.uid
+                if (uid == null) {
+                    connexionEnCours = false
+                    toast("Impossible de récupérer votre compte")
+                    return@addOnSuccessListener
                 }
-                "tel${numero}@compte.vieespoir.com"
-            }
 
-            connexionEnCours = true
-
-            toast("Connexion en cours...")
-
-            // ============================================
-            // AUTHENTIFICATION FIREBASE
-            // ============================================
-
-            FirebaseAuth.getInstance()
-                .signInWithEmailAndPassword(emailConnexion, mdp)
-                .addOnSuccessListener { resultat ->
-
-                    val uid = resultat.user?.uid
-
-                    if (uid == null) {
+                db.collection("Comptes")
+                    .document(uid)
+                    .get()
+                    .addOnSuccessListener { document ->
 
                         connexionEnCours = false
 
-                        toast(
-                            "Impossible de récupérer votre compte"
+                        if (!document.exists()) {
+                            FirebaseAuth.getInstance().signOut()
+                            toast("Profil introuvable. Contactez l'administrateur.")
+                            return@addOnSuccessListener
+                        }
+
+                        val role = (
+                            document.getString("role")
+                                ?: document.getString("type")
+                                ?: "client"
+                        ).trim().lowercase(Locale.ROOT)
+                            .replace("vendeur", "vendeur")
+                            .replace("livreur", "livreur")
+
+                        if (role !in listOf("client", "vendeur", "livreur")) {
+                            FirebaseAuth.getInstance().signOut()
+                            toast("Type de compte non reconnu")
+                            return@addOnSuccessListener
+                        }
+
+                        // Empêche d'entrer dans le mauvais espace.
+                        if (role != roleDemande) {
+                            FirebaseAuth.getInstance().signOut()
+                            val nomRole = when (role) {
+                                "vendeur" -> "Vendeur"
+                                "livreur" -> "Livreur"
+                                else -> "Client"
+                            }
+                            toast("Ce numéro appartient à un compte $nomRole. Sélectionnez $nomRole.")
+                            return@addOnSuccessListener
+                        }
+
+                        val valide = document.getBoolean("valide") == true
+
+                        compteConnecteId = uid
+                        prefs.edit()
+                            .putString(CONNECTED_ACCOUNT, uid)
+                            .apply()
+
+                        val compteFirebase = Compte(
+                            id = uid,
+                            nom = document.getString("nom") ?: "",
+                            entreprise = document.getString("entreprise") ?: "",
+                            email = document.getString("email") ?: "",
+                            telephone = document.getString("telephone") ?: numeroSaisi,
+                            adresse = document.getString("adresse") ?: "",
+                            motDePasse = "",
+                            type = role.uppercase(Locale.ROOT),
+                            dateCreation = document.getLong("dateCreation")
+                                ?: System.currentTimeMillis(),
+                            valide = valide
                         )
 
-                        return@addOnSuccessListener
+                        comptes.removeAll { it.id == uid }
+                        comptes.add(compteFirebase)
+
+                        when (role) {
+                            "livreur" -> {
+                                toast("Bienvenue dans votre espace livreur")
+                                afficherEspaceLivreur()
+                            }
+                            "vendeur" -> {
+                                if (!valide) {
+                                    toast("Votre compte vendeur est en attente de validation")
+                                } else {
+                                    toast("Bienvenue dans votre espace vendeur")
+                                }
+                                afficherEspaceVendeur()
+                            }
+                            else -> {
+                                toast("Bienvenue dans votre espace client")
+                                afficherAccueil()
+                            }
+                        }
                     }
+                    .addOnFailureListener { erreur ->
+                        connexionEnCours = false
+                        FirebaseAuth.getInstance().signOut()
+                        toast("Erreur de chargement du profil : ${erreur.message}")
+                    }
+            }
+            .addOnFailureListener { erreur ->
+                connexionEnCours = false
+                toast("Connexion impossible. Vérifiez votre numéro et votre mot de passe.")
+                Log.e("CONNEXION", "Échec de connexion", erreur)
+            }
+    })
 
-                    // ====================================
-                    // RECHERCHE DU PROFIL FIRESTORE
-                    // ====================================
+    root.addView(bouton("🔑 Mot de passe oublié ?") {
+        afficherMotDePasseOublie()
+    })
 
-                    db.collection("Comptes")
-                        .document(uid)
-                        .get()
-                        .addOnSuccessListener { document ->
+    root.addView(bouton("➕ Créer un nouveau compte") {
+        afficherCreationCompte()
+    })
 
-                            connexionEnCours = false
-
-                            if (!document.exists()) {
-
-                                toast(
-                                    "Connexion réussie, mais profil introuvable"
-                                )
-
-                                return@addOnSuccessListener
-                            }
-
-                            // ================================
-                            // TYPE DE COMPTE
-                            // ================================
-
-                            val role = (
-                                document.getString("role")
-                                    ?: document.getString("type")
-                                    ?: "client"
-                            ).trim().lowercase()
-
-                            val valide =
-                                document.getBoolean("valide") == true
-
-                            // ================================
-                            // VERIFICATION DU ROLE
-                            // ================================
-
-                            if (
-                                role != "client" &&
-                                role != "vendeur" &&
-                                role != "livreur"
-                            ) {
-
-                                toast(
-                                    "Type de compte non reconnu"
-                                )
-
-                                return@addOnSuccessListener
-                            }
-
-                            // ================================
-                            // SAUVEGARDE DE LA SESSION
-                            // ================================
-
-                            compteConnecteId = uid
-
-                            prefs.edit()
-                                .putString(
-                                    CONNECTED_ACCOUNT,
-                                    uid
-                                )
-                                .apply()
+    setContentView(scroll(root))
+}
 
 // ========================================================
 // VIE ESPOIR MARKETING
