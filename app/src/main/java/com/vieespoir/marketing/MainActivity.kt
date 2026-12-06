@@ -8432,7 +8432,8 @@ private fun afficherGestionLivreursVendeur() {
     db.collection("Comptes").whereEqualTo("role", "livreur")
         .whereEqualTo("valide", true)
         .whereEqualTo("abonnementActif", true)
-        .whereEqualTo("disponible", true).get()
+        .whereEqualTo("disponible", true)
+        .whereGreaterThan("dateFinAbonnement", System.currentTimeMillis()).get()
         .addOnSuccessListener { result ->
             root.removeView(attente)
             val valides = result.documents.filter {
