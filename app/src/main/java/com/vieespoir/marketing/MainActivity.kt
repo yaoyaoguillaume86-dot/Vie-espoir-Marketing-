@@ -689,18 +689,8 @@ private fun bouton(
 
         text = texte
 
-        // Les anciens boutons de retour à l'écran sont masqués.
-        // La navigation se fait désormais avec le bouton Retour Android.
-        val libelleNavigation = texte.lowercase(Locale.ROOT)
-        if (
-            libelleNavigation.contains("retour") ||
-            libelleNavigation.startsWith("⬅") ||
-            libelleNavigation.startsWith("←") ||
-            libelleNavigation.startsWith("◀")
-        ) {
-            visibility = View.GONE
-            isEnabled = false
-        }
+        // Les boutons Retour restent visibles : ils permettent
+        // de naviguer dans l'application sans dépendre du bouton Android.
 
         textSize = 15f
         setTextColor(TEXTE)  
@@ -730,17 +720,8 @@ private fun boutonVert(
 
         text = texte
 
-        // Masquer aussi les boutons de retour créés en vert.
-        val libelleNavigation = texte.lowercase(Locale.ROOT)
-        if (
-            libelleNavigation.contains("retour") ||
-            libelleNavigation.startsWith("⬅") ||
-            libelleNavigation.startsWith("←") ||
-            libelleNavigation.startsWith("◀")
-        ) {
-            visibility = View.GONE
-            isEnabled = false
-        }
+        // Même comportement pour les boutons verts : ne jamais
+        // masquer une action de retour ou de navigation.
 
         textSize = 15f
         setTextColor(Color.WHITE)  
