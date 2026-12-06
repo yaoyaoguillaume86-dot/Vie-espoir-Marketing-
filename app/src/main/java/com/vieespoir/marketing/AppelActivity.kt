@@ -216,7 +216,7 @@ class AppelActivity : Activity() {
                 try {
                     // Ecouter les pistes vidéo reçues avant la connexion.
                     launch {
-                        salle.events.collect { event ->
+                        salle.events.collect { event: RoomEvent ->
                             if (event is RoomEvent.TrackSubscribed) {
                                 val piste = event.track
                                 if (piste is VideoTrack && appelVideo) {
