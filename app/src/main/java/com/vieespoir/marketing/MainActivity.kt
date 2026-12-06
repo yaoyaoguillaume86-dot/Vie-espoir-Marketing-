@@ -5981,6 +5981,17 @@ private fun afficherFormulaireInscription(role: String) {
                     compteConnecteId = uid
                     prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
 
+                    if (estLivreur) {
+                        db.collection("NotificationsAdmin").add(hashMapOf(
+                            "titre" to "Nouveau profil livreur à valider",
+                            "message" to "$n vient de créer un profil livreur. Il doit payer 3 000 F CFA et attendre votre activation.",
+                            "livreurId" to uid,
+                            "date" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+                            "lu" to false
+                        ))
+                        enregistrerEvenement("Nouveau profil livreur à valider — $n")
+                    }
+
                     if (estVendeur) {
                         toast("Bienvenue dans votre espace vendeur")
                         afficherEspaceVendeur()
@@ -8485,6 +8496,7 @@ private fun afficherLivreursAdmin() {
     val root = layoutBase()
     root.addView(titre("🚚 LIVREURS INSCRITS"))
     root.addView(bouton("Actualiser") { afficherLivreursAdmin() })
+    root.addView(boutonVert("💳 Demandes d'abonnement livreurs") { afficherDemandesAbonnementLivreurAdmin() })
     root.addView(bouton("Administration") { afficherAdministration() })
     val attente = texte("Chargement...", 15f)
     root.addView(attente)
@@ -9398,7 +9410,7 @@ val abonnements = creerCarte(
     val livreurs = creerCarte(
         "🚚",
         "Livreurs",
-        "Comptes et disponibilité",
+        "Comptes, abonnements et tarifs",
         android.graphics.Color.rgb(5, 150, 105)
     ) {
         afficherLivreursAdmin()
@@ -10246,62 +10258,41 @@ private fun afficherCommandesAdmin() {
 // ADMIN EVENEMENTS  
 // ========================================================  
 
-private fun afficherEvenementsAdmin() {  
+private fun afficherEvenementsAdmin() {
+    val root = layoutBase()
+    root.addView(titre("🔔 Notifications administrateur"))
+    root.addView(bouton("Actualiser") { afficherEvenementsAdmin() })
+    val chargement = texte("Chargement des notifications...", 14f)
+    root.addView(chargement)
+    db.collection("NotificationsAdmin")
+        .orderBy("date", com.google.firebase.firestore.Query.Direction.DESCENDING)
+        .limit(50).get()
+        .addOnSuccessListener { result ->
+            root.removeView(chargement)
+            if (result.isEmpty) root.addView(texte("Aucune notification cloud.", 15f))
+            result.documents.forEach { doc ->
+                val bloc = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(12, 12, 12, 12)
+                    setBackgroundColor(Color.WHITE)
+                }
+                bloc.addView(texte(doc.getString("titre") ?: "Notification", 16f, VERT))
+                bloc.addView(texte(doc.getString("message") ?: "", 14f))
+                root.addView(bloc)
+            }
+        }
+        .addOnFailureListener { erreur ->
+            chargement.text = "Notifications non disponibles : \${erreur.localizedMessage}"
+        }
 
-    val root =  
-        layoutBase()  
-
-    root.addView(  
-        titre(  
-            "🔔 Notifications administrateur"  
-        )  
-    )  
-
-    if (  
-        evenementsAdmin.isEmpty()  
-    ) {  
-
-        root.addView(  
-            texte(  
-                "Aucun événement.",  
-                18f  
-            ).apply {  
-
-                gravity =  
-                    Gravity.CENTER  
-            }  
-        )  
-    }  
-
-    for (  
-        evenement in  
-        evenementsAdmin.asReversed()  
-    ) {  
-
-        root.addView(  
-            texte(  
-                "🔔 $evenement",  
-                16f  
-            ).apply {  
-
-                setBackgroundColor(  
-                    Color.WHITE  
-                )  
-
-                setPadding(  
-                    12,  
-                    12,  
-                    12,  
-                    12  
-                )  
-            }  
-        )  
-    }  
-
-    setContentView(  
-        scroll(root)  
-    )  
-}  
+    if (evenementsAdmin.isNotEmpty()) {
+        root.addView(texte("Historique local", 17f, VERT))
+        evenementsAdmin.asReversed().forEach { evenement ->
+            root.addView(texte("🔔 $evenement", 15f))
+        }
+    }
+    setContentView(scroll(root))
+}
 
 // ========================================================  
 // CONTACT  
