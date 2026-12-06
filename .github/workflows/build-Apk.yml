@@ -28,7 +28,23 @@ jobs:
       - name: Construire l'APK
         run: gradle assembleDebug
 
-      - name: Recuperer l'APK
+      - name: Publier l'APK sur le site
+        run: |
+          mkdir -p web
+          cp app/build/outputs/apk/debug/app-debug.apk web/Vie-Espoir-Marketing.apk
+
+      - name: Authentification Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Installer Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Publier le site et le nouvel APK
+        run: firebase deploy --only hosting --project vie-espoir-marketing --non-interactive
+
+      - name: Recuperer l'APK comme artifact
         uses: actions/upload-artifact@v4
         with:
           name: Vie-Espoir-Marketing-APK
