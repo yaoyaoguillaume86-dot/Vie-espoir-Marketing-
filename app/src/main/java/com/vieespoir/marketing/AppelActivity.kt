@@ -15,6 +15,9 @@ import com.google.firebase.auth.FirebaseAuth
 import io.livekit.android.ConnectOptions
 import io.livekit.android.LiveKit
 import io.livekit.android.room.Room
+import io.livekit.android.events.RoomEvent
+import io.livekit.android.renderer.SurfaceViewRenderer
+import io.livekit.android.room.track.VideoTrack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,6 +38,8 @@ class AppelActivity : Activity() {
     private var appelVideo = false
     private lateinit var statut: TextView
     private lateinit var nomSalon: EditText
+    private lateinit var videoDistante: SurfaceViewRenderer
+    private var pisteVideoDistante: VideoTrack? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,6 +65,13 @@ class AppelActivity : Activity() {
             setPadding(0, 18, 0, 18)
         }
         layout.addView(explication)
+
+        videoDistante = SurfaceViewRenderer(this).apply {
+            visibility = android.view.View.GONE
+        }
+        layout.addView(videoDistante, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(260)
+        ))
 
         nomSalon = EditText(this).apply {
             hint = "Nom du salon (ex. reunion-001)"
@@ -101,6 +113,9 @@ class AppelActivity : Activity() {
 
         setContentView(layout)
     }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun verifierEtDemarrer(video: Boolean) {
         val salon = nomSalon.text.toString().trim()
@@ -189,22 +204,43 @@ class AppelActivity : Activity() {
     private fun connecterLiveKit(serveur: String, jeton: String) {
         try {
             statut.text = "Connexion au salon..."
-            room = LiveKit.create(applicationContext)
+            val salle = LiveKit.create(applicationContext)
+            room = salle
+            if (appelVideo) {
+                videoDistante.visibility = android.view.View.VISIBLE
+                salle.initVideoRenderer(videoDistante)
+            }
+
             scope.launch {
                 try {
-                    room?.connect(
-                        serveur,
-                        jeton,
-                        ConnectOptions(audio = true, video = appelVideo)
-                    )
-                    statut.text = if (appelVideo) {
-                        "Connecté. Micro et caméra activés. Partagez le nom du salon avec l'autre membre."
+                    // Ecouter les pistes vidéo reçues avant la connexion.
+                    launch {
+                        salle.events.collect { event ->
+                            if (event is RoomEvent.TrackSubscribed) {
+                                val piste = event.track
+                                if (piste is VideoTrack && appelVideo) {
+                                    pisteVideoDistante?.removeRenderer(videoDistante)
+                                    pisteVideoDistante = piste
+                                    piste.addRenderer(videoDistante)
+                                    statut.text = "Vidéo connectée. Vous voyez le participant distant."
+                                }
+                            }
+                        }
+                    }
+
+                    salle.connect(serveur, jeton)
+                    salle.localParticipant.setMicrophoneEnabled(true)
+                    if (appelVideo) {
+                        salle.localParticipant.setCameraEnabled(true)
+                        statut.text = "Appel vidéo connecté. En attente de l'image de l'autre membre..."
                     } else {
-                        "Connecté en audio. Partagez le nom du salon avec l'autre membre."
+                        statut.text = "Appel audio connecté. Partagez le nom du salon avec l'autre membre."
                     }
                 } catch (e: Exception) {
                     statut.text = "Connexion LiveKit impossible : ${e.message}"
-                    room?.release()
+                    pisteVideoDistante?.removeRenderer(videoDistante)
+                    pisteVideoDistante = null
+                    salle.release()
                     room = null
                 }
             }
@@ -215,10 +251,13 @@ class AppelActivity : Activity() {
 
     private fun terminerAppel() {
         try {
+            pisteVideoDistante?.removeRenderer(videoDistante)
+            pisteVideoDistante = null
             room?.release()
         } catch (_: Exception) { }
         room = null
-        statut.text = "Appel terminé."
+        if (::videoDistante.isInitialized) videoDistante.visibility = android.view.View.GONE
+        if (::statut.isInitialized) statut.text = "Appel terminé."
     }
 
     override fun onDestroy() {
