@@ -22,7 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.collect
+import io.livekit.android.events.collect
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -216,7 +216,7 @@ class AppelActivity : Activity() {
                 try {
                     // Ecouter les pistes vidéo reçues avant la connexion.
                     launch {
-                        salle.events.collect { event: RoomEvent ->
+                        salle.collect { event: RoomEvent ->
                             if (event is RoomEvent.TrackSubscribed) {
                                 val piste = event.track
                                 if (piste is VideoTrack && appelVideo) {
