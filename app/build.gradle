@@ -31,6 +31,7 @@ versionName '1.1'
 
 dependencies {
     implementation 'io.livekit:livekit-android:2.30.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
     implementation 'com.google.firebase:firebase-auth:23.2.1'
     implementation 'com.cloudinary:cloudinary-android:3.0.2'
 
