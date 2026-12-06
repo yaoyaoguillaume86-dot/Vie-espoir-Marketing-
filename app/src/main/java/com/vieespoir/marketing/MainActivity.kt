@@ -1068,9 +1068,6 @@ private fun afficherAccueil() {
 val categoriesPublicitaires = produits
     .filter { it.actif }
     .filter { it.categorie.isNotBlank() }
-    .filter { produit ->
-        produit.images.any { it.isNotBlank() }
-    }
     .groupBy { it.categorie.trim() }
     .toList()
     .sortedBy { it.first.lowercase() }
@@ -1709,71 +1706,49 @@ handlerVitrine.post(actualiserPoints)
     }
 
     // ========================================================
-    // 8. PRODUITS POPULAIRES
+    // 8. CATALOGUE : UNIQUEMENT LES PRODUITS ACTIFS
+    // Les sections vides ne sont jamais affichées.
     // ========================================================
 
-    titreSection(
-        "🔥 NOS PRODUITS POPULAIRES",
-        "Découvrez les produits de notre boutique."
-    )
+    val produitsVisibles = produits.filter { it.actif }
 
-    if (produits.isNotEmpty()) {
-        ajouterRangeeProduits(produits.take(8))
-    } else {
-        root.addView(
-            texte("Les produits apparaîtront ici.", 14f, gris)
+    if (produitsVisibles.isNotEmpty()) {
+
+        titreSection(
+            "🔥 NOS PRODUITS POPULAIRES",
+            "Une sélection de produits disponibles dans notre boutique."
         )
-    }
+        ajouterRangeeProduits(produitsVisibles.take(8))
 
-    // ========================================================
-    // 9. NOUVEAUTES
-    // ========================================================
+        val nouveautes = produitsVisibles.asReversed().take(8)
+        if (nouveautes.isNotEmpty()) {
+            titreSection(
+                "✨ NOUVEAUTÉS",
+                "Découvrez les produits récemment ajoutés à notre vitrine."
+            )
+            ajouterRangeeProduits(nouveautes)
+        }
 
-    titreSection(
-        "✨ NOUVEAUTÉS",
-        "Découvrez les derniers produits disponibles."
-    )
+        // ====================================================
+        // 9. TOUS LES PRODUITS EN GRILLE
+        // ====================================================
 
-    if (produits.isNotEmpty()) {
-        ajouterRangeeProduits(
-            produits.takeLast(8).reversed()
-        )
-    }
-
-    // ========================================================
-    // 10. TOUS LES PRODUITS EN GRILLE
-    // ========================================================
-
-    titreSection(
-        "🛍️ TOUS NOS PRODUITS",
-        "Faites défiler pour découvrir toute notre collection."
-    )
-
-    zoneProduits = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-    }
-
-    if (produits.isEmpty()) {
-
-        zoneProduits.addView(
-            texte(
-                "Aucun produit disponible pour le moment.",
-                15f,
-                gris
-            ).apply {
-                gravity = Gravity.CENTER
-                setPadding(dp(10), dp(25), dp(10), dp(25))
-            }
+        titreSection(
+            "🛍️ TOUS NOS PRODUITS",
+            "${produitsVisibles.size} produit(s) disponible(s) dans notre boutique."
         )
 
-    } else {
+        zoneProduits = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(2), dp(4), dp(2), dp(8))
+        }
 
-        // Deux produits par ligne
-        produits.chunked(2).forEach { paire ->
+        produitsVisibles.chunked(2).forEach { paire ->
 
             val ligne = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.TOP
+                weightSum = 2f
             }
 
             paire.forEach { produit ->
@@ -1781,7 +1756,7 @@ handlerVitrine.post(actualiserPoints)
                 val conteneur = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(3), dp(3), dp(3), dp(3))
-                    background = fondArrondi(Color.WHITE, 12)
+                    background = fondArrondi(Color.WHITE, 14, Color.rgb(235, 231, 222))
                 }
 
                 ajouterCarteProduit(
@@ -1797,7 +1772,7 @@ handlerVitrine.post(actualiserPoints)
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         1f
                     ).apply {
-                        marginEnd = dp(5)
+                        marginEnd = dp(6)
                         bottomMargin = dp(10)
                     }
                 )
@@ -1806,19 +1781,56 @@ handlerVitrine.post(actualiserPoints)
             if (paire.size == 1) {
                 ligne.addView(
                     View(this),
-                    LinearLayout.LayoutParams(
-                        0,
-                        1,
-                        1f
-                    )
+                    LinearLayout.LayoutParams(0, 1, 1f)
                 )
             }
 
-            zoneProduits.addView(ligne)
+            zoneProduits.addView(
+                ligne,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
         }
-    }
 
-    root.addView(zoneProduits)
+        root.addView(zoneProduits)
+
+    } else {
+
+        zoneProduits = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(26), dp(18), dp(26))
+            background = fondArrondi(Color.WHITE, 18, Color.rgb(235, 231, 222))
+            addView(
+                texte(
+                    "🛍️ Votre boutique se prépare",
+                    18f,
+                    vertFonce
+                ).apply {
+                    gravity = Gravity.CENTER
+                    typeface = Typeface.DEFAULT_BOLD
+                }
+            )
+            addView(
+                texte(
+                    "Les produits disponibles apparaîtront ici automatiquement.",
+                    13f,
+                    gris
+                ).apply {
+                    gravity = Gravity.CENTER
+                }
+            )
+        }
+        root.addView(
+            zoneProduits,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(18) }
+        )
+    }
 
     // ========================================================
     // 11. PIED DE PAGE
