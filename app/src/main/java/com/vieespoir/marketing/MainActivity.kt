@@ -8111,16 +8111,16 @@ private fun afficherEspaceLivreur() {
                     missions.documents.forEach { mission ->
                         val state = mission.getString("statut") ?: "Attribuée"
                         root.addView(texte(
-                            "Produit : \${mission.getString("produit") ?: "Commande"}\n" +
-                            "Client : \${mission.getString("client") ?: ""}\n" +
-                            "Téléphone : \${mission.getString("telephoneClient") ?: ""}\n" +
-                            "Adresse : \${mission.getString("adresse") ?: ""}\nStatut : $state",
+                            "Produit : ${mission.getString("produit") ?: "Commande"}\n" +
+                            "Client : ${mission.getString("client") ?: ""}\n" +
+                            "Téléphone : ${mission.getString("telephoneClient") ?: ""}\n" +
+                            "Adresse : ${mission.getString("adresse") ?: ""}\nStatut : $state",
                             15f, VERT
                         ))
                         fun updateState(value: String) {
                             mission.reference.update("statut", value, "misAJour", System.currentTimeMillis())
                                 .addOnSuccessListener { toast("Mission : $value"); afficherEspaceLivreur() }
-                                .addOnFailureListener { e -> toast("Erreur : \${e.localizedMessage}") }
+                                .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
                         }
                         when (state) {
                             "Attribuée" -> root.addView(boutonVert("Accepter la mission") { updateState("Acceptée") })
@@ -8135,12 +8135,12 @@ private fun afficherEspaceLivreur() {
                 }
                 .addOnFailureListener { e ->
                     root.removeView(attenteMissions)
-                    root.addView(texte("Erreur : \${e.localizedMessage}", 14f))
+                    root.addView(texte("Erreur : ${e.localizedMessage}", 14f))
                 }
         }
         .addOnFailureListener { e ->
             root.removeView(attente)
-            root.addView(texte("Erreur : \${e.localizedMessage}", 14f))
+            root.addView(texte("Erreur : ${e.localizedMessage}", 14f))
         }
 }
 
@@ -8166,15 +8166,15 @@ private fun afficherProfilLivreur() {
                 doc.getBoolean("abonnementActif") == true &&
                 fin > System.currentTimeMillis()
             root.addView(texte(
-                "Nom : \${doc.getString("nom") ?: ""}\n" +
-                "Téléphone : \${doc.getString("telephone") ?: ""}\n" +
-                "Pays : \${doc.getString("pays") ?: ""}\n" +
-                "Ville : \${doc.getString("ville") ?: ""}\n" +
-                "Commune : \${doc.getString("commune") ?: ""}\n" +
-                "Quartier : \${doc.getString("quartier") ?: ""}\n" +
-                "Adresse : \${doc.getString("adressePrecise") ?: doc.getString("adresse") ?: ""}\n\n" +
-                "Validation administrateur : \${if (doc.getBoolean("valide") == true) "Validé" else "En attente"}\n" +
-                "Abonnement : \${if (actif) "Actif" else "Inactif"}",
+                "Nom : ${doc.getString("nom") ?: ""}\n" +
+                "Téléphone : ${doc.getString("telephone") ?: ""}\n" +
+                "Pays : ${doc.getString("pays") ?: ""}\n" +
+                "Ville : ${doc.getString("ville") ?: ""}\n" +
+                "Commune : ${doc.getString("commune") ?: ""}\n" +
+                "Quartier : ${doc.getString("quartier") ?: ""}\n" +
+                "Adresse : ${doc.getString("adressePrecise") ?: doc.getString("adresse") ?: ""}\n\n" +
+                "Validation administrateur : ${if (doc.getBoolean("valide") == true) "Validé" else "En attente"}\n" +
+                "Abonnement : ${if (actif) "Actif" else "Inactif"}",
                 16f, VERT
             ))
             root.addView(boutonVert("Modifier mon adresse") {
@@ -8207,13 +8207,13 @@ private fun afficherProfilLivreur() {
                             mapOf("pays" to p, "ville" to v, "commune" to co,
                                 "quartier" to q, "adressePrecise" to ap, "adresse" to adresseComplete)
                         ).addOnSuccessListener { toast("Adresse mise à jour"); afficherProfilLivreur() }
-                            .addOnFailureListener { e -> toast("Erreur : \${e.localizedMessage}") }
+                            .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
                     }.show()
             })
             root.addView(boutonVert("Voir mes tarifs de livraison") { afficherTarifsLivreur() })
             root.addView(boutonVert("Gérer mon abonnement") { afficherAbonnementLivreur() })
         }
-        .addOnFailureListener { e -> root.addView(texte("Erreur : \${e.localizedMessage}", 14f)) }
+        .addOnFailureListener { e -> root.addView(texte("Erreur : ${e.localizedMessage}", 14f)) }
 }
 
 private fun afficherTarifsLivreur() {
@@ -8251,7 +8251,7 @@ private fun afficherTarifsLivreur() {
                 ville.text.clear(); quartier.text.clear(); prix.text.clear()
                 afficherTarifsLivreur()
             }
-            .addOnFailureListener { e -> toast("Erreur : \${e.localizedMessage}") }
+            .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
     })
     root.addView(texte("Mes tarifs enregistrés", 18f, VERT))
     val attente = texte("Chargement des tarifs...", 14f)
@@ -8261,16 +8261,16 @@ private fun afficherTarifsLivreur() {
             root.removeView(attente)
             if (result.isEmpty) root.addView(texte("Aucun tarif enregistré.", 14f))
             result.documents.forEach { doc ->
-                val label = "\${doc.getString("ville") ?: ""} — \${doc.getString("quartier") ?: ""} : \${doc.getLong("prix") ?: 0L} F CFA"
+                val label = "${doc.getString("ville") ?: ""} — ${doc.getString("quartier") ?: ""} : ${doc.getLong("prix") ?: 0L} F CFA"
                 root.addView(texte(label, 15f, VERT))
                 root.addView(bouton("Supprimer ce tarif") {
                     doc.reference.delete()
                         .addOnSuccessListener { toast("Tarif supprimé"); afficherTarifsLivreur() }
-                        .addOnFailureListener { e -> toast("Erreur : \${e.localizedMessage}") }
+                        .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
                 })
             }
         }
-        .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : \${e.localizedMessage}", 14f)) }
+        .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : ${e.localizedMessage}", 14f)) }
     root.addView(bouton("⬅ Retour à mon espace") { afficherEspaceLivreur() })
     setContentView(scroll(root))
 }
@@ -8293,11 +8293,11 @@ private fun afficherAbonnementLivreur() {
         .addOnSuccessListener { doc ->
             val fin = doc.getLong("dateFinAbonnement") ?: 0L
             val actif = doc.getBoolean("abonnementActif") == true && fin > System.currentTimeMillis()
-            statut.text = "Statut : \${if (actif) "Actif" else "En attente / expiré"}\n" +
-                "Validation du profil : \${if (doc.getBoolean("valide") == true) "Validé" else "En attente"}" +
-                if (fin > 0L) "\nFin d'abonnement : \${java.text.DateFormat.getDateInstance().format(java.util.Date(fin))}" else ""
+            statut.text = "Statut : ${if (actif) "Actif" else "En attente / expiré"}\n" +
+                "Validation du profil : ${if (doc.getBoolean("valide") == true) "Validé" else "En attente"}" +
+                if (fin > 0L) "\nFin d'abonnement : ${java.text.DateFormat.getDateInstance().format(java.util.Date(fin))}" else ""
         }
-        .addOnFailureListener { e -> statut.text = "Erreur : \${e.localizedMessage}" }
+        .addOnFailureListener { e -> statut.text = "Erreur : ${e.localizedMessage}" }
     root.addView(bouton("Retour à mon espace") { afficherEspaceLivreur() })
     setContentView(scroll(root))
 }
@@ -8334,9 +8334,9 @@ private fun enregistrerDemandeAbonnementLivreur(moyenPaiement: String) {
                     toast("Demande envoyée. L'administrateur doit vérifier le paiement.")
                     if (moyenPaiement == "ORANGE_WAVE") appelerNumero(ORANGE_WAVE) else appelerNumero(MTN)
                 }
-                .addOnFailureListener { e -> toast("Erreur : \${e.localizedMessage}") }
+                .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
         }
-        .addOnFailureListener { e -> toast("Erreur : \${e.localizedMessage}") }
+        .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
 }
 
 private fun activerAbonnementLivreur(demandeId: String, livreurId: String) {
@@ -8385,7 +8385,7 @@ private fun activerAbonnementLivreur(demandeId: String, livreurId: String) {
         ))
         toast("Livreur activé pour un mois.")
         afficherDemandesAbonnementLivreurAdmin()
-    }.addOnFailureListener { e -> toast("Activation impossible : \${e.localizedMessage}") }
+    }.addOnFailureListener { e -> toast("Activation impossible : ${e.localizedMessage}") }
 }
 
 private fun afficherDemandesAbonnementLivreurAdmin() {
@@ -8407,7 +8407,7 @@ private fun afficherDemandesAbonnementLivreurAdmin() {
                 val nom = demande.getString("nomLivreur") ?: "Livreur"
                 val telephone = demande.getString("telephone") ?: ""
                 root.addView(texte(
-                    "$nom\nTéléphone : $telephone\nMontant : 3 000 F CFA\nMoyen : \${demande.getString("moyenPaiement") ?: ""}",
+                    "$nom\nTéléphone : $telephone\nMontant : 3 000 F CFA\nMoyen : ${demande.getString("moyenPaiement") ?: ""}",
                     16f, VERT
                 ))
                 root.addView(boutonVert("✅ Confirmer le paiement et activer ce livreur") {
@@ -8415,7 +8415,7 @@ private fun afficherDemandesAbonnementLivreurAdmin() {
                 })
             }
         }
-        .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : \${e.localizedMessage}", 14f)) }
+        .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : ${e.localizedMessage}", 14f)) }
 }
 
 private fun afficherGestionLivreursVendeur() {
@@ -10304,7 +10304,7 @@ private fun afficherEvenementsAdmin() {
             }
         }
         .addOnFailureListener { erreur ->
-            chargement.text = "Notifications non disponibles : \${erreur.localizedMessage}"
+            chargement.text = "Notifications non disponibles : ${erreur.localizedMessage}"
         }
 
     if (evenementsAdmin.isNotEmpty()) {
