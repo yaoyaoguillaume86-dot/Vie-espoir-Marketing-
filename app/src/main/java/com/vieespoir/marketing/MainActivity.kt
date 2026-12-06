@@ -8441,7 +8441,22 @@ private fun afficherGestionLivreursVendeur() {
             valides.forEach { driver ->
                 val name = driver.getString("nom") ?: "Livreur"
                 val phone = driver.getString("telephone") ?: "Téléphone absent"
-                root.addView(boutonVert("$name - $phone") {
+                root.addView(texte("🚚 $name — $phone", 16f, VERT))
+                val tarifsAttente = texte("Chargement des tarifs...", 13f)
+                root.addView(tarifsAttente)
+                db.collection("TarifsLivreur").whereEqualTo("livreurId", driver.id).get()
+                    .addOnSuccessListener { tarifs ->
+                        root.removeView(tarifsAttente)
+                        if (tarifs.isEmpty) {
+                            root.addView(texte("Aucun tarif de quartier renseigné.", 13f))
+                        } else {
+                            val lignesTarifs = tarifs.documents.map {
+                                "${it.getString("ville") ?: ""} — ${it.getString("quartier") ?: ""} : ${it.getLong("prix") ?: 0L} F CFA"
+                            }
+                            root.addView(texte("Tarifs :\n" + lignesTarifs.joinToString("\n"), 14f))
+                        }
+                    }
+                root.addView(boutonVert("Attribuer une commande à $name") {
                     afficherCommandesAAttribuer(vendeurId, vendeur?.nom ?: "Vendeur", driver.id, name, phone)
                 })
             }
@@ -8509,7 +8524,14 @@ private fun afficherLivreursAdmin() {
                 val name = doc.getString("nom") ?: "Sans nom"
                 val phone = doc.getString("telephone") ?: "Non renseigné"
                 val available = doc.getBoolean("disponible") == true
-                root.addView(texte("$name\nTéléphone : $phone\nDisponibilité : ${if (available) "Disponible" else "Indisponible"}", 16f, VERT))
+                val valide = doc.getBoolean("valide") == true
+                val abonnement = doc.getBoolean("abonnementActif") == true
+                val fin = doc.getLong("dateFinAbonnement") ?: 0L
+                val abonnementValide = abonnement && fin > System.currentTimeMillis()
+                root.addView(texte(
+                    "$name\nTéléphone : $phone\nProfil : ${if (valide) "Validé" else "En attente"}\nAbonnement : ${if (abonnementValide) "Actif" else "Inactif / expiré"}\nDisponibilité : ${if (available) "Disponible" else "Indisponible"}",
+                    16f, VERT
+                ))
             }
         }
         .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : ${e.localizedMessage}", 14f)) }
