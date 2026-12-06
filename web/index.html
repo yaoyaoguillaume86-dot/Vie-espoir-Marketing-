@@ -339,6 +339,12 @@ import { initializeApp }
 from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 
 import {
+  getAnalytics,
+  isSupported,
+  logEvent
+} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-analytics.js";
+
+import {
   getFirestore,
   collection,
   getDocs,
@@ -373,6 +379,32 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
+
+// ==============================================
+// STATISTIQUES DE VISITE (GOOGLE ANALYTICS 4)
+// ==============================================
+
+let analytics = null;
+
+const analyticsReady = isSupported()
+  .then(supported => {
+    if (!supported || !firebaseConfig.measurementId) return null;
+
+    analytics = getAnalytics(app);
+
+    // Une visite est comptabilisée à chaque ouverture de la boutique.
+    logEvent(analytics, "page_view", {
+      page_title: document.title,
+      page_location: window.location.href,
+      page_path: window.location.pathname
+    });
+
+    return analytics;
+  })
+  .catch(erreur => {
+    console.warn("Statistiques Analytics indisponibles sur ce navigateur :", erreur);
+    return null;
+  });
 
 // ==============================================
 // ELEMENTS HTML
