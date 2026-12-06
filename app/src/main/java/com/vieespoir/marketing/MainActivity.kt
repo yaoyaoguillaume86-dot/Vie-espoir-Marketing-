@@ -6529,37 +6529,31 @@ private fun afficherMotDePasseOublie() {
 // ========================================================
 
 private fun afficherEspaceVendeur() {
-    val compteLocal = compteActuel()
-    if (compteLocal != null) {
-        if (!compteLocal.type.equals("vendeur", ignoreCase = true)) {
-            toast("Accès refusé : cet espace est réservé aux vendeurs.")
-            when (compteLocal.type.trim().lowercase(Locale.ROOT)) {
-                "livreur" -> afficherEspaceLivreur()
-                "client" -> afficherAccueil()
-                else -> afficherCompte()
-            }
-            return
-        }
-        rendreUiEspaceVendeur(compteLocal)
-        return
-    }
-
+    // Ne jamais se fier au rôle conservé dans le cache local :
+    // le rôle réel est relu depuis le profil Firestore du compte connecté.
     val utilisateur = FirebaseAuth.getInstance().currentUser
     if (utilisateur == null) {
+        compteConnecteId = ""
+        prefs.edit().remove(CONNECTED_ACCOUNT).apply()
         toast("Veuillez vous connecter")
         afficherConnexion()
         return
     }
 
     val uid = utilisateur.uid
-    toast("Chargement du profil vendeur...")
+    val attente = layoutBase()
+    attente.addView(titre("🏪 Vérification de votre espace vendeur"))
+    attente.addView(texte("Vérification du rôle et du profil...", 15f))
+    setContentView(scroll(attente))
 
-    db.collection("Comptes")
-        .document(uid)
-        .get()
+    db.collection("Comptes").document(uid).get()
         .addOnSuccessListener { document ->
             if (!document.exists()) {
-                toast("Profil vendeur absent de Firestore")
+                comptes.removeAll { it.id == uid }
+                compteConnecteId = ""
+                prefs.edit().remove(CONNECTED_ACCOUNT).apply()
+                toast("Profil introuvable. Reconnectez-vous ou contactez l'administrateur.")
+                afficherConnexion()
                 return@addOnSuccessListener
             }
 
@@ -6567,10 +6561,24 @@ private fun afficherEspaceVendeur() {
                 document.getString("role")
                     ?: document.getString("type")
                     ?: ""
-            ).trim().lowercase()
+                ).trim().lowercase(Locale.ROOT)
 
+            // Un compte livreur/client ne doit jamais hériter de l'ancien écran vendeur.
             if (role != "vendeur") {
-                toast("Ce compte n'est pas un vendeur")
+                when (role) {
+                    "livreur" -> {
+                        toast("Ce compte est un compte livreur. Ouverture de l'espace livreur.")
+                        afficherEspaceLivreur()
+                    }
+                    "client" -> {
+                        toast("Ce compte est un compte client.")
+                        afficherAccueil()
+                    }
+                    else -> {
+                        toast("Rôle du compte non reconnu. Contactez l'administrateur.")
+                        afficherCompte()
+                    }
+                }
                 return@addOnSuccessListener
             }
 
@@ -6578,45 +6586,43 @@ private fun afficherEspaceVendeur() {
                 id = uid,
                 nom = document.getString("nom") ?: "",
                 entreprise = document.getString("entreprise") ?: "",
-                email = document.getString("email")
-                    ?: utilisateur.email
-                    ?: "",
+                email = document.getString("email") ?: utilisateur.email ?: "",
                 telephone = document.getString("telephone") ?: "",
                 adresse = document.getString("adresse") ?: "",
                 motDePasse = "",
-                type = "vendeur",
+                type = "VENDEUR",
+                dateCreation = document.getLong("dateCreation") ?: System.currentTimeMillis(),
+                valide = document.getBoolean("valide") == true,
+                abonnementActif = document.getBoolean("abonnementActif") == true,
+                dateDebutAbonnement = document.getLong("dateDebutAbonnement") ?: 0L,
+                dateFinAbonnement = document.getLong("dateFinAbonnement") ?: 0L,
+                formuleAbonnement = (document.getLong("formuleAbonnement") ?: 0L).toInt(),
                 pays = document.getString("pays") ?: "",
                 ville = document.getString("ville") ?: "",
                 commune = document.getString("commune") ?: "",
                 quartier = document.getString("quartier") ?: "",
-                adressePrecise = document.getString("adressePrecise") ?: "",
-                dateCreation = document.getLong("dateCreation")
-                    ?: System.currentTimeMillis(),
-                valide = document.getBoolean("valide") == true
+                adressePrecise = document.getString("adressePrecise") ?: ""
             )
 
             comptes.removeAll { it.id == uid }
             comptes.add(profil)
             compteConnecteId = uid
+            prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
 
-            prefs.edit()
-                .putString(CONNECTED_ACCOUNT, uid)
-                .apply()
-
-            toast("Bienvenue dans votre espace vendeur")
+            if (!profil.valide) {
+                toast("Votre compte vendeur est en attente de validation.")
+            } else {
+                toast("Bienvenue dans votre espace vendeur.")
+            }
             rendreUiEspaceVendeur(profil)
         }
         .addOnFailureListener { erreur ->
-            val msg = if (erreur.message?.contains("PERMISSION_DENIED", ignoreCase = true) == true) {
-                "Accès refusé à votre profil vendeur : vérifiez vos droits ou votre connexion."
-            } else {
-                "Erreur Firebase : ${erreur.localizedMessage}"
-            }
-            toast(msg)
+            Log.e("ESPACE_VENDEUR", "Impossible de vérifier le profil", erreur)
+            toast("Impossible de vérifier votre rôle : ${erreur.localizedMessage}")
+            afficherCompte()
         }
 }
 
-// ========================================================
 // TABLEAU DE BORD PROFESSIONNEL VENDEUR
 // VIE ESPOIR MARKETING
 // ========================================================
@@ -7566,21 +7572,20 @@ private fun afficherCompte() {
     setContentView(scroll(root))
 }
 
-private fun deconnecter() {  
+private fun deconnecter() {
+    // Fermer aussi la session Firebase Auth pour éviter de réutiliser
+    // l'identifiant d'un ancien compte (vendeur, livreur ou client).
+    FirebaseAuth.getInstance().signOut()
+    compteConnecteId = ""
+    adminConnecte = false
+    comptes.clear()
 
-    compteConnecteId = ""  
+    prefs.edit()
+        .remove(CONNECTED_ACCOUNT)
+        .apply()
 
-    prefs.edit()  
-        .remove(  
-            CONNECTED_ACCOUNT  
-        )  
-        .apply()  
-
-    toast(  
-        "Déconnexion effectuée"  
-    )  
-
-    afficherAccueil()  
+    toast("Déconnexion effectuée")
+    afficherAccueil()
 }  
 
 // ========================================================  
