@@ -5882,109 +5882,89 @@ private fun afficherFormulaireInscription(role: String) {
         }
 
         // ================================================
-        // CREATION FIREBASE AUTHENTICATION
+        // CREATION OU REPRISE D'UN COMPTE FIREBASE EXISTANT
         // ================================================
 
         inscriptionEnCours = true
-
         toast("Création du compte en cours...")
 
-        FirebaseAuth.getInstance()
-            .createUserWithEmailAndPassword(emailAuthentification, mdp)
-            .addOnSuccessListener { resultat ->
+        val auth = FirebaseAuth.getInstance()
+        val emailAuth = emailAuthentification
 
-                val uid = resultat.user?.uid
+        fun enregistrerProfil(uid: String) {
+            val donnees = hashMapOf<String, Any>(
+                "id" to uid,
+                "nom" to n,
+                "entreprise" to if (estVendeur) ent else "",
+                "email" to "",
+                "telephone" to tel,
+                "adresse" to a,
+                "role" to role,
+                "type" to role.uppercase(),
+                "dateCreation" to System.currentTimeMillis(),
+                "valide" to !estVendeur,
+                "disponible" to estLivreur,
+                "enMission" to false
+            )
 
-                if (uid == null) {
-
+            db.collection("Comptes").document(uid).set(donnees)
+                .addOnSuccessListener {
                     inscriptionEnCours = false
+                    compteConnecteId = uid
+                    prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
 
-                    toast("Impossible de créer le compte")
-
-                    return@addOnSuccessListener
+                    if (estVendeur) {
+                        toast("Bienvenue dans votre espace vendeur")
+                        afficherEspaceVendeur()
+                    } else if (estLivreur) {
+                        toast("Bienvenue dans votre espace livreur")
+                        afficherEspaceLivreur()
+                    } else {
+                        toast("Bienvenue dans votre espace client")
+                        afficherAccueil()
+                    }
                 }
-
-                // ========================================
-                // DONNEES DU PROFIL
-                // ========================================
-
-                val donnees = hashMapOf<String, Any>(
-
-                    "id" to uid,
-
-                    "nom" to n,
-
-                    "entreprise" to if (estVendeur) ent else "",
-
-                    "email" to e,
-
-                    "telephone" to tel,
-
-                    "adresse" to a,
-
-                    "role" to role,
-
-                    "type" to role.uppercase(),
-
-                    "dateCreation" to System.currentTimeMillis(),
-
-                    "valide" to !estVendeur,
-                    "disponible" to estLivreur,
-                    "enMission" to false
-                )
-
-                // ========================================
-                // ENREGISTREMENT FIRESTORE
-                // =====================================
-db.collection("Comptes")
-    .document(uid)
-    .set(donnees)
-    .addOnSuccessListener {
-
-        inscriptionEnCours = false
-        compteConnecteId = uid
-
-        prefs.edit()
-            .putString(CONNECTED_ACCOUNT, uid)
-            .apply()
-
-        if (estVendeur) {
-            toast("Bienvenue dans votre espace vendeur")
-            afficherEspaceVendeur()
-        } else if (estLivreur) {
-            toast("Bienvenue dans votre espace livreur")
-            afficherEspaceLivreur()
-        } else {
-            toast("Bienvenue dans votre espace client")
-            afficherAccueil()
+                .addOnFailureListener { erreur ->
+                    inscriptionEnCours = false
+                    toast("Profil non enregistré : ${erreur.message}")
+                }
         }
 
-    } // Ferme addOnSuccessListener
-
-    .addOnFailureListener { erreur ->
-        inscriptionEnCours = false
-        toast("Profil non enregistré : ${erreur.message}")
-    }
-
-// ========================================================
-// FIN CORRECTION INSCRIPTION VENDEUR
-// ========================================================
-                    .addOnFailureListener { erreur ->
-
-                        inscriptionEnCours = false
-
-                        toast(
-                            "Compte Firebase créé, mais profil non enregistré : ${erreur.message}"
-                        )
-                    }
+        auth.createUserWithEmailAndPassword(emailAuth, mdp)
+            .addOnSuccessListener { resultat ->
+                val uid = resultat.user?.uid
+                if (uid == null) {
+                    inscriptionEnCours = false
+                    toast("Impossible de créer le compte")
+                } else {
+                    enregistrerProfil(uid)
+                }
             }
             .addOnFailureListener { erreur ->
+                val emailDejaUtilise =
+                    erreur is com.google.firebase.auth.FirebaseAuthUserCollisionException ||
+                    (erreur.message?.contains("already in use", ignoreCase = true) == true)
 
-                inscriptionEnCours = false
-
-                toast(
-                    "Inscription impossible : ${erreur.message}"
-                )
+                if (emailDejaUtilise) {
+                    // Une tentative précédente a probablement créé Auth sans le profil Firestore.
+                    auth.signInWithEmailAndPassword(emailAuth, mdp)
+                        .addOnSuccessListener { resultat ->
+                            val uid = resultat.user?.uid
+                            if (uid == null) {
+                                inscriptionEnCours = false
+                                toast("Connexion au compte existant impossible")
+                            } else {
+                                enregistrerProfil(uid)
+                            }
+                        }
+                        .addOnFailureListener { connexionErreur ->
+                            inscriptionEnCours = false
+                            toast("Ce numéro possède déjà un compte. Utilisez le mot de passe déjà créé ou connectez-vous. Détail : ${connexionErreur.message}")
+                        }
+                } else {
+                    inscriptionEnCours = false
+                    toast("Inscription impossible : ${erreur.message}")
+                }
             }
     }
 
