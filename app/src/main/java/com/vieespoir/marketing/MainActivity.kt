@@ -5574,6 +5574,10 @@ private fun afficherMenu() {
 
     choix.add(  
         "📞 Contact / WhatsApp"  
+    )
+
+    choix.add(  
+        "📞 Appels audio et vidéo"  
     )  
 
     choix.add(  
@@ -5637,7 +5641,16 @@ private fun afficherMenu() {
                     afficherCompte()  
 
                 "📞 Contact / WhatsApp" ->  
-                    afficherContact()  
+                    afficherContact()
+
+                "📞 Appels audio et vidéo" -> {
+                    if (FirebaseAuth.getInstance().currentUser == null) {
+                        toast("Connectez-vous avant d’utiliser les appels")
+                        afficherConnexion()
+                    } else {
+                        startActivity(Intent(this, AppelActivity::class.java))
+                    }
+                }  
 
                 "📤 Partager l'application" ->  
                     partagerApplication()  
