@@ -6094,71 +6094,93 @@ private fun synchroniserIndexConnexion(
         return
     }
 
-    // Alias technique stable : il ne révèle ni téléphone ni adresse e-mail.
     val aliasStable = "u" + uid + "@compte.vieespoir.com"
+    val ancienAlias = utilisateur.email ?: aliasStable
 
-    fun enregistrerIndex(emailAuth: String) {
-        val donnees = hashMapOf<String, Any>(
-            "uid" to uid,
-            "authEmail" to emailAuth
-        )
+    // On vérifie d'abord que les index sont bien enregistrés avant de changer
+    // l'adresse technique Firebase : ainsi, les anciens comptes gardent leur
+    // ancienne connexion téléphone si les règles Firestore ne sont pas encore publiées.
+    fun enregistrerIndex(emailAuth: String, resultat: (Boolean) -> Unit) {
+        val donnees = hashMapOf<String, Any>("uid" to uid, "authEmail" to emailAuth)
         val numero = telephoneProfil.filter { it.isDigit() }
         val emailNormalise = emailProfil.trim().lowercase(Locale.ROOT)
-        var operationsRestantes = 0
+        var restantes = 0
+        var toutReussi = true
         var termineUneFois = false
 
-        fun operationTerminee() {
-            operationsRestantes--
-            if (operationsRestantes <= 0 && !termineUneFois) {
+        fun operationTerminee(ok: Boolean) {
+            if (!ok) toutReussi = false
+            restantes--
+            if (restantes <= 0 && !termineUneFois) {
                 termineUneFois = true
-                termine()
+                resultat(toutReussi)
             }
         }
 
         if (numero.length >= 8) {
-            operationsRestantes++
+            restantes++
             db.collection("IndexConnexionTelephone")
                 .document(hashIdentifiantConnexion(numero))
                 .set(donnees)
-                .addOnCompleteListener { operationTerminee() }
+                .addOnCompleteListener { operationTerminee(it.isSuccessful) }
         }
 
         if (android.util.Patterns.EMAIL_ADDRESS.matcher(emailNormalise).matches()) {
-            operationsRestantes++
+            restantes++
             val referenceEmail = db.collection("IndexConnexionEmail")
                 .document(hashIdentifiantConnexion(emailNormalise))
-
             referenceEmail.get()
                 .addOnSuccessListener { existant ->
                     val proprietaire = existant.getString("uid")
                     if (!existant.exists() || proprietaire == uid) {
                         referenceEmail.set(donnees)
-                            .addOnCompleteListener { operationTerminee() }
+                            .addOnCompleteListener { operationTerminee(it.isSuccessful) }
                     } else {
                         Log.w("CONNEXION", "Adresse e-mail déjà associée à un autre compte")
-                        operationTerminee()
+                        operationTerminee(false)
                     }
                 }
                 .addOnFailureListener { erreur ->
-                    Log.e("CONNEXION", "Index e-mail non enregistré", erreur)
-                    operationTerminee()
+                    Log.e("CONNEXION", "Lecture de l'index e-mail impossible", erreur)
+                    operationTerminee(false)
                 }
         }
 
-        if (operationsRestantes == 0 && !termineUneFois) {
+        if (restantes == 0 && !termineUneFois) {
             termineUneFois = true
-            termine()
+            resultat(true)
         }
     }
 
-    if (utilisateur.email.equals(aliasStable, ignoreCase = true)) {
-        enregistrerIndex(aliasStable)
-    } else {
+    if (ancienAlias.equals(aliasStable, ignoreCase = true)) {
+        enregistrerIndex(aliasStable) { termine() }
+        return
+    }
+
+    enregistrerIndex(ancienAlias) { indexInitialEnregistre ->
+        if (!indexInitialEnregistre) {
+            // Les règles Firestore ne sont probablement pas encore publiées.
+            // Ne surtout pas changer l'e-mail Firebase dans ce cas.
+            termine()
+            return@enregistrerIndex
+        }
+
         utilisateur.updateEmail(aliasStable)
-            .addOnSuccessListener { enregistrerIndex(aliasStable) }
+            .addOnSuccessListener {
+                enregistrerIndex(aliasStable) { indexFinalEnregistre ->
+                    if (indexFinalEnregistre) {
+                        termine()
+                    } else {
+                        // En cas d'échec de mise à jour des index, on restaure
+                        // l'ancien alias pour éviter de bloquer la connexion.
+                        utilisateur.updateEmail(ancienAlias)
+                            .addOnCompleteListener { termine() }
+                    }
+                }
+            }
             .addOnFailureListener { erreur ->
                 Log.w("CONNEXION", "Migration de l'alias Auth reportée", erreur)
-                enregistrerIndex(utilisateur.email ?: aliasStable)
+                termine()
             }
     }
 }
