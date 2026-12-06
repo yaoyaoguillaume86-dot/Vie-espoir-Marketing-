@@ -6002,11 +6002,9 @@ private fun afficherConnexion() {
 
     val email = EditText(this).apply {
 
-        hint = "Adresse e-mail"
+        hint = "Adresse e-mail ou numéro de téléphone"
 
-        inputType =
-            InputType.TYPE_CLASS_TEXT or
-            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        inputType = InputType.TYPE_CLASS_TEXT
     }
 
     // ====================================================
@@ -6123,7 +6121,8 @@ private fun afficherConnexion() {
 
                             if (
                                 role != "client" &&
-                                role != "vendeur"
+                                role != "vendeur" &&
+                                role != "livreur"
                             ) {
 
                                 toast(
@@ -6178,10 +6177,19 @@ comptes.add(compteFirebase)
 
 
                             // ================================
+                            // CONNEXION LIVREUR
+                            // ================================
+
+                            if (role == "livreur") {
+
+                                toast("Bienvenue dans votre espace livreur")
+                                afficherEspaceLivreur()
+
+                            // ================================
                             // CONNEXION VENDEUR
                             // ================================
 
-                            if (role == "vendeur") {
+                            } else if (role == "vendeur") {
 
                                 if (valide) {
 
