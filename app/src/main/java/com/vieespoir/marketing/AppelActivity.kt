@@ -22,8 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.launchIn
+import io.livekit.android.events.collect
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -216,17 +215,19 @@ class AppelActivity : Activity() {
             scope.launch {
                 try {
                     // Ecouter les pistes vidéo reçues avant la connexion.
-                    salle.events.onEach { event ->
-                        if (event is RoomEvent.TrackSubscribed) {
-                            val piste = event.track
-                            if (piste is VideoTrack && appelVideo) {
-                                pisteVideoDistante?.removeRenderer(videoDistante)
-                                pisteVideoDistante = piste
-                                piste.addRenderer(videoDistante)
-                                statut.text = "Vidéo connectée. Vous voyez le participant distant."
+                    launch {
+                        salle.events.collect { event ->
+                            if (event is RoomEvent.TrackSubscribed) {
+                                val piste = event.track
+                                if (piste is VideoTrack && appelVideo) {
+                                    pisteVideoDistante?.removeRenderer(videoDistante)
+                                    pisteVideoDistante = piste
+                                    piste.addRenderer(videoDistante)
+                                    statut.text = "Vidéo connectée. Vous voyez le participant distant."
+                                }
                             }
                         }
-                    }.launchIn(this)
+                    }
 
                     salle.connect(serveur, jeton)
                     salle.localParticipant.setMicrophoneEnabled(true)
