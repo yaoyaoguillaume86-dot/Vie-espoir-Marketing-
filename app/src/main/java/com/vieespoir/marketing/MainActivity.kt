@@ -5011,42 +5011,44 @@ private fun afficherModifierProduit(
                 return@boutonVert  
             }  
 
-            produit.nom =  
-                nouveauNom  
+            val categorieNouvelle = categorie.text.toString().trim().ifEmpty { "Autres" }
+            val stockNouveau = stock.text.toString().toIntOrNull() ?: 0
+            val descriptionNouvelle = description.text.toString().trim()
+            val donneesProduit = hashMapOf<String, Any>(
+                "id" to produit.id,
+                "nom" to nouveauNom,
+                "prix" to nouveauPrix,
+                "categorie" to categorieNouvelle,
+                "stock" to stockNouveau,
+                "description" to descriptionNouvelle,
+                "images" to produit.images.toList(),
+                "vendeur" to produit.vendeur,
+                "entreprise" to produit.entreprise,
+                "vendeurId" to produit.vendeurId,
+                "actif" to (stockNouveau > 0),
+                "disponible" to (stockNouveau > 0),
+                "videoUrl" to produit.videoUrl,
+                "videoMiniature" to produit.videoMiniature
+            )
 
-            produit.prix =  
-                nouveauPrix  
-
-            produit.categorie =  
-                categorie.text  
-                    .toString()  
-                    .trim()  
-                    .ifEmpty {  
-                        "Autres"  
-                    }  
-
-            produit.stock =  
-                stock.text  
-                    .toString()  
-                    .toIntOrNull()  
-                    ?: 0  
-
-            produit.description =  
-                description.text  
-                    .toString()  
-                    .trim()  
-
-            sauvegarderProduits()  
-
-            enregistrerEvenement(  
-                "Produit modifié : ${produit.nom}"  
-            )  
-
-            toast(  
-                "Produit modifié"  
-            )  
-
-            afficherAccueil()  
+            toast("Enregistrement des modifications...")
+            db.collection("Produits").document(produit.id)
+                .set(donneesProduit, SetOptions.merge())
+                .addOnSuccessListener {
+                    produit.nom = nouveauNom
+                    produit.prix = nouveauPrix
+                    produit.categorie = categorieNouvelle
+                    produit.stock = stockNouveau
+                    produit.description = descriptionNouvelle
+                    produit.actif = stockNouveau > 0
+                    sauvegarderProduitsLocalement()
+                    enregistrerEvenement("Produit modifié : ${produit.nom}")
+                    toast("Produit modifié et enregistré")
+                    afficherEnRemplacantEcran { afficherMesProduitsVendeur() }
+                }
+                .addOnFailureListener { erreur ->
+                    toast("Modification non enregistrée : " + erreur.localizedMessage)
+                }
         }  
     )  
 
@@ -5070,17 +5072,18 @@ private fun afficherModifierProduit(
                     "Supprimer"  
                 ) { _, _ ->  
 
-                    produits.remove(  
-                        produit  
-                    )  
-
-                    sauvegarderProduits()  
-
-                    enregistrerEvenement(  
-                        "Produit supprimé : ${produit.nom}"  
-                    )  
-
-                    afficherAccueil()  
+                    db.collection("Produits").document(produit.id)
+                        .delete()
+                        .addOnSuccessListener {
+                            produits.removeAll { it.id == produit.id }
+                            sauvegarderProduitsLocalement()
+                            enregistrerEvenement("Produit supprimé : ${produit.nom}")
+                            toast("Produit supprimé définitivement")
+                            afficherEnRemplacantEcran { afficherMesProduitsVendeur() }
+                        }
+                        .addOnFailureListener { erreur ->
+                            toast("Suppression non effectuée : " + erreur.localizedMessage)
+                        }
                 }  
                 .show()  
         }  
@@ -9193,12 +9196,26 @@ private fun afficherStock() {
                             return@setPositiveButton  
                         }  
 
-                        produit.stock +=  
-                            q  
-
-                        sauvegarderProduits()  
-
-                        afficherStock()  
+                        val nouveauStock = produit.stock + q
+                        toast("Mise à jour du stock...")
+                        db.collection("Produits").document(produit.id)
+                            .update(
+                                mapOf(
+                                    "stock" to nouveauStock,
+                                    "actif" to (nouveauStock > 0),
+                                    "disponible" to (nouveauStock > 0)
+                                )
+                            )
+                            .addOnSuccessListener {
+                                produit.stock = nouveauStock
+                                produit.actif = nouveauStock > 0
+                                sauvegarderProduitsLocalement()
+                                toast("Stock enregistré")
+                                afficherEnRemplacantEcran { afficherStock() }
+                            }
+                            .addOnFailureListener { erreur ->
+                                toast("Stock non enregistré : " + erreur.localizedMessage)
+                            }
                     }  
                     .show()  
             }  
