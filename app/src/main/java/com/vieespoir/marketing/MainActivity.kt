@@ -5986,7 +5986,7 @@ private fun afficherFormulaireInscription(role: String) {
                             "titre" to "Nouveau profil livreur à valider",
                             "message" to "$n vient de créer un profil livreur. Il doit payer 3 000 F CFA et attendre votre activation.",
                             "livreurId" to uid,
-                            "date" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+                            "date" to java.util.Date(),
                             "lu" to false
                         ))
                         enregistrerEvenement("Nouveau profil livreur à valider — $n")
