@@ -8132,6 +8132,281 @@ private fun afficherEspaceLivreur() {
             root.addView(texte("Erreur : \${e.localizedMessage}", 14f))
         }
 }
+
+// ========================================================
+// ESPACE LIVREUR : PROFIL, TARIFS ET ABONNEMENT
+// ========================================================
+
+private fun afficherProfilLivreur() {
+    val uid = FirebaseAuth.getInstance().currentUser?.uid
+    if (uid == null) { afficherConnexion(); return }
+    val root = layoutBase()
+    root.addView(titre("👤 MON PROFIL LIVREUR"))
+    root.addView(bouton("Actualiser") { afficherProfilLivreur() })
+    setContentView(scroll(root))
+    db.collection("Comptes").document(uid).get()
+        .addOnSuccessListener { doc ->
+            if (!doc.exists()) {
+                root.addView(texte("Profil introuvable.", 15f))
+                return@addOnSuccessListener
+            }
+            val fin = doc.getLong("dateFinAbonnement") ?: 0L
+            val actif = doc.getBoolean("valide") == true &&
+                doc.getBoolean("abonnementActif") == true &&
+                fin > System.currentTimeMillis()
+            root.addView(texte(
+                "Nom : \${doc.getString("nom") ?: ""}\n" +
+                "Téléphone : \${doc.getString("telephone") ?: ""}\n" +
+                "Pays : \${doc.getString("pays") ?: ""}\n" +
+                "Ville : \${doc.getString("ville") ?: ""}\n" +
+                "Commune : \${doc.getString("commune") ?: ""}\n" +
+                "Quartier : \${doc.getString("quartier") ?: ""}\n" +
+                "Adresse : \${doc.getString("adressePrecise") ?: doc.getString("adresse") ?: ""}\n\n" +
+                "Validation administrateur : \${if (doc.getBoolean("valide") == true) "Validé" else "En attente"}\n" +
+                "Abonnement : \${if (actif) "Actif" else "Inactif"}",
+                16f, VERT
+            ))
+            root.addView(boutonVert("Modifier mon adresse") {
+                val pays = EditText(this).apply { hint = "Pays"; setText(doc.getString("pays") ?: "") }
+                val ville = EditText(this).apply { hint = "Ville"; setText(doc.getString("ville") ?: "") }
+                val commune = EditText(this).apply { hint = "Commune"; setText(doc.getString("commune") ?: "") }
+                val quartier = EditText(this).apply { hint = "Quartier"; setText(doc.getString("quartier") ?: "") }
+                val precise = EditText(this).apply { hint = "Adresse précise"; setText(doc.getString("adressePrecise") ?: "") }
+                val form = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(24, 8, 24, 8)
+                    addView(pays); addView(ville); addView(commune); addView(quartier); addView(precise)
+                }
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("Adresse physique")
+                    .setView(form)
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton("Enregistrer") { _, _ ->
+                        val p = pays.text.toString().trim()
+                        val v = ville.text.toString().trim()
+                        val co = commune.text.toString().trim()
+                        val q = quartier.text.toString().trim()
+                        val ap = precise.text.toString().trim()
+                        if (listOf(p, v, co, q, ap).any { it.isBlank() }) {
+                            toast("Tous les champs d'adresse sont obligatoires")
+                            return@setPositiveButton
+                        }
+                        val adresseComplete = listOf(p, v, co, q, ap).joinToString(", ")
+                        db.collection("Comptes").document(uid).update(
+                            mapOf("pays" to p, "ville" to v, "commune" to co,
+                                "quartier" to q, "adressePrecise" to ap, "adresse" to adresseComplete)
+                        ).addOnSuccessListener { toast("Adresse mise à jour"); afficherProfilLivreur() }
+                            .addOnFailureListener { e -> toast("Erreur : \${e.localizedMessage}") }
+                    }.show()
+            })
+            root.addView(boutonVert("Voir mes tarifs de livraison") { afficherTarifsLivreur() })
+            root.addView(boutonVert("Gérer mon abonnement") { afficherAbonnementLivreur() })
+        }
+        .addOnFailureListener { e -> root.addView(texte("Erreur : \${e.localizedMessage}", 14f)) }
+}
+
+private fun afficherTarifsLivreur() {
+    val uid = FirebaseAuth.getInstance().currentUser?.uid
+    if (uid == null) { afficherConnexion(); return }
+    val root = layoutBase()
+    root.addView(titre("📍 MES TARIFS PAR QUARTIER"))
+    root.addView(texte("Indique le prix que tu souhaites demander pour livrer dans chaque quartier. Exemple : Issia — Quartier A — 500 F CFA.", 15f))
+    val ville = EditText(this).apply { hint = "Ville (ex. Issia)" }
+    val quartier = EditText(this).apply { hint = "Quartier de destination" }
+    val prix = EditText(this).apply {
+        hint = "Prix de livraison en FCFA"
+        inputType = android.text.InputType.TYPE_CLASS_NUMBER
+    }
+    root.addView(ville); root.addView(quartier); root.addView(prix)
+    root.addView(boutonVert("💾 Enregistrer ce tarif") {
+        val v = ville.text.toString().trim()
+        val q = quartier.text.toString().trim()
+        val p = prix.text.toString().trim().toLongOrNull()
+        if (v.isBlank() || q.isBlank() || p == null || p <= 0L) {
+            toast("Saisis une ville, un quartier et un prix valide")
+            return@boutonVert
+        }
+        val data = hashMapOf<String, Any>(
+            "livreurId" to uid,
+            "ville" to v,
+            "quartier" to q,
+            "prix" to p,
+            "actif" to true,
+            "misAJour" to System.currentTimeMillis()
+        )
+        db.collection("TarifsLivreur").add(data)
+            .addOnSuccessListener {
+                toast("Tarif enregistré")
+                ville.text.clear(); quartier.text.clear(); prix.text.clear()
+                afficherTarifsLivreur()
+            }
+            .addOnFailureListener { e -> toast("Erreur : \${e.localizedMessage}") }
+    })
+    root.addView(texte("Mes tarifs enregistrés", 18f, VERT))
+    val attente = texte("Chargement des tarifs...", 14f)
+    root.addView(attente)
+    db.collection("TarifsLivreur").whereEqualTo("livreurId", uid).get()
+        .addOnSuccessListener { result ->
+            root.removeView(attente)
+            if (result.isEmpty) root.addView(texte("Aucun tarif enregistré.", 14f))
+            result.documents.forEach { doc ->
+                val label = "\${doc.getString("ville") ?: ""} — \${doc.getString("quartier") ?: ""} : \${doc.getLong("prix") ?: 0L} F CFA"
+                root.addView(texte(label, 15f, VERT))
+                root.addView(bouton("Supprimer ce tarif") {
+                    doc.reference.delete()
+                        .addOnSuccessListener { toast("Tarif supprimé"); afficherTarifsLivreur() }
+                        .addOnFailureListener { e -> toast("Erreur : \${e.localizedMessage}") }
+                })
+            }
+        }
+        .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : \${e.localizedMessage}", 14f)) }
+    root.addView(bouton("⬅ Retour à mon espace") { afficherEspaceLivreur() })
+    setContentView(scroll(root))
+}
+
+private fun afficherAbonnementLivreur() {
+    val uid = FirebaseAuth.getInstance().currentUser?.uid
+    if (uid == null) { afficherConnexion(); return }
+    val root = layoutBase()
+    root.addView(titre("💳 ABONNEMENT LIVREUR"))
+    root.addView(texte("Abonnement mensuel : 3 000 F CFA.\nTon compte sera visible par les vendeurs uniquement après vérification du paiement et activation par l'administrateur.", 17f, VERT))
+    root.addView(boutonVert("🟠 Demander l'activation — Orange Money / Wave") {
+        enregistrerDemandeAbonnementLivreur("ORANGE_WAVE")
+    })
+    root.addView(boutonVert("🟡 Demander l'activation — MTN Mobile Money") {
+        enregistrerDemandeAbonnementLivreur("MTN")
+    })
+    val statut = texte("Vérification de l'abonnement...", 15f)
+    root.addView(statut)
+    db.collection("Comptes").document(uid).get()
+        .addOnSuccessListener { doc ->
+            val fin = doc.getLong("dateFinAbonnement") ?: 0L
+            val actif = doc.getBoolean("abonnementActif") == true && fin > System.currentTimeMillis()
+            statut.text = "Statut : \${if (actif) "Actif" else "En attente / expiré"}\n" +
+                "Validation du profil : \${if (doc.getBoolean("valide") == true) "Validé" else "En attente"}" +
+                if (fin > 0L) "\nFin d'abonnement : \${java.text.DateFormat.getDateInstance().format(java.util.Date(fin))}" else ""
+        }
+        .addOnFailureListener { e -> statut.text = "Erreur : \${e.localizedMessage}" }
+    root.addView(bouton("Retour à mon espace") { afficherEspaceLivreur() })
+    setContentView(scroll(root))
+}
+
+private fun enregistrerDemandeAbonnementLivreur(moyenPaiement: String) {
+    val uid = FirebaseAuth.getInstance().currentUser?.uid
+    if (uid.isNullOrBlank()) { afficherConnexion(); return }
+    db.collection("Comptes").document(uid).get()
+        .addOnSuccessListener { profil ->
+            if (!profil.exists()) { toast("Profil livreur introuvable"); return@addOnSuccessListener }
+            val data = hashMapOf<String, Any>(
+                "typeCompte" to "livreur",
+                "livreurId" to uid,
+                "nomLivreur" to (profil.getString("nom") ?: "Livreur"),
+                "telephone" to (profil.getString("telephone") ?: ""),
+                "formuleMois" to 1,
+                "montant" to 3000,
+                "moyenPaiement" to moyenPaiement,
+                "statut" to "en_attente",
+                "dateDemande" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+            )
+            db.collection("PaiementsAbonnement").add(data)
+                .addOnSuccessListener { demande ->
+                    val nom = profil.getString("nom") ?: "Livreur"
+                    db.collection("NotificationsAdmin").add(hashMapOf(
+                        "titre" to "Nouvelle demande d'abonnement livreur",
+                        "message" to "$nom demande l'activation de son abonnement livreur de 3 000 F CFA.",
+                        "livreurId" to uid,
+                        "demandeId" to demande.id,
+                        "date" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+                        "lu" to false
+                    ))
+                    enregistrerEvenement("Demande d'abonnement livreur — $nom — 3 000 F CFA")
+                    toast("Demande envoyée. L'administrateur doit vérifier le paiement.")
+                    if (moyenPaiement == "ORANGE_WAVE") appelerNumero(ORANGE_WAVE) else appelerNumero(MTN)
+                }
+                .addOnFailureListener { e -> toast("Erreur : \${e.localizedMessage}") }
+        }
+        .addOnFailureListener { e -> toast("Erreur : \${e.localizedMessage}") }
+}
+
+private fun activerAbonnementLivreur(demandeId: String, livreurId: String) {
+    val adminUid = "1kpZWN50IHhvz4y4OxS60MVjckx1"
+    if (FirebaseAuth.getInstance().currentUser?.uid != adminUid) {
+        toast("Accès réservé à l'administrateur")
+        return
+    }
+    val demandeRef = db.collection("PaiementsAbonnement").document(demandeId)
+    val compteRef = db.collection("Comptes").document(livreurId)
+    val debut = System.currentTimeMillis()
+    val calendrier = java.util.Calendar.getInstance().apply {
+        timeInMillis = debut
+        add(java.util.Calendar.MONTH, 1)
+    }
+    val fin = calendrier.timeInMillis
+    db.runTransaction { transaction ->
+        val demande = transaction.get(demandeRef)
+        val compte = transaction.get(compteRef)
+        if (!demande.exists() || !compte.exists()) throw Exception("Demande ou profil introuvable")
+        if (demande.getString("typeCompte") != "livreur" ||
+            demande.getString("livreurId") != livreurId ||
+            demande.getString("statut") != "en_attente" ||
+            (demande.get("montant") as? Number)?.toLong() != 3000L) {
+            throw Exception("Demande de paiement invalide ou déjà traitée")
+        }
+        transaction.update(compteRef, mapOf(
+            "valide" to true,
+            "abonnementActif" to true,
+            "dateDebutAbonnement" to debut,
+            "dateFinAbonnement" to fin,
+            "formuleAbonnement" to 1
+        ))
+        transaction.update(demandeRef, mapOf(
+            "statut" to "valide",
+            "dateValidation" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+        ))
+        null
+    }.addOnSuccessListener {
+        db.collection("NotificationsAdmin").add(hashMapOf(
+            "titre" to "Abonnement livreur activé",
+            "message" to "L'abonnement du livreur a été activé.",
+            "livreurId" to livreurId,
+            "date" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+            "lu" to false
+        ))
+        toast("Livreur activé pour un mois.")
+        afficherDemandesAbonnementLivreurAdmin()
+    }.addOnFailureListener { e -> toast("Activation impossible : \${e.localizedMessage}") }
+}
+
+private fun afficherDemandesAbonnementLivreurAdmin() {
+    val adminUid = "1kpZWN50IHhvz4y4OxS60MVjckx1"
+    if (FirebaseAuth.getInstance().currentUser?.uid != adminUid) { afficherConnexionAdmin(); return }
+    val root = layoutBase()
+    root.addView(titre("💳 ABONNEMENTS DES LIVREURS"))
+    root.addView(bouton("Administration") { afficherAdministration() })
+    val attente = texte("Chargement des demandes...", 15f)
+    root.addView(attente)
+    setContentView(scroll(root))
+    db.collection("PaiementsAbonnement").whereEqualTo("typeCompte", "livreur").get()
+        .addOnSuccessListener { result ->
+            root.removeView(attente)
+            val demandes = result.documents.filter { it.getString("statut") == "en_attente" }
+            if (demandes.isEmpty()) root.addView(texte("Aucune demande d'abonnement livreur en attente.", 15f))
+            demandes.forEach { demande ->
+                val id = demande.getString("livreurId") ?: ""
+                val nom = demande.getString("nomLivreur") ?: "Livreur"
+                val telephone = demande.getString("telephone") ?: ""
+                root.addView(texte(
+                    "$nom\nTéléphone : $telephone\nMontant : 3 000 F CFA\nMoyen : \${demande.getString("moyenPaiement") ?: ""}",
+                    16f, VERT
+                ))
+                root.addView(boutonVert("✅ Confirmer le paiement et activer ce livreur") {
+                    activerAbonnementLivreur(demande.id, id)
+                })
+            }
+        }
+        .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : \${e.localizedMessage}", 14f)) }
+}
+
 private fun afficherGestionLivreursVendeur() {
     val vendeur = compteActuel()
     val vendeurId = FirebaseAuth.getInstance().currentUser?.uid ?: vendeur?.id
