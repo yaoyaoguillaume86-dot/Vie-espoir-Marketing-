@@ -8368,7 +8368,8 @@ private fun activerAbonnementLivreur(demandeId: String, livreurId: String) {
             "abonnementActif" to true,
             "dateDebutAbonnement" to debut,
             "dateFinAbonnement" to fin,
-            "formuleAbonnement" to 1
+            "formuleAbonnement" to 1,
+            "disponible" to true
         ))
         transaction.update(demandeRef, mapOf(
             "statut" to "valide",
@@ -9691,6 +9692,9 @@ private fun afficherDemandesAbonnementAdmin() {
             // =================================
 
             for (document in demandesTriees) {
+
+                // Les demandes livreur ont leur propre écran et leur propre validation.
+                if (document.getString("typeCompte") == "livreur") continue
 
                 val nom = document.getString("nomVendeur")
                     ?: "Inconnu"
