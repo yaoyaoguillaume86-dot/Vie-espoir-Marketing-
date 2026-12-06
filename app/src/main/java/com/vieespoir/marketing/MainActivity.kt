@@ -5764,6 +5764,14 @@ private fun afficherFormulaireInscription(role: String) {
         inputType = InputType.TYPE_CLASS_PHONE
     }
 
+    // L'adresse e-mail est obligatoire uniquement pour les vendeurs.
+    // Elle sert aux informations et au suivi du compte vendeur.
+    val emailVendeur = EditText(this).apply {
+        hint = "Adresse e-mail (obligatoire pour le vendeur)"
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        setSingleLine(true)
+    }
+
     val adresse = EditText(this).apply {
         hint = "Adresse"
     }
@@ -5794,7 +5802,10 @@ private fun afficherFormulaireInscription(role: String) {
         root.addView(entreprise)
     }
 
-    // Aucun e-mail demandé à l'inscription : le téléphone sert d'identifiant.
+    // Le vendeur doit fournir un e-mail. Client et livreur n'en ont pas besoin.
+    if (estVendeur) {
+        root.addView(emailVendeur)
+    }
     root.addView(telephone)
     root.addView(adresse)
     root.addView(password)
@@ -5835,7 +5846,7 @@ private fun afficherFormulaireInscription(role: String) {
 
         val n = nom.text.toString().trim()
         val ent = entreprise.text.toString().trim()
-        val e = ""
+        val e = if (estVendeur) emailVendeur.text.toString().trim() else ""
         val tel = telephone.text.toString().trim()
         val a = adresse.text.toString().trim()
         val mdp = password.text.toString()
@@ -5850,13 +5861,24 @@ private fun afficherFormulaireInscription(role: String) {
             tel.isEmpty() ||
             a.isEmpty() ||
             mdp.isEmpty() ||
-            (estVendeur && ent.isEmpty())
+            (estVendeur && (ent.isEmpty() || e.isEmpty()))
         ) {
-            toast("Le nom, le téléphone, l'adresse et le mot de passe sont obligatoires")
+            toast(
+                if (estVendeur) {
+                    "Le nom, la boutique, l'e-mail, le téléphone, l'adresse et le mot de passe sont obligatoires"
+                } else {
+                    "Le nom, le téléphone, l'adresse et le mot de passe sont obligatoires"
+                }
+            )
             return@boutonVert
         }
 
-        // L'inscription se fait uniquement avec le téléphone.
+        if (estVendeur && !android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()) {
+            toast("Entrez une adresse e-mail valide pour votre compte vendeur")
+            return@boutonVert
+        }
+
+        // La connexion se fait avec le téléphone et le mot de passe.
         // Firebase Auth utilise un identifiant technique invisible à l'utilisateur.
         val numeroNormalise = tel.filter { it.isDigit() }
         if (numeroNormalise.length < 8) {
@@ -5896,7 +5918,7 @@ private fun afficherFormulaireInscription(role: String) {
                 "id" to uid,
                 "nom" to n,
                 "entreprise" to if (estVendeur) ent else "",
-                "email" to "",
+                "email" to e,
                 "telephone" to tel,
                 "adresse" to a,
                 "role" to role,
