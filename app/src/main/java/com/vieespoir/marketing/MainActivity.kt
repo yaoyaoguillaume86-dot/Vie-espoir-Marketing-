@@ -358,7 +358,13 @@ data class Compte(
     var abonnementActif: Boolean = false,
     var dateDebutAbonnement: Long = 0L,
     var dateFinAbonnement: Long = 0L,
-    var formuleAbonnement: Int = 0
+    var formuleAbonnement: Int = 0,
+    // Adresse physique détaillée (distincte de l'adresse e-mail)
+    var pays: String = "",
+    var ville: String = "",
+    var commune: String = "",
+    var quartier: String = "",
+    var adressePrecise: String = ""
 )
 
 // ========================================================  
@@ -5772,8 +5778,26 @@ private fun afficherFormulaireInscription(role: String) {
         setSingleLine(true)
     }
 
-    val adresse = EditText(this).apply {
-        hint = "Adresse"
+    // Adresse physique détaillée, enregistrée séparément de l'e-mail.
+    val pays = EditText(this).apply {
+        hint = "Pays"
+        setText("Côte d'Ivoire")
+        setSingleLine(true)
+    }
+    val ville = EditText(this).apply {
+        hint = "Ville"
+        setSingleLine(true)
+    }
+    val commune = EditText(this).apply {
+        hint = "Commune"
+        setSingleLine(true)
+    }
+    val quartier = EditText(this).apply {
+        hint = "Quartier"
+        setSingleLine(true)
+    }
+    val adressePrecise = EditText(this).apply {
+        hint = "Adresse précise / repère (rue, secteur, près de...)"
     }
 
     val password = EditText(this).apply {
@@ -5807,7 +5831,11 @@ private fun afficherFormulaireInscription(role: String) {
         root.addView(emailVendeur)
     }
     root.addView(telephone)
-    root.addView(adresse)
+    root.addView(pays)
+    root.addView(ville)
+    root.addView(commune)
+    root.addView(quartier)
+    root.addView(adressePrecise)
     root.addView(password)
     root.addView(confirmation)
 
@@ -5848,7 +5876,12 @@ private fun afficherFormulaireInscription(role: String) {
         val ent = entreprise.text.toString().trim()
         val e = if (estVendeur) emailVendeur.text.toString().trim() else ""
         val tel = telephone.text.toString().trim()
-        val a = adresse.text.toString().trim()
+        val p = pays.text.toString().trim()
+        val v = ville.text.toString().trim()
+        val com = commune.text.toString().trim()
+        val q = quartier.text.toString().trim()
+        val ap = adressePrecise.text.toString().trim()
+        val a = listOf(p, v, com, q, ap).filter { it.isNotEmpty() }.joinToString(", ")
         val mdp = password.text.toString()
         val confirmationMdp = confirmation.text.toString()
 
@@ -5859,7 +5892,11 @@ private fun afficherFormulaireInscription(role: String) {
         if (
             n.isEmpty() ||
             tel.isEmpty() ||
-            a.isEmpty() ||
+            p.isEmpty() ||
+            v.isEmpty() ||
+            com.isEmpty() ||
+            q.isEmpty() ||
+            ap.isEmpty() ||
             mdp.isEmpty() ||
             (estVendeur && (ent.isEmpty() || e.isEmpty()))
         ) {
@@ -5921,6 +5958,11 @@ private fun afficherFormulaireInscription(role: String) {
                 "email" to e,
                 "telephone" to tel,
                 "adresse" to a,
+                "pays" to p,
+                "ville" to v,
+                "commune" to com,
+                "quartier" to q,
+                "adressePrecise" to ap,
                 "role" to role,
                 "type" to role.uppercase(),
                 "dateCreation" to System.currentTimeMillis(),
@@ -6142,6 +6184,11 @@ private fun afficherConnexion() {
                             adresse = document.getString("adresse") ?: "",
                             motDePasse = "",
                             type = role.uppercase(Locale.ROOT),
+                            pays = document.getString("pays") ?: "",
+                            ville = document.getString("ville") ?: "",
+                            commune = document.getString("commune") ?: "",
+                            quartier = document.getString("quartier") ?: "",
+                            adressePrecise = document.getString("adressePrecise") ?: "",
                             dateCreation = document.getLong("dateCreation")
                                 ?: System.currentTimeMillis(),
                             valide = valide
@@ -6308,6 +6355,11 @@ private fun afficherEspaceVendeur() {
                 adresse = document.getString("adresse") ?: "",
                 motDePasse = "",
                 type = "vendeur",
+                pays = document.getString("pays") ?: "",
+                ville = document.getString("ville") ?: "",
+                commune = document.getString("commune") ?: "",
+                quartier = document.getString("quartier") ?: "",
+                adressePrecise = document.getString("adressePrecise") ?: "",
                 dateCreation = document.getLong("dateCreation")
                     ?: System.currentTimeMillis(),
                 valide = document.getBoolean("valide") == true
@@ -11446,6 +11498,11 @@ private fun chargerDonnees() {
                         telephone = objet.optString("telephone"),
                         adresse = objet.optString("adresse"),
                         motDePasse = objet.optString("motDePasse"),
+                        pays = objet.optString("pays"),
+                        ville = objet.optString("ville"),
+                        commune = objet.optString("commune"),
+                        quartier = objet.optString("quartier"),
+                        adressePrecise = objet.optString("adressePrecise"),
                         type = objet.optString("type", "VENDEUR"),
                         dateCreation = objet.optLong(
                             "dateCreation",
