@@ -402,16 +402,23 @@ private lateinit var galeriePhotos: LinearLayout
 private val historiqueEcrans = ArrayList<View>()
 
 private var restaurationEcran = false
+private var remplacerEcranActuelAuProchainAffichage = false
 
-// Chaque nouvel écran est conservé pour le bouton Retour du téléphone.
-// On évite d'empiler deux fois exactement le même écran.
+// Après une sauvegarde réussie, remplacer la page courante dans l'historique.
 override fun setContentView(view: View) {
     if (!restaurationEcran) {
-        if (historiqueEcrans.lastOrNull() !== view) {
-            historiqueEcrans.add(view)
+        if (remplacerEcranActuelAuProchainAffichage) {
+            if (historiqueEcrans.isNotEmpty()) historiqueEcrans.removeAt(historiqueEcrans.lastIndex)
+            remplacerEcranActuelAuProchainAffichage = false
         }
+        if (historiqueEcrans.lastOrNull() !== view) historiqueEcrans.add(view)
     }
     super.setContentView(view)
+}
+
+private fun afficherEnRemplacantEcran(action: () -> Unit) {
+    remplacerEcranActuelAuProchainAffichage = true
+    try { action() } finally { remplacerEcranActuelAuProchainAffichage = false }
 }
 
 private fun afficherEcranPrecedent(): Boolean {
@@ -4790,33 +4797,62 @@ private fun afficherAjouterProduit() {
                 vendeurId = uidVendeur
             )
 
-            // ============================================
-            // ENREGISTREMENT LOCAL
-            // ============================================
+            // Envoyer les photos puis enregistrer dans Firestore.
+            // Ne pas annoncer la réussite ni quitter le formulaire avant confirmation.
+            toast("Enregistrement du produit en cours...")
 
-            produits.add(nouveauProduit)
+            Thread {
+                try {
+                    val imagesEnLigne = mutableListOf<String>()
+                    for (image in nouveauProduit.images.toList()) {
+                        val url = if (image.startsWith("https://") || image.startsWith("http://")) image
+                            else envoyerPhotoCloudinary(image)
+                        if (url.isBlank()) throw Exception("Une photo n'a pas pu être envoyée")
+                        imagesEnLigne.add(url)
+                    }
 
-            sauvegarderProduits()
+                    val donnees = hashMapOf<String, Any>(
+                        "id" to nouveauProduit.id,
+                        "nom" to nouveauProduit.nom,
+                        "prix" to nouveauProduit.prix,
+                        "categorie" to nouveauProduit.categorie,
+                        "stock" to nouveauProduit.stock,
+                        "description" to nouveauProduit.description,
+                        "images" to imagesEnLigne,
+                        "vendeur" to nouveauProduit.vendeur,
+                        "entreprise" to nouveauProduit.entreprise,
+                        "vendeurId" to nouveauProduit.vendeurId,
+                        "actif" to (nouveauProduit.stock > 0),
+                        "disponible" to (nouveauProduit.stock > 0)
+                    )
 
-            enregistrerEvenement(
-                "Nouveau produit ajouté : $nomProduit"
-            )
-
-            // ============================================
-            // NETTOYAGE DES PHOTOS TEMPORAIRES
-            // ============================================
-
-            imagesProduit.clear()
-
-            imageProduit = ""
-
-            // ============================================
-            // CONFIRMATION
-            // ============================================
-
-            toast("Produit ajouté avec succès")
-
-            afficherAccueil()
+                    runOnUiThread {
+                        db.collection("Produits").document(nouveauProduit.id).set(donnees)
+                            .addOnSuccessListener {
+                                nouveauProduit.images.clear()
+                                nouveauProduit.images.addAll(imagesEnLigne)
+                                nouveauProduit.actif = nouveauProduit.stock > 0
+                                produits.add(nouveauProduit)
+                                sauvegarderProduitsLocalement()
+                                enregistrerEvenement("Nouveau produit ajouté : $nomProduit")
+                                imagesProduit.clear()
+                                imageProduit = ""
+                                toast("Produit enregistré et publié avec succès")
+                                afficherEnRemplacantEcran {
+                                    if (estAdmin) afficherAdministration()
+                                    else afficherMesProduitsVendeur()
+                                }
+                            }
+                            .addOnFailureListener { erreur ->
+                                toast("Enregistrement Firebase impossible : " + erreur.localizedMessage)
+                            }
+                    }
+                } catch (erreur: Exception) {
+                    runOnUiThread {
+                        toast("Échec de l'envoi : " + erreur.localizedMessage)
+                    }
+                }
+            }.start()
         }
     )
 
@@ -7048,7 +7084,7 @@ private fun afficherMesProduitsVendeur() {
 
                 toast("✅ Produit enregistré avec succès")
 
-                afficherMesProduitsVendeur()
+                afficherEnRemplacantEcran { afficherMesProduitsVendeur() }
             }
             .addOnFailureListener { erreur ->
 
@@ -7482,7 +7518,7 @@ private fun afficherMesProduitsVendeur() {
 
                     toast("Produit supprimé définitivement")
 
-                    afficherMesProduitsVendeur()
+                    afficherEnRemplacantEcran { afficherMesProduitsVendeur() }
                 }
                 .addOnFailureListener { erreur ->
 
@@ -8380,7 +8416,7 @@ private fun afficherProfilLivreur() {
                         db.collection("Comptes").document(uid).update(
                             mapOf("pays" to p, "ville" to v, "commune" to co,
                                 "quartier" to q, "adressePrecise" to ap, "adresse" to adresseComplete)
-                        ).addOnSuccessListener { toast("Adresse mise à jour"); afficherProfilLivreur() }
+                        ).addOnSuccessListener { toast("Adresse mise à jour"); afficherEnRemplacantEcran { afficherProfilLivreur() } }
                             .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
                     }.show()
             })
@@ -8423,7 +8459,7 @@ private fun afficherTarifsLivreur() {
             .addOnSuccessListener {
                 toast("Tarif enregistré")
                 ville.text.clear(); quartier.text.clear(); prix.text.clear()
-                afficherTarifsLivreur()
+                afficherEnRemplacantEcran { afficherTarifsLivreur() }
             }
             .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
     })
@@ -8973,7 +9009,7 @@ private fun afficherProfilVendeur() {
 
                         toast("Profil mis à jour")
 
-                        afficherProfilVendeur()
+                        afficherEnRemplacantEcran { afficherProfilVendeur() }
                     }
                     .addOnFailureListener { erreur ->
                         toast("Erreur : ${erreur.localizedMessage}")
