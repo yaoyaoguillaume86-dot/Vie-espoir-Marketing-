@@ -45,29 +45,65 @@ input, select, textarea {
 }
 
 .produits {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 3px 18px;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #08632e #e5eee8;
 }
 
 .produit {
-  background: white;
-  border-radius: 12px;
-  padding: 8px;
-  box-shadow: 0 2px 6px #ccc;
+  flex: 0 0 clamp(210px, 42vw, 270px);
   min-width: 0;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdfb 100%);
+  border: 1px solid #e4ece6;
+  border-radius: 16px;
+  padding: 11px;
+  box-shadow: 0 5px 18px rgba(16, 65, 37, .10);
+  scroll-snap-align: start;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.produit:focus-within {
+  outline: 2px solid #168447;
+  outline-offset: 2px;
 }
 
 .produit img {
+  display: block;
   width: 100%;
-  height: 170px;
-  object-fit: cover;
-  border-radius: 8px;
+  height: 190px;
+  padding: 10px;
+  object-fit: contain;
+  object-position: center;
+  background: #f4f8f4;
+  border: 1px solid #edf2ed;
+  border-radius: 12px;
 }
 
 .produit h3 {
   font-size: 15px;
+  line-height: 1.4;
+  min-height: 42px;
   overflow-wrap: anywhere;
+  margin: 12px 2px 7px;
+}
+
+@media (hover: hover) {
+  .produit:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 24px rgba(16, 65, 37, .15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .produits { scroll-behavior: auto; }
+  .produit { transition: none; }
 }
 
 .prix {
@@ -151,7 +187,7 @@ button:disabled {
 .erreur { color: red; }
 
 @media(max-width: 350px) {
-  .produits { grid-template-columns: 1fr; }
+  .produit { flex-basis: 82vw; }
 }
 </style>
 </head>
@@ -414,6 +450,8 @@ function afficherProduits() {
     .trim()
     .toLowerCase();
 
+  zone.scrollTo({ left: 0, behavior: "smooth" });
+
   const liste = produits.filter(p =>
     p.nom.toLowerCase().includes(terme)
   );
@@ -432,6 +470,9 @@ function afficherProduits() {
 
     const image = document.createElement("img");
     image.alt = produit.nom;
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.draggable = false;
 
     const photo = produit.images.find(
       url => typeof url === "string" &&
@@ -440,6 +481,10 @@ function afficherProduits() {
 
     if (photo) {
       image.src = photo;
+      image.addEventListener("error", () => {
+        image.removeAttribute("src");
+        image.alt = "Photo indisponible pour le moment";
+      }, { once: true });
     } else {
       image.alt = "Photo non disponible";
     }
@@ -1115,6 +1160,52 @@ recherche.addEventListener(
   "input",
   afficherProduits
 );
+
+// ==============================================
+// DEFILEMENT AUTOMATIQUE DES PRODUITS
+// ==============================================
+
+let defilementProduits = null;
+
+function arreterDefilementProduits() {
+  if (defilementProduits) {
+    clearInterval(defilementProduits);
+    defilementProduits = null;
+  }
+}
+
+function demarrerDefilementProduits() {
+  arreterDefilementProduits();
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  defilementProduits = setInterval(() => {
+    if (zone.scrollWidth <= zone.clientWidth + 5) return;
+
+    const premiereCarte = zone.querySelector(".produit");
+    if (!premiereCarte) return;
+
+    const styleZone = getComputedStyle(zone);
+    const espace = parseFloat(styleZone.columnGap || styleZone.gap) || 16;
+    const pas = premiereCarte.getBoundingClientRect().width + espace;
+    const fin = zone.scrollLeft + zone.clientWidth >= zone.scrollWidth - 8;
+
+    zone.scrollTo({
+      left: fin ? 0 : zone.scrollLeft + pas,
+      behavior: "smooth"
+    });
+  }, 3600);
+}
+
+zone.addEventListener("pointerenter", arreterDefilementProduits);
+zone.addEventListener("pointerleave", demarrerDefilementProduits);
+zone.addEventListener("focusin", arreterDefilementProduits);
+zone.addEventListener("focusout", demarrerDefilementProduits);
+zone.addEventListener("touchstart", arreterDefilementProduits, { passive: true });
+zone.addEventListener("touchend", () => {
+  arreterDefilementProduits();
+  setTimeout(demarrerDefilementProduits, 2200);
+}, { passive: true });
 
 // ==============================================
 // DEMARRAGE
