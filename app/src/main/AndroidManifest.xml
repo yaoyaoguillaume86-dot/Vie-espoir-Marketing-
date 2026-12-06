@@ -29,6 +29,11 @@
 
         </activity>
 
+        <!-- ECRAN DES APPELS AUDIO ET VIDEO -->
+        <activity
+            android:name=".AppelActivity"
+            android:exported="false" />
+
         <!-- OUVERTURE DES PRODUITS PARTAGES -->
         <activity
             android:name=".MainActivity"
