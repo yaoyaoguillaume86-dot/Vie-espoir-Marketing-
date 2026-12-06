@@ -1076,7 +1076,7 @@ val categoriesPublicitaires = produits
     .sortedBy { it.first.lowercase() }
 
 val vitrine = android.widget.ViewFlipper(this).apply {
-    flipInterval = 6500
+    flipInterval = 4300
     isAutoStart = false
 
     setInAnimation(
@@ -1119,7 +1119,7 @@ categoriesPublicitaires.forEach { (categorie, listeProduits) ->
     // CARROUSEL DES PRODUITS DE LA CATEGORIE
 
     val photosProduits = android.widget.ViewFlipper(this).apply {
-        flipInterval = 2300
+        flipInterval = 2700
         isAutoStart = false
 
         setInAnimation(
@@ -1442,8 +1442,7 @@ handlerVitrine.post(actualiserPoints)
 
     val vedette = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(18), dp(18), dp(18), dp(18))
-
+        setPadding(dp(14), dp(15), dp(14), dp(12))
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
             intArrayOf(
@@ -1467,22 +1466,119 @@ handlerVitrine.post(actualiserPoints)
 
     vedette.addView(
         texte(
-            "Le meilleur de notre boutique, au même endroit.",
-            20f,
+            "Le meilleur de notre boutique.",
+            19f,
             Color.WHITE
         ).apply {
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(8), 0, dp(8))
+            setPadding(0, dp(6), 0, dp(5))
         }
     )
 
     vedette.addView(
         texte(
-            "Des produits pour votre quotidien.",
-            14f,
+            "Découvrez nos produits en vedette.",
+            13f,
             Color.WHITE
+        ).apply {
+            setPadding(0, 0, 0, dp(8))
+        }
+    )
+
+    // Les produits sont directement visibles dans le bandeau vert.
+    // Ce carrousel avance lentement, indépendamment de la vitrine du haut.
+    val defilementVedette = android.widget.HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        isFillViewport = false
+        overScrollMode = View.OVER_SCROLL_NEVER
+        setBackgroundColor(Color.TRANSPARENT)
+    }
+
+    val ligneVedette = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(dp(2), dp(3), dp(2), dp(5))
+    }
+
+    produits.filter { it.actif }.take(10).forEach { produit ->
+        val carteVedette = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        ligneVedette.addView(
+            carteVedette,
+            LinearLayout.LayoutParams(
+                dp(158),
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginEnd = dp(9)
+            }
+        )
+
+        ajouterCarteProduit(
+            parent = carteVedette,
+            produit = produit,
+            compact = true
+        )
+    }
+
+    if (ligneVedette.childCount == 0) {
+        ligneVedette.addView(
+            texte(
+                "Les produits apparaîtront ici automatiquement.",
+                13f,
+                Color.WHITE
+            ).apply {
+                setPadding(dp(6), dp(12), dp(6), dp(12))
+            }
+        )
+    }
+
+    defilementVedette.addView(ligneVedette)
+
+    vedette.addView(
+        defilementVedette,
+        LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
         )
     )
+
+    if (ligneVedette.childCount > 1) {
+        val animationVedette = object : Runnable {
+            override fun run() {
+                if (!defilementVedette.isAttachedToWindow) return
+
+                val maximum = (
+                    ligneVedette.width - defilementVedette.width
+                ).coerceAtLeast(0)
+
+                if (maximum > 0) {
+                    val largeurEtape = dp(167)
+                    val depart = defilementVedette.scrollX
+                    val arrivee = if (depart + largeurEtape >= maximum) {
+                        0
+                    } else {
+                        depart + largeurEtape
+                    }
+
+                    android.animation.ValueAnimator.ofInt(depart, arrivee).apply {
+                        duration = 1500L
+                        addUpdateListener { animation ->
+                            defilementVedette.scrollTo(
+                                animation.animatedValue as Int,
+                                0
+                            )
+                        }
+                        start()
+                    }
+                }
+
+                defilementVedette.postDelayed(this, 5200L)
+            }
+        }
+
+        defilementVedette.postDelayed(animationVedette, 5200L)
+    }
 
     root.addView(
         vedette,
@@ -2053,12 +2149,14 @@ private fun chargerProduitsFirebase() {
                 "Produits synchronisés : ${produits.size}"
             )
 
-            // ACTUALISER L'ACCUEIL
+            // ACTUALISER TOUTE LA PAGE D'ACCUEIL DES QUE FIREBASE
+            // FOURNIT LES PRODUITS : bandeau du haut, catégories,
+            // sélection verte et liste des produits sont immédiatement remplis.
             if (
                 ::zoneProduits.isInitialized &&
                 zoneProduits.isAttachedToWindow
             ) {
-                afficherProduitsAccueil()
+                afficherAccueil()
             }
 
             // OUVRIR UN PRODUIT PARTAGÉ
