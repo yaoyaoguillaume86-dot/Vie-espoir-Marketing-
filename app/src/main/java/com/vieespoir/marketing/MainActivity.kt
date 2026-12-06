@@ -5544,10 +5544,7 @@ private fun afficherMenu() {
         )  
     }  
 
-    if (  
-        compte != null &&  
-        compte.type == "VENDEUR"  
-    ) {  
+    if (compte != null && compte.type.equals("VENDEUR", ignoreCase = true)) {
 
         choix.add(  
             "👨‍💼 Espace vendeur"  
@@ -5573,6 +5570,10 @@ private fun afficherMenu() {
             "💎 Abonnement"  
         )  
     }  
+
+    if (compte != null && compte.type.equals("LIVREUR", ignoreCase = true)) {
+        choix.add("🚚 Espace livreur")
+    }
 
     choix.add(  
         "👤 Mon compte"  
@@ -5625,8 +5626,11 @@ private fun afficherMenu() {
                 "🔐 Se connecter" ->  
                     afficherConnexion()  
 
-                "👨‍💼 Espace vendeur" ->  
-                    afficherEspaceVendeur()  
+                "👨‍💼 Espace vendeur" ->
+                    afficherEspaceVendeur()
+
+                "🚚 Espace livreur" ->
+                    afficherEspaceLivreur()  
 
                 "➕ Ajouter un produit" ->  
                     afficherAjouterProduit()  
@@ -6527,6 +6531,15 @@ private fun afficherMotDePasseOublie() {
 private fun afficherEspaceVendeur() {
     val compteLocal = compteActuel()
     if (compteLocal != null) {
+        if (!compteLocal.type.equals("vendeur", ignoreCase = true)) {
+            toast("Accès refusé : cet espace est réservé aux vendeurs.")
+            when (compteLocal.type.trim().lowercase(Locale.ROOT)) {
+                "livreur" -> afficherEspaceLivreur()
+                "client" -> afficherAccueil()
+                else -> afficherCompte()
+            }
+            return
+        }
         rendreUiEspaceVendeur(compteLocal)
         return
     }
@@ -7497,104 +7510,61 @@ private fun afficherMesProduitsVendeur() {
 // COMPTE  
 // ========================================================  
 
-private fun afficherCompte() {  
+private fun afficherCompte() {
 
-    val compte =  
-        compteActuel()  
+    val compte = compteActuel()
+    val root = layoutBase()
+    root.addView(titre("👤 Mon compte"))
 
-    val root =  
-        layoutBase()  
+    if (compte == null) {
+        root.addView(texte("Vous n'êtes pas connecté.", 18f).apply {
+            gravity = Gravity.CENTER
+        })
+        root.addView(boutonVert("🔐 Se connecter") { afficherConnexion() })
+        root.addView(bouton("➕ Créer un compte") { afficherCreationCompte() })
+    } else {
+        val role = compte.type.trim().lowercase(Locale.ROOT)
 
-    root.addView(  
-        titre(  
-            "👤 Mon compte"  
-        )  
-    )  
+        root.addView(texte(
+            """
+            👤 ${compte.nom}
 
-    if (compte == null) {  
+            🏢 ${compte.entreprise}
 
-        root.addView(  
-            texte(  
-                "Vous n'êtes pas connecté.",  
-                18f  
-            ).apply {  
+            📧 ${compte.email}
 
-                gravity =  
-                    Gravity.CENTER  
-            }  
-        )  
+            📞 ${compte.telephone}
 
-        root.addView(  
-            boutonVert(  
-                "🔐 Se connecter"  
-            ) {  
+            📍 ${compte.adresse}
 
-                afficherConnexion()  
-            }  
-        )  
+            👤 Type : ${role.uppercase(Locale.ROOT)}
+            """.trimIndent(),
+            17f,
+            VERT
+        ).apply {
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.WHITE)
+        })
 
-        root.addView(  
-            bouton(  
-                "➕ Créer un compte"  
-            ) {  
+        // Chaque rôle n'affiche que son propre espace.
+        when (role) {
+            "livreur" -> root.addView(boutonVert("🚚 ESPACE LIVREUR") {
+                afficherEspaceLivreur()
+            })
+            "vendeur" -> root.addView(boutonVert("👨‍💼 ESPACE VENDEUR") {
+                afficherEspaceVendeur()
+            })
+            "client" -> root.addView(boutonVert("🛍️ ESPACE CLIENT") {
+                afficherAccueil()
+            })
+            else -> root.addView(texte("Type de compte non reconnu. Contactez l'administrateur.", 15f))
+        }
 
-                afficherCreationCompte()  
-            }  
-        )  
+        root.addView(bouton("🚪 Se déconnecter") { deconnecter() })
+    }
 
-    } else {  
-
-        root.addView(  
-            texte(  
-                """  
-                👤 ${compte.nom}  
-                  
-                🏢 ${compte.entreprise}  
-                  
-                📧 ${compte.email}  
-                  
-                📞 ${compte.telephone}  
-                  
-                📍 ${compte.adresse}  
-                  
-                👤 Type : ${compte.type}  
-                """.trimIndent(),  
-                17f,  
-                VERT  
-            ).apply {  
-
-                gravity =  
-                    Gravity.CENTER  
-
-                setBackgroundColor(  
-                    Color.WHITE  
-                )  
-            }  
-        )  
-
-        root.addView(  
-            boutonVert(  
-                "👨‍💼 Espace vendeur"  
-            ) {  
-
-                afficherEspaceVendeur()  
-            }  
-        )  
-
-        root.addView(  
-            bouton(  
-                "🚪 Se déconnecter"  
-            ) {  
-
-                deconnecter()  
-            }  
-        )  
-    }  
-
-    setContentView(  
-        scroll(root)  
-    )  
-}  
+    setContentView(scroll(root))
+}
 
 private fun deconnecter() {  
 
@@ -8289,6 +8259,22 @@ private fun afficherEspaceLivreur() {
     db.collection("Comptes").document(uid).get()
         .addOnSuccessListener { profil ->
             root.removeView(attente)
+            if (!profil.exists()) {
+                toast("Profil livreur introuvable.")
+                afficherCompte()
+                return@addOnSuccessListener
+            }
+            val roleFirestore = (
+                profil.getString("role") ?: profil.getString("type") ?: ""
+            ).trim().lowercase(Locale.ROOT)
+            if (roleFirestore != "livreur") {
+                toast("Accès refusé : ce compte n'est pas un livreur.")
+                when (roleFirestore) {
+                    "vendeur" -> afficherEspaceVendeur()
+                    else -> afficherCompte()
+                }
+                return@addOnSuccessListener
+            }
             val actif = profil.getBoolean("valide") == true &&
                 profil.getBoolean("abonnementActif") == true &&
                 (profil.getLong("dateFinAbonnement") ?: 0L) > System.currentTimeMillis()
