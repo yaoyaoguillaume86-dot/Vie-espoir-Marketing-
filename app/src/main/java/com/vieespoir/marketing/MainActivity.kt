@@ -5977,6 +5977,7 @@ private fun afficherFormulaireInscription(role: String) {
 
             db.collection("Comptes").document(uid).set(donnees)
                 .addOnSuccessListener {
+                    synchroniserIndexConnexion(uid, e, tel) {
                     inscriptionEnCours = false
                     compteConnecteId = uid
                     prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
@@ -6001,6 +6002,7 @@ private fun afficherFormulaireInscription(role: String) {
                     } else {
                         toast("Bienvenue dans votre espace client")
                         afficherAccueil()
+                    }
                     }
                 }
                 .addOnFailureListener { erreur ->
@@ -6067,28 +6069,109 @@ private fun afficherFormulaireInscription(role: String) {
 // 3 - CONNEXION FIREBASE CLIENT ET VENDEUR
 // ========================================================
 
+
+/**
+ * Identifiants de connexion privés et stables.
+ * Le téléphone et l'e-mail pointent vers le même compte Firebase Auth.
+ */
+private fun hashIdentifiantConnexion(valeur: String): String {
+    val octets = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(valeur.toByteArray(Charsets.UTF_8))
+    return octets.joinToString("") { octet ->
+        "%02x".format(octet.toInt() and 0xff)
+    }
+}
+
+private fun synchroniserIndexConnexion(
+    uid: String,
+    emailProfil: String,
+    telephoneProfil: String,
+    termine: () -> Unit
+) {
+    val utilisateur = FirebaseAuth.getInstance().currentUser
+    if (utilisateur == null || utilisateur.uid != uid) {
+        termine()
+        return
+    }
+
+    // Alias technique stable : il ne révèle ni téléphone ni adresse e-mail.
+    val aliasStable = "u" + uid + "@compte.vieespoir.com"
+
+    fun enregistrerIndex(emailAuth: String) {
+        val donnees = hashMapOf<String, Any>(
+            "uid" to uid,
+            "authEmail" to emailAuth
+        )
+        val numero = telephoneProfil.filter { it.isDigit() }
+        val emailNormalise = emailProfil.trim().lowercase(Locale.ROOT)
+        var operationsRestantes = 0
+        var termineUneFois = false
+
+        fun operationTerminee() {
+            operationsRestantes--
+            if (operationsRestantes <= 0 && !termineUneFois) {
+                termineUneFois = true
+                termine()
+            }
+        }
+
+        if (numero.length >= 8) {
+            operationsRestantes++
+            db.collection("IndexConnexionTelephone")
+                .document(hashIdentifiantConnexion(numero))
+                .set(donnees)
+                .addOnCompleteListener { operationTerminee() }
+        }
+
+        if (android.util.Patterns.EMAIL_ADDRESS.matcher(emailNormalise).matches()) {
+            operationsRestantes++
+            val referenceEmail = db.collection("IndexConnexionEmail")
+                .document(hashIdentifiantConnexion(emailNormalise))
+
+            referenceEmail.get()
+                .addOnSuccessListener { existant ->
+                    val proprietaire = existant.getString("uid")
+                    if (!existant.exists() || proprietaire == uid) {
+                        referenceEmail.set(donnees)
+                            .addOnCompleteListener { operationTerminee() }
+                    } else {
+                        Log.w("CONNEXION", "Adresse e-mail déjà associée à un autre compte")
+                        operationTerminee()
+                    }
+                }
+                .addOnFailureListener { erreur ->
+                    Log.e("CONNEXION", "Index e-mail non enregistré", erreur)
+                    operationTerminee()
+                }
+        }
+
+        if (operationsRestantes == 0 && !termineUneFois) {
+            termineUneFois = true
+            termine()
+        }
+    }
+
+    if (utilisateur.email.equals(aliasStable, ignoreCase = true)) {
+        enregistrerIndex(aliasStable)
+    } else {
+        utilisateur.updateEmail(aliasStable)
+            .addOnSuccessListener { enregistrerIndex(aliasStable) }
+            .addOnFailureListener { erreur ->
+                Log.w("CONNEXION", "Migration de l'alias Auth reportée", erreur)
+                enregistrerIndex(utilisateur.email ?: aliasStable)
+            }
+    }
+}
+
 private fun afficherConnexion() {
 
     val root = layoutBase()
-
     root.addView(titre("🔐 Connexion à mon compte"))
 
-    // L'utilisateur choisit d'abord le type de compte.
-    root.addView(texte("Sélectionnez votre type de compte", 15f, VERT_FONCE))
-
-    val choixRole = Spinner(this)
-    val roles = listOf("Client", "Vendeur", "Livreur")
-    choixRole.adapter = ArrayAdapter(
-        this,
-        android.R.layout.simple_spinner_dropdown_item,
-        roles
-    )
-    root.addView(choixRole)
-
-    // Connexion simple par numéro de téléphone : aucun e-mail demandé.
-    val telephone = EditText(this).apply {
-        hint = "Numéro de téléphone"
-        inputType = InputType.TYPE_CLASS_PHONE
+    // Un seul champ accepte l'e-mail ou le téléphone.
+    val identifiant = EditText(this).apply {
+        hint = "E-mail ou numéro de téléphone"
+        inputType = InputType.TYPE_CLASS_TEXT
         setSingleLine(true)
     }
 
@@ -6099,149 +6182,246 @@ private fun afficherConnexion() {
         setSingleLine(true)
     }
 
-    root.addView(telephone)
+    root.addView(identifiant)
     root.addView(password)
 
     var connexionEnCours = false
 
     root.addView(boutonVert("🔓 Se connecter") {
-
         if (connexionEnCours) return@boutonVert
 
-        val numeroSaisi = telephone.text.toString().trim()
-        val numeroNormalise = numeroSaisi.filter { it.isDigit() }
+        val valeur = identifiant.text.toString().trim()
         val mdp = password.text.toString()
-        val roleDemande = when (choixRole.selectedItemPosition) {
-            1 -> "vendeur"
-            2 -> "livreur"
-            else -> "client"
-        }
 
-        if (numeroNormalise.length < 8) {
-            toast("Entrez un numéro de téléphone valide")
+        if (valeur.isEmpty()) {
+            toast("Entrez votre e-mail ou votre numéro de téléphone")
             return@boutonVert
         }
-
         if (mdp.isEmpty()) {
             toast("Entrez votre mot de passe")
             return@boutonVert
         }
 
-        // Le compte est créé dans Firebase avec cet e-mail technique invisible.
-        val emailConnexion = "tel${numeroNormalise}@compte.vieespoir.com"
+        val estEmail = valeur.contains("@")
+        val emailNormalise = valeur.lowercase(Locale.ROOT)
+        val numeroNormalise = valeur.filter { it.isDigit() }
+
+        if (estEmail && !android.util.Patterns.EMAIL_ADDRESS.matcher(emailNormalise).matches()) {
+            toast("Adresse e-mail invalide")
+            return@boutonVert
+        }
+        if (!estEmail && numeroNormalise.length < 8) {
+            toast("Entrez un numéro de téléphone valide")
+            return@boutonVert
+        }
 
         connexionEnCours = true
         toast("Connexion en cours...")
 
-        FirebaseAuth.getInstance()
-            .signInWithEmailAndPassword(emailConnexion, mdp)
-            .addOnSuccessListener { resultat ->
-
-                val uid = resultat.user?.uid
-                if (uid == null) {
-                    connexionEnCours = false
-                    toast("Impossible de récupérer votre compte")
-                    return@addOnSuccessListener
-                }
-
-                db.collection("Comptes")
-                    .document(uid)
-                    .get()
-                    .addOnSuccessListener { document ->
-
-                        connexionEnCours = false
-
-                        if (!document.exists()) {
-                            FirebaseAuth.getInstance().signOut()
-                            toast("Profil introuvable. Contactez l'administrateur.")
-                            return@addOnSuccessListener
-                        }
-
-                        val role = (
-                            document.getString("role")
-                                ?: document.getString("type")
-                                ?: "client"
-                        ).trim().lowercase(Locale.ROOT)
-                            .replace("vendeur", "vendeur")
-                            .replace("livreur", "livreur")
-
-                        if (role !in listOf("client", "vendeur", "livreur")) {
-                            FirebaseAuth.getInstance().signOut()
-                            toast("Type de compte non reconnu")
-                            return@addOnSuccessListener
-                        }
-
-                        // Empêche d'entrer dans le mauvais espace.
-                        if (role != roleDemande) {
-                            FirebaseAuth.getInstance().signOut()
-                            val nomRole = when (role) {
-                                "vendeur" -> "Vendeur"
-                                "livreur" -> "Livreur"
-                                else -> "Client"
-                            }
-                            toast("Ce numéro appartient à un compte $nomRole. Sélectionnez $nomRole.")
-                            return@addOnSuccessListener
-                        }
-
-                        val valide = document.getBoolean("valide") == true
-
-                        compteConnecteId = uid
-                        prefs.edit()
-                            .putString(CONNECTED_ACCOUNT, uid)
-                            .apply()
-
-                        val compteFirebase = Compte(
-                            id = uid,
-                            nom = document.getString("nom") ?: "",
-                            entreprise = document.getString("entreprise") ?: "",
-                            email = document.getString("email") ?: "",
-                            telephone = document.getString("telephone") ?: numeroSaisi,
-                            adresse = document.getString("adresse") ?: "",
-                            motDePasse = "",
-                            type = role.uppercase(Locale.ROOT),
-                            pays = document.getString("pays") ?: "",
-                            ville = document.getString("ville") ?: "",
-                            commune = document.getString("commune") ?: "",
-                            quartier = document.getString("quartier") ?: "",
-                            adressePrecise = document.getString("adressePrecise") ?: "",
-                            dateCreation = document.getLong("dateCreation")
-                                ?: System.currentTimeMillis(),
-                            valide = valide
-                        )
-
-                        comptes.removeAll { it.id == uid }
-                        comptes.add(compteFirebase)
-
-                        when (role) {
-                            "livreur" -> {
-                                toast("Bienvenue dans votre espace livreur")
-                                afficherEspaceLivreur()
-                            }
-                            "vendeur" -> {
-                                if (!valide) {
-                                    toast("Votre compte vendeur est en attente de validation")
-                                } else {
-                                    toast("Bienvenue dans votre espace vendeur")
-                                }
-                                afficherEspaceVendeur()
-                            }
-                            else -> {
-                                toast("Bienvenue dans votre espace client")
-                                afficherAccueil()
-                            }
-                        }
-                    }
-                    .addOnFailureListener { erreur ->
-                        connexionEnCours = false
+        fun terminerAvecFirebase(emailAuth: String) {
+            FirebaseAuth.getInstance()
+                .signInWithEmailAndPassword(emailAuth, mdp)
+                .addOnSuccessListener { resultat ->
+                    val uid = resultat.user?.uid
+                    if (uid == null) {
                         FirebaseAuth.getInstance().signOut()
-                        toast("Erreur de chargement du profil : ${erreur.message}")
+                        connexionEnCours = false
+                        toast("Impossible de récupérer votre compte")
+                        return@addOnSuccessListener
                     }
-            }
-            .addOnFailureListener { erreur ->
-                connexionEnCours = false
-                toast("Connexion impossible. Vérifiez votre numéro et votre mot de passe.")
-                Log.e("CONNEXION", "Échec de connexion", erreur)
-            }
+
+                    // Le compte administrateur est reconnu par son UID Firebase.
+                    if (uid == "1kpZWN50IHhvz4y4OxS60MVjckx1") {
+                        connexionEnCours = false
+                        compteConnecteId = uid
+                        adminConnecte = true
+                        prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
+                        toast("Bienvenue dans votre espace administrateur")
+                        afficherAdministration()
+                        return@addOnSuccessListener
+                    }
+
+                    db.collection("Comptes").document(uid).get()
+                        .addOnSuccessListener { document ->
+                            if (!document.exists()) {
+                                FirebaseAuth.getInstance().signOut()
+                                connexionEnCours = false
+                                toast("Profil introuvable. Contactez l'administrateur.")
+                                return@addOnSuccessListener
+                            }
+
+                            val role = (
+                                document.getString("role")
+                                    ?: document.getString("type")
+                                    ?: "client"
+                                ).trim().lowercase(Locale.ROOT)
+
+                            if (role !in listOf("client", "vendeur", "livreur")) {
+                                FirebaseAuth.getInstance().signOut()
+                                connexionEnCours = false
+                                toast("Type de compte non reconnu ou non autorisé")
+                                return@addOnSuccessListener
+                            }
+
+                            val valide = document.getBoolean("valide") == true
+                            val emailProfil = document.getString("email") ?: ""
+                            val telephoneProfil = document.getString("telephone") ?: ""
+
+                            compteConnecteId = uid
+                            prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
+
+                            val compteFirebase = Compte(
+                                id = uid,
+                                nom = document.getString("nom") ?: "",
+                                entreprise = document.getString("entreprise") ?: "",
+                                email = emailProfil,
+                                telephone = telephoneProfil,
+                                adresse = document.getString("adresse") ?: "",
+                                motDePasse = "",
+                                type = role.uppercase(Locale.ROOT),
+                                pays = document.getString("pays") ?: "",
+                                ville = document.getString("ville") ?: "",
+                                commune = document.getString("commune") ?: "",
+                                quartier = document.getString("quartier") ?: "",
+                                adressePrecise = document.getString("adressePrecise") ?: "",
+                                dateCreation = document.getLong("dateCreation")
+                                    ?: System.currentTimeMillis(),
+                                valide = valide
+                            )
+
+                            comptes.removeAll { it.id == uid }
+                            comptes.add(compteFirebase)
+
+                            synchroniserIndexConnexion(uid, emailProfil, telephoneProfil) {
+                                connexionEnCours = false
+                                when (role) {
+                                    "livreur" -> {
+                                        toast("Bienvenue dans votre espace livreur")
+                                        afficherEspaceLivreur()
+                                    }
+                                    "vendeur" -> {
+                                        if (!valide) {
+                                            toast("Votre compte vendeur est en attente de validation")
+                                        } else {
+                                            toast("Bienvenue dans votre espace vendeur")
+                                        }
+                                        afficherEspaceVendeur()
+                                    }
+                                    else -> {
+                                        toast("Bienvenue dans votre espace client")
+                                        afficherAccueil()
+                                    }
+                                }
+                            }
+                        }
+                        .addOnFailureListener { erreur ->
+                            FirebaseAuth.getInstance().signOut()
+                            connexionEnCours = false
+                            toast("Erreur de chargement du profil : ${erreur.message}")
+                        }
+                }
+                .addOnFailureListener { erreur ->
+                    Log.e("CONNEXION", "Échec de connexion Firebase", erreur)
+                    connexionEnCours = false
+                    FirebaseAuth.getInstance().signOut()
+                    toast("Connexion impossible. Vérifiez votre identifiant et votre mot de passe.")
+                }
+        }
+
+        if (estEmail) {
+            // D'abord les comptes Firebase utilisant directement leur e-mail.
+            FirebaseAuth.getInstance()
+                .signInWithEmailAndPassword(emailNormalise, mdp)
+                .addOnSuccessListener { resultat ->
+                    val uid = resultat.user?.uid
+                    if (uid == "1kpZWN50IHhvz4y4OxS60MVjckx1") {
+                        connexionEnCours = false
+                        compteConnecteId = uid
+                        adminConnecte = true
+                        prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
+                        toast("Bienvenue dans votre espace administrateur")
+                        afficherAdministration()
+                    } else if (uid != null) {
+                        db.collection("Comptes").document(uid).get()
+                            .addOnSuccessListener { profil ->
+                                if (!profil.exists()) {
+                                    FirebaseAuth.getInstance().signOut()
+                                    connexionEnCours = false
+                                    toast("Profil introuvable. Vérifiez vos identifiants.")
+                                } else {
+                                    val role = (profil.getString("role")
+                                        ?: profil.getString("type") ?: "client")
+                                        .trim().lowercase(Locale.ROOT)
+                                    if (role !in listOf("client", "vendeur", "livreur")) {
+                                        FirebaseAuth.getInstance().signOut()
+                                        connexionEnCours = false
+                                        toast("Type de compte non reconnu")
+                                    } else {
+                                        val emailProfil = profil.getString("email") ?: ""
+                                        val telephoneProfil = profil.getString("telephone") ?: ""
+                                        synchroniserIndexConnexion(uid, emailProfil, telephoneProfil) {
+                                            connexionEnCours = false
+                                            compteConnecteId = uid
+                                            prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
+                                            when (role) {
+                                                "livreur" -> { toast("Bienvenue dans votre espace livreur"); afficherEspaceLivreur() }
+                                                "vendeur" -> {
+                                                    if (profil.getBoolean("valide") != true) toast("Votre compte vendeur est en attente de validation")
+                                                    else toast("Bienvenue dans votre espace vendeur")
+                                                    afficherEspaceVendeur()
+                                                }
+                                                else -> { toast("Bienvenue dans votre espace client"); afficherAccueil() }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            .addOnFailureListener { erreur ->
+                                FirebaseAuth.getInstance().signOut()
+                                connexionEnCours = false
+                                toast("Erreur de profil : ${erreur.message}")
+                            }
+                    } else {
+                        FirebaseAuth.getInstance().signOut()
+                        connexionEnCours = false
+                        toast("Compte Firebase introuvable")
+                    }
+                }
+                .addOnFailureListener {
+                    // Les comptes existants créés avec un téléphone utilisent un index sécurisé.
+                    val hashEmail = hashIdentifiantConnexion(emailNormalise)
+                    db.collection("IndexConnexionEmail").document(hashEmail).get()
+                        .addOnSuccessListener { index ->
+                            val emailAuth = index.getString("authEmail")
+                            if (index.exists() && !emailAuth.isNullOrBlank()) {
+                                terminerAvecFirebase(emailAuth)
+                            } else {
+                                connexionEnCours = false
+                                toast("E-mail non encore associé. Connectez-vous une fois avec votre téléphone pour activer cette méthode.")
+                            }
+                        }
+                        .addOnFailureListener { erreur ->
+                            connexionEnCours = false
+                            toast("Lecture de l'index e-mail refusée. Les règles Firestore doivent autoriser la lecture d'un index exact. Détail : ${erreur.message}")
+                        }
+                }
+        } else {
+            val hashTelephone = hashIdentifiantConnexion(numeroNormalise)
+            db.collection("IndexConnexionTelephone").document(hashTelephone).get()
+                .addOnSuccessListener { index ->
+                    val emailAuth = index.getString("authEmail")
+                    if (index.exists() && !emailAuth.isNullOrBlank()) {
+                        terminerAvecFirebase(emailAuth)
+                    } else {
+                        // Compatibilité avec les comptes créés avant cette mise à jour.
+                        terminerAvecFirebase("tel${numeroNormalise}@compte.vieespoir.com")
+                    }
+                }
+                .addOnFailureListener { erreur ->
+                    Log.w("CONNEXION", "Index téléphone indisponible", erreur)
+                    terminerAvecFirebase("tel${numeroNormalise}@compte.vieespoir.com")
+                }
+        }
     })
 
     root.addView(bouton("🔑 Mot de passe oublié ?") {
