@@ -1962,11 +1962,8 @@ handlerVitrine.post(actualiserPoints)
     })
 
     boutonNavigation("👤", "Mon compte", {
-        if (compteActuel() != null) {
-            afficherMenu()
-        } else {
-            afficherConnexion()
-        }
+        // Connexion, création de compte et profil sont regroupés ici.
+        afficherCompte()
     })
 
     boutonNavigation("🛒", "Panier", {
@@ -5765,9 +5762,7 @@ private fun afficherMenu() {
         choix.add("🚚 Espace livreur")
     }
 
-    choix.add(
-        "👤 Accès à mon compte"
-    )  
+  
 
     choix.add(  
         "📞 Contact / WhatsApp"  
@@ -5833,8 +5828,7 @@ private fun afficherMenu() {
                 "💎 Abonnement" ->  
                     afficherAbonnement()  
 
-                "👤 Accès à mon compte" ->
-                    afficherCompte()  
+  
 
                 "📞 Contact / WhatsApp" ->  
                     afficherContact()
