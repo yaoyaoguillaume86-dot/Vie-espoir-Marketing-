@@ -4489,9 +4489,14 @@ private fun afficherMesCommandes() {
 
         setContentView(scroll(root))
 
-        FirebaseFirestore.getInstance()
-            .collection("Commandes")
-            .addSnapshotListener { resultat, erreurFirebase ->
+        val collectionCommandes = FirebaseFirestore.getInstance().collection("Commandes")
+        val requeteCommandes = if (!estAdmin && compte.type.equals("client", ignoreCase = true)) {
+            collectionCommandes.whereEqualTo("clientId", uid)
+        } else {
+            collectionCommandes
+        }
+
+        requeteCommandes.addSnapshotListener { resultat, erreurFirebase ->
 
                 if (erreurFirebase != null) {
                     Log.e("SUIVI_CLIENT", "Erreur écoute commandes", erreurFirebase)
