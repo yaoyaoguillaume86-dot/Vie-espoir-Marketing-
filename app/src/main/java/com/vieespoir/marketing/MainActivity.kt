@@ -408,8 +408,9 @@ private var remplacerEcranActuelAuProchainAffichage = false
 // Après une sauvegarde réussie, remplacer la page courante dans l'historique.
 override fun setContentView(view: View) {
     if (!restaurationEcran) {
-        // Toute nouvelle page affichée n'est plus l'accueil principal.
+        // Toute nouvelle page affichée n'est plus l'accueil ni le tableau de bord d'un espace.
         accueilPrincipalVisible = false
+        pagePrincipaleEspaceVisible = false
         if (remplacerEcranActuelAuProchainAffichage) {
             if (historiqueEcrans.isNotEmpty()) historiqueEcrans.removeAt(historiqueEcrans.lastIndex)
             remplacerEcranActuelAuProchainAffichage = false
@@ -456,12 +457,37 @@ private fun reinitialiserHistoriqueEtAfficher(view: View) {
 
 private var dernierAppuiRetour = 0L
 private var accueilPrincipalVisible = false
+private var espaceNavigationActuel: String? = null
+private var pagePrincipaleEspaceVisible = false
+
+private fun marquerPagePrincipaleEspace(type: String) {
+    espaceNavigationActuel = type
+    pagePrincipaleEspaceVisible = true
+}
 
 override fun onBackPressed() {
-    // Depuis n'importe quel espace ou écran secondaire, revenir directement
-    // à l'accueil principal avec les produits, sans restaurer les anciennes vues.
+    dernierAppuiRetour = 0L
+
+    // Depuis une sous-page, revenir au tableau de bord du même espace.
+    if (espaceNavigationActuel != null && !pagePrincipaleEspaceVisible) {
+        when (espaceNavigationActuel) {
+            "VENDEUR" -> afficherEspaceVendeur()
+            "LIVREUR" -> afficherEspaceLivreur()
+            "ADMIN" -> afficherAdministration()
+            else -> afficherAccueil()
+        }
+        return
+    }
+
+    // Depuis le tableau de bord vendeur, livreur ou administrateur,
+    // revenir à l'accueil public avec les produits.
+    if (espaceNavigationActuel != null && pagePrincipaleEspaceVisible) {
+        afficherAccueil()
+        return
+    }
+
+    // Depuis toute autre page, revenir à l'accueil public.
     if (!accueilPrincipalVisible) {
-        dernierAppuiRetour = 0L
         afficherAccueil()
         return
     }
@@ -2000,6 +2026,8 @@ handlerVitrine.post(actualiserPoints)
 
     reinitialiserHistoriqueEtAfficher(ensemble)
     accueilPrincipalVisible = true
+    espaceNavigationActuel = null
+    pagePrincipaleEspaceVisible = false
     dernierAppuiRetour = 0L
 
     // ========================================================
@@ -7053,6 +7081,7 @@ private fun rendreUiEspaceVendeur(compte: Compte) {
     })
 
     setContentView(scroll(root))
+    marquerPagePrincipaleEspace("VENDEUR")
 }
 
 // ========================================================
@@ -8444,6 +8473,7 @@ private fun afficherEspaceLivreur() {
     val attente = texte("Vérification de votre compte...", 15f)
     root.addView(attente)
     setContentView(scroll(root))
+    marquerPagePrincipaleEspace("LIVREUR")
 
     db.collection("Comptes").document(uid).get()
         .addOnSuccessListener { profil ->
@@ -10019,6 +10049,7 @@ val abonnements = creerCarte(
     val page = scroll(root)
 
     viderHistoriqueEtAfficher(page)
+    marquerPagePrincipaleEspace("ADMIN")
 }
 
 
