@@ -8500,7 +8500,54 @@ private fun afficherEspaceLivreur() {
             db.collection("MissionsLivraison").whereEqualTo("livreurId", uid).get()
                 .addOnSuccessListener { missions ->
                     root.removeView(attenteMissions)
+                    val etatsActifs = listOf("Acceptée", "Produits récupérés", "En cours")
+                    val missionsARecuperer = missions.documents.filter {
+                        it.getString("statut") == "Acceptée"
+                    }
+                    val missionsPretes = missions.documents.filter {
+                        it.getString("statut") == "Produits récupérés"
+                    }
+                    val profilDisponible = profil.getBoolean("disponible") == true
+                    val dejaEnTournee = profil.getBoolean("enMission") == true
+
+                    root.addView(texte(
+                        if (dejaEnTournee) "🔴 STATUT : EN TOURNÉE — tu n'es plus sélectionnable par les vendeurs."
+                        else if (profilDisponible) "🟢 STATUT : DISPONIBLE — tu peux recevoir plusieurs commandes."
+                        else "🟠 STATUT : INDISPONIBLE",
+                        15f, VERT
+                    ))
+
                     if (missions.isEmpty) root.addView(texte("Aucune mission pour le moment.", 16f))
+
+                    if (!dejaEnTournee && missionsPretes.isNotEmpty() && missionsARecuperer.isEmpty()) {
+                        root.addView(boutonVert("🚚 CONFIRMER MON DÉPART EN LIVRAISON (${missionsPretes.size} commande(s))") {
+                            val batch = db.batch()
+                            batch.update(db.collection("Comptes").document(uid), mapOf(
+                                "disponible" to false,
+                                "enMission" to true,
+                                "departLivraison" to System.currentTimeMillis()
+                            ))
+                            missionsPretes.forEach { mission ->
+                                batch.update(mission.reference, mapOf(
+                                    "statut" to "En cours",
+                                    "departLivraison" to System.currentTimeMillis(),
+                                    "misAJour" to System.currentTimeMillis()
+                                ))
+                            }
+                            batch.commit()
+                                .addOnSuccessListener {
+                                    toast("Départ confirmé. Tu es maintenant indisponible pour les vendeurs.")
+                                    afficherEspaceLivreur()
+                                }
+                                .addOnFailureListener { e -> toast("Impossible de confirmer le départ : ${e.localizedMessage}") }
+                        })
+                    } else if (!dejaEnTournee && missionsARecuperer.isNotEmpty()) {
+                        root.addView(texte(
+                            "Récupère d'abord les produits de toutes les commandes acceptées avant de confirmer ton départ.",
+                            14f
+                        ))
+                    }
+
                     missions.documents.forEach { mission ->
                         val state = mission.getString("statut") ?: "Attribuée"
                         root.addView(texte(
@@ -8518,10 +8565,37 @@ private fun afficherEspaceLivreur() {
                         when (state) {
                             "Attribuée" -> root.addView(boutonVert("Accepter la mission") { updateState("Acceptée") })
                             "Acceptée" -> root.addView(boutonVert("Confirmer la prise des produits") { updateState("Produits récupérés") })
-                            "Produits récupérés" -> root.addView(boutonVert("Démarrer la livraison") { updateState("En cours") })
-                            "En cours" -> root.addView(boutonVert("Confirmer la livraison") {
-                                updateState("Livrée")
-                                db.collection("Comptes").document(uid).update("disponible", true, "enMission", false)
+                            "Produits récupérés" -> root.addView(texte("🟢 Produit récupéré — en attente de la confirmation du départ groupé.", 13f))
+                            "En cours" -> root.addView(boutonVert("✅ Confirmer la livraison") {
+                                mission.reference.update(
+                                    "statut", "Livrée",
+                                    "misAJour", System.currentTimeMillis()
+                                ).addOnSuccessListener {
+                                    db.collection("MissionsLivraison")
+                                        .whereEqualTo("livreurId", uid)
+                                        .get()
+                                        .addOnSuccessListener { toutes ->
+                                            val autresActives = toutes.documents.any { autre ->
+                                                autre.id != mission.id &&
+                                                (autre.getString("statut") ?: "") in etatsActifs
+                                            }
+                                            if (!autresActives) {
+                                                db.collection("Comptes").document(uid).update(
+                                                    "disponible", true,
+                                                    "enMission", false
+                                                ).addOnSuccessListener {
+                                                    toast("Livraison terminée. Tu es de nouveau disponible.")
+                                                    afficherEspaceLivreur()
+                                                }
+                                            } else {
+                                                toast("Livraison confirmée. Il reste d'autres livraisons dans ta tournée.")
+                                                afficherEspaceLivreur()
+                                            }
+                                        }
+                                        .addOnFailureListener { e ->
+                                            toast("Livraison enregistrée, mais vérification du statut impossible : ${e.localizedMessage}")
+                                        }
+                                }.addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
                             })
                         }
                     }
@@ -8889,8 +8963,10 @@ private fun afficherCommandesAAttribuer(vendeurId: String, vendeurNom: String, d
                     db.collection("MissionsLivraison").add(data)
                         .addOnSuccessListener {
                             order.reference.update("statut", "Attribuée au livreur")
-                            db.collection("Comptes").document(driverId).update("disponible", false, "enMission", true)
-                            toast("Mission confiée à $driverName")
+                            // Le livreur reste disponible tant qu'il n'a pas confirmé
+                            // lui-même le départ de sa tournée. Il peut donc recevoir
+                            // plusieurs missions avant de partir.
+                            toast("Mission confiée à $driverName. Il pourra en accepter d'autres avant son départ.")
                             afficherGestionLivreursVendeur()
                         }
                         .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
