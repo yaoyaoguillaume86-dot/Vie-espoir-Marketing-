@@ -326,7 +326,9 @@ data class Commande(
     val paiement: String = "",
     var statut: String = "Nouvelle",
     val vendeurId: String = "",
-    val dateCommande: Long = System.currentTimeMillis()
+    val dateCommande: Long = System.currentTimeMillis(),
+    val livreurNom: String = "",
+    val livreurTelephone: String = ""
 )
 // ========================================================
 // ========================================================
@@ -4530,7 +4532,9 @@ private fun afficherMesCommandes() {
     is Number -> date.toLong()
     is com.google.firebase.Timestamp -> date.toDate().time
     else -> 0L
-}
+},
+                                livreurNom = document.getString("livreurNom") ?: "",
+                                livreurTelephone = document.getString("livreurTelephone") ?: ""
                             )
                         } catch (e: Exception) {
                             Log.e(
@@ -4619,6 +4623,12 @@ private fun afficherMesCommandes() {
                             carte.addView(
                                 texte("Paiement : ${commande.paiement}", 14f)
                             )
+                            if (commande.livreurNom.isNotBlank()) {
+                                carte.addView(texte("🚚 Livreur : ${commande.livreurNom}", 14f))
+                            }
+                            if (commande.livreurTelephone.isNotBlank()) {
+                                carte.addView(texte("📞 Téléphone du livreur : ${commande.livreurTelephone}", 14f))
+                            }
 
                             carte.addView(
                                 texte("📍 ÉTAT ACTUEL : ${commande.statut}", 16f).apply {
@@ -4632,8 +4642,22 @@ private fun afficherMesCommandes() {
                                 "En cours", "Livrée"
                             )
                             val statutActuel = commande.statut.trim()
-                            val indexEtape = etapesSuivi.indexOfFirst {
-                                it.equals(statutActuel, ignoreCase = true)
+                            val indexEtape = when {
+                                statutActuel.equals("Nouvelle", true) -> 0
+                                statutActuel.equals("Confirmée", true) ||
+                                    statutActuel.equals("Confirmee", true) -> 1
+                                statutActuel.contains("préparation", true) ||
+                                    statutActuel.contains("preparation", true) -> 2
+                                statutActuel.equals("Attribuée", true) ||
+                                    statutActuel.equals("Attribuee", true) ||
+                                    statutActuel.equals("Acceptée", true) ||
+                                    statutActuel.equals("Acceptee", true) -> 3
+                                statutActuel.equals("Produits récupérés", true) ||
+                                    statutActuel.equals("Produits recuperes", true) -> 4
+                                statutActuel.equals("En cours", true) -> 5
+                                statutActuel.equals("Livrée", true) ||
+                                    statutActuel.equals("Livree", true) -> 6
+                                else -> -1
                             }
                             carte.addView(
                                 texte(
