@@ -1051,21 +1051,21 @@ private fun afficherAccueil() {
         }
     }
 
-    val boutonMenu = TextView(this).apply {
-        text = "☰"
-        textSize = 29f
-        setTextColor(vertFonce)
-        gravity = Gravity.CENTER
-        setPadding(dp(8), 0, dp(8), 0)
-
-        setOnClickListener {
-            afficherMenu()
+    // Petit logo officiel à droite : le menu reste accessible en bas.
+    val logoEnteteDroite = ImageView(this).apply {
+        setImageResource(applicationInfo.icon)
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        contentDescription = "Logo officiel Vie Espoir Marketing"
+        setPadding(dp(3), dp(3), dp(3), dp(3))
+        background = fondArrondi(Color.rgb(242, 239, 231), 14)
+        layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)).apply {
+            marginStart = dp(10)
         }
     }
 
     header.addView(logo)
     header.addView(nom)
-    header.addView(boutonMenu)
+    header.addView(logoEnteteDroite)
 
     root.addView(
         header,
