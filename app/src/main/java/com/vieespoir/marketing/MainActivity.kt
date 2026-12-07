@@ -8480,7 +8480,12 @@ private fun afficherEspaceLivreur() {
             db.collection("MissionsLivraison").whereEqualTo("livreurId", uid).get()
                 .addOnSuccessListener { missions ->
                     root.removeView(attenteMissions)
-                    val etatsActifs = listOf("Acceptée", "Produits récupérés", "En cours")
+                    // Une mission attribuée reste active : le livreur doit la traiter
+                    // avant de confirmer son départ ou de redevenir disponible.
+                    val etatsActifs = listOf("Attribuée", "Acceptée", "Produits récupérés", "En cours")
+                    val missionsAttribuees = missions.documents.filter {
+                        (it.getString("statut") ?: "Attribuée") == "Attribuée"
+                    }
                     val missionsARecuperer = missions.documents.filter {
                         it.getString("statut") == "Acceptée"
                     }
@@ -8499,7 +8504,8 @@ private fun afficherEspaceLivreur() {
 
                     if (missions.isEmpty) root.addView(texte("Aucune mission pour le moment.", 16f))
 
-                    if (!dejaEnTournee && missionsPretes.isNotEmpty() && missionsARecuperer.isEmpty()) {
+                    if (!dejaEnTournee && missionsPretes.isNotEmpty() &&
+                        missionsARecuperer.isEmpty() && missionsAttribuees.isEmpty()) {
                         root.addView(boutonVert("🚚 CONFIRMER MON DÉPART EN LIVRAISON (${missionsPretes.size} commande(s))") {
                             val batch = db.batch()
                             batch.update(db.collection("Comptes").document(uid), mapOf(
@@ -8521,9 +8527,10 @@ private fun afficherEspaceLivreur() {
                                 }
                                 .addOnFailureListener { e -> toast("Impossible de confirmer le départ : ${e.localizedMessage}") }
                         })
-                    } else if (!dejaEnTournee && missionsARecuperer.isNotEmpty()) {
+                    } else if (!dejaEnTournee &&
+                        (missionsARecuperer.isNotEmpty() || missionsAttribuees.isNotEmpty())) {
                         root.addView(texte(
-                            "Récupère d'abord les produits de toutes les commandes acceptées avant de confirmer ton départ.",
+                            "Traite d'abord toutes les missions attribuées : accepte-les et confirme la prise de tous les produits avant ton départ.",
                             14f
                         ))
                     }
