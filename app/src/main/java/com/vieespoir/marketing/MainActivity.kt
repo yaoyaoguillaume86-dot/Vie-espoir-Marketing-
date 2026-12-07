@@ -695,7 +695,7 @@ private fun titre(
 ): TextView {  
     return TextView(this).apply {  
         text = texte  
-        textSize = 23f  
+        textSize = 21f  
         gravity = Gravity.CENTER  
         setTextColor(VERT)  
         typeface = Typeface.DEFAULT_BOLD  
@@ -728,7 +728,7 @@ private fun bouton(
         // Les boutons Retour restent visibles : ils permettent
         // de naviguer dans l'application sans dépendre du bouton Android.
 
-        textSize = 15f
+        textSize = 14f
         setTextColor(TEXTE)  
         setBackgroundColor(GRIS)  
         typeface = Typeface.DEFAULT_BOLD  
@@ -759,7 +759,7 @@ private fun boutonVert(
         // Même comportement pour les boutons verts : ne jamais
         // masquer une action de retour ou de navigation.
 
-        textSize = 15f
+        textSize = 14f
         setTextColor(Color.WHITE)  
         setBackgroundColor(VERT)  
         typeface = Typeface.DEFAULT_BOLD  
@@ -6976,7 +6976,7 @@ private fun rendreUiEspaceVendeur(compte: Compte) {
 
             addView(TextView(this@MainActivity).apply {
                 text = nom
-                textSize = 15f
+                textSize = 14f
                 setTextColor(vertFonce)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
