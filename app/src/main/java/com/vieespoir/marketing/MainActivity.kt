@@ -3477,6 +3477,41 @@ private fun afficherDetailProduit(produit: Produit) {
     }
 
     // ====================================================
+    // VIDEO DE PRESENTATION DU PRODUIT
+    // ====================================================
+
+    if (produit.videoUrl.isNotBlank()) {
+        root.addView(
+            texte("🎬 Vidéo de présentation", 17f, VERT).apply {
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(0, dp(14), 0, dp(8))
+            }
+        )
+
+        val lecteurVideo = VideoView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(230)
+            ).apply {
+                setMargins(0, dp(4), 0, dp(12))
+            }
+            setBackgroundColor(Color.BLACK)
+            contentDescription = "Vidéo de présentation de ${produit.nom}"
+        }
+
+        val commandesVideo = MediaController(this)
+        commandesVideo.setAnchorView(lecteurVideo)
+        lecteurVideo.setMediaController(commandesVideo)
+        lecteurVideo.setVideoURI(Uri.parse(produit.videoUrl))
+        lecteurVideo.setOnErrorListener { _, _, _ ->
+            toast("Impossible de lire cette vidéo. Vérifiez votre connexion.")
+            true
+        }
+
+        root.addView(lecteurVideo)
+    }
+
+    // ====================================================
     // PRIX
     // ====================================================
 
