@@ -9008,9 +9008,16 @@ private fun afficherGestionLivreursVendeur() {
     val attente = texte("Recherche des livreurs disponibles...", 15f)
     root.addView(attente)
     setContentView(scroll(root))
-    // Une seule condition côté serveur évite d'exiger un index composite.
-    // Les autres critères sont vérifiés localement après récupération des profils livreurs.
-    db.collection("Comptes").whereEqualTo("role", "livreur").get()
+    // La requête applique les mêmes critères que les règles Firestore.
+    // Seuls les profils livreurs réellement disponibles sont renvoyés.
+    db.collection("Comptes")
+        .whereEqualTo("role", "livreur")
+        .whereEqualTo("valide", true)
+        .whereEqualTo("abonnementActif", true)
+        .whereEqualTo("disponible", true)
+        .whereEqualTo("enMission", false)
+        .whereGreaterThan("dateFinAbonnement", System.currentTimeMillis())
+        .get()
         .addOnSuccessListener { result ->
             if (isFinishing || isDestroyed) return@addOnSuccessListener
             root.removeView(attente)
@@ -9031,7 +9038,10 @@ private fun afficherGestionLivreursVendeur() {
                 root.addView(texte("🚚 $name — $phone", 16f, VERT))
                 val tarifsAttente = texte("Chargement des tarifs...", 13f)
                 root.addView(tarifsAttente)
-                db.collection("TarifsLivreur").whereEqualTo("livreurId", driver.id).get()
+                db.collection("TarifsLivreur")
+                    .whereEqualTo("livreurId", driver.id)
+                    .whereEqualTo("actif", true)
+                    .get()
                     .addOnSuccessListener { tarifs ->
                         root.removeView(tarifsAttente)
                         if (tarifs.isEmpty) {
@@ -9086,7 +9096,12 @@ private fun afficherCommandesAAttribuer(vendeurId: String, vendeurNom: String, d
                     )
                     db.collection("MissionsLivraison").add(data)
                         .addOnSuccessListener {
-                            order.reference.update("statut", "Attribuée au livreur")
+                            order.reference.update(mapOf(
+                                "statut" to "Attribuée au livreur",
+                                "livreurId" to driverId,
+                                "livreurNom" to driverName,
+                                "livreurTelephone" to driverPhone
+                            ))
                             // Le livreur reste disponible tant qu'il n'a pas confirmé
                             // lui-même le départ de sa tournée. Il peut donc recevoir
                             // plusieurs missions avant de partir.
