@@ -8547,10 +8547,35 @@ private fun afficherEspaceLivreur() {
                             "Acceptée" -> root.addView(boutonVert("Confirmer la prise des produits") { updateState("Produits récupérés") })
                             "Produits récupérés" -> root.addView(texte("🟢 Produit récupéré — en attente de la confirmation du départ groupé.", 13f))
                             "En cours" -> root.addView(boutonVert("✅ Confirmer la livraison") {
-                                mission.reference.update(
-                                    "statut", "Livrée",
-                                    "misAJour", System.currentTimeMillis()
-                                ).addOnSuccessListener {
+                                val maintenant = System.currentTimeMillis()
+                                val commandeId = mission.getString("commandeId")
+                                val batchLivraison = db.batch()
+
+                                // La mission du livreur et la commande client/vendeur
+                                // doivent recevoir le même statut dans une seule opération.
+                                batchLivraison.update(
+                                    mission.reference,
+                                    mapOf("statut" to "Livrée", "misAJour" to maintenant, "dateLivraison" to maintenant)
+                                )
+
+                                if (!commandeId.isNullOrBlank()) {
+                                    val commandeRef = db.collection("Commandes").document(commandeId)
+                                    batchLivraison.update(
+                                        commandeRef,
+                                        mapOf(
+                                            "statut" to "Livrée",
+                                            "livreurId" to uid,
+                                            "livreurNom" to (mission.getString("livreurNom") ?: ""),
+                                            "dateLivraison" to maintenant,
+                                            "misAJour" to maintenant
+                                        )
+                                    )
+                                }
+
+                                batchLivraison.commit().addOnSuccessListener {
+                                    if (commandeId.isNullOrBlank()) {
+                                        toast("Mission livrée, mais identifiant de commande absent : le statut de la commande n'a pas pu être synchronisé.")
+                                    }
                                     db.collection("MissionsLivraison")
                                         .whereEqualTo("livreurId", uid)
                                         .get()
