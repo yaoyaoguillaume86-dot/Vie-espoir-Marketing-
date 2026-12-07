@@ -408,6 +408,8 @@ private var remplacerEcranActuelAuProchainAffichage = false
 // Après une sauvegarde réussie, remplacer la page courante dans l'historique.
 override fun setContentView(view: View) {
     if (!restaurationEcran) {
+        // Toute nouvelle page affichée n'est plus l'accueil principal.
+        accueilPrincipalVisible = false
         if (remplacerEcranActuelAuProchainAffichage) {
             if (historiqueEcrans.isNotEmpty()) historiqueEcrans.removeAt(historiqueEcrans.lastIndex)
             remplacerEcranActuelAuProchainAffichage = false
@@ -453,23 +455,23 @@ private fun reinitialiserHistoriqueEtAfficher(view: View) {
 }  
 
 private var dernierAppuiRetour = 0L
+private var accueilPrincipalVisible = false
 
 override fun onBackPressed() {
-
-    // Revenir à l'écran précédent
-    if (afficherEcranPrecedent()) {
+    // Depuis n'importe quel espace ou écran secondaire, revenir directement
+    // à l'accueil principal avec les produits, sans restaurer les anciennes vues.
+    if (!accueilPrincipalVisible) {
         dernierAppuiRetour = 0L
+        afficherAccueil()
         return
     }
 
-    // À l'accueil général : double appui pour quitter
+    // À l'accueil principal : double appui pour quitter l'application.
     val maintenant = android.os.SystemClock.uptimeMillis()
-
     if (maintenant - dernierAppuiRetour < 2000) {
         finish()
     } else {
         dernierAppuiRetour = maintenant
-
         android.widget.Toast.makeText(
             this,
             "Appuyez encore une fois pour quitter",
@@ -1997,6 +1999,8 @@ handlerVitrine.post(actualiserPoints)
     )
 
     reinitialiserHistoriqueEtAfficher(ensemble)
+    accueilPrincipalVisible = true
+    dernierAppuiRetour = 0L
 
     // ========================================================
     // 14. DEMARRAGE DU CARROUSEL
