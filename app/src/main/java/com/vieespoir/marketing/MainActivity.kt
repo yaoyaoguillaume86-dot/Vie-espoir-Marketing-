@@ -4491,8 +4491,17 @@ private fun afficherMesCommandes() {
 
         FirebaseFirestore.getInstance()
             .collection("Commandes")
-            .get()
-            .addOnSuccessListener { resultat ->
+            .addSnapshotListener { resultat, erreurFirebase ->
+
+                if (erreurFirebase != null) {
+                    Log.e("SUIVI_CLIENT", "Erreur écoute commandes", erreurFirebase)
+                    message.text = "Impossible de suivre les commandes : ${erreurFirebase.localizedMessage}"
+                    return@addSnapshotListener
+                }
+                if (resultat == null) {
+                    message.text = "Aucune information reçue pour le moment."
+                    return@addSnapshotListener
+                }
 
                 try {
                     liste.removeAllViews()
@@ -4607,7 +4616,38 @@ private fun afficherMesCommandes() {
                             )
 
                             carte.addView(
-                                texte("Statut : ${commande.statut}", 15f)
+                                texte("📍 ÉTAT ACTUEL : ${commande.statut}", 16f).apply {
+                                    setTextColor(Color.rgb(20, 125, 60))
+                                    setTypeface(null, android.graphics.Typeface.BOLD)
+                                }
+                            )
+                            val etapesSuivi = listOf(
+                                "Nouvelle", "Confirmée", "En préparation",
+                                "Livreur attribué", "Produits récupérés",
+                                "En cours", "Livrée"
+                            )
+                            val statutActuel = commande.statut.trim()
+                            val indexEtape = etapesSuivi.indexOfFirst {
+                                it.equals(statutActuel, ignoreCase = true)
+                            }
+                            carte.addView(
+                                texte(
+                                    if (statutActuel.equals("Annulée", true) ||
+                                        statutActuel.equals("Annulee", true) ||
+                                        statutActuel.equals("Problème", true) ||
+                                        statutActuel.equals("Probleme", true)
+                                    ) {
+                                        "⚠️ Cette commande nécessite une attention particulière : $statutActuel"
+                                    } else {
+                                        "SUIVI DE VOTRE COMMANDE\n" +
+                                        etapesSuivi.mapIndexed { index, etape ->
+                                            (if (indexEtape >= index && indexEtape >= 0) "✅ " else "○ ") + etape
+                                        }.joinToString("\n")
+                                    },
+                                    14f
+                                ).apply {
+                                    setPadding(0, 8, 0, 8)
+                                }
                             )
 
                             carte.addView(
@@ -4652,14 +4692,6 @@ private fun afficherMesCommandes() {
                     message.text = "Erreur pendant l'affichage des commandes."
                     toast("Erreur d'affichage des commandes")
                 }
-            }
-            .addOnFailureListener { erreur ->
-
-                Log.e("COMMANDES", "Erreur Firebase", erreur)
-
-                message.text = "Impossible de charger les commandes."
-
-                toast("Erreur Firebase : ${erreur.localizedMessage}")
             }
 
     } catch (e: Exception) {
@@ -7773,9 +7805,14 @@ private fun afficherCompte() {
             "vendeur" -> root.addView(boutonVert("👨‍💼 ESPACE VENDEUR") {
                 afficherEspaceVendeur()
             })
-            "client" -> root.addView(boutonVert("🛍️ ESPACE CLIENT") {
-                afficherAccueil()
-            })
+            "client" -> {
+                root.addView(boutonVert("🛍️ ESPACE CLIENT") {
+                    afficherAccueil()
+                })
+                root.addView(boutonVert("📦 SUIVRE MES COMMANDES") {
+                    afficherMesCommandes()
+                })
+            }
             else -> root.addView(texte("Type de compte non reconnu. Contactez l'administrateur.", 15f))
         }
 
