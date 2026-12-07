@@ -9008,15 +9008,21 @@ private fun afficherGestionLivreursVendeur() {
     val attente = texte("Recherche des livreurs disponibles...", 15f)
     root.addView(attente)
     setContentView(scroll(root))
-    db.collection("Comptes").whereEqualTo("role", "livreur")
-        .whereEqualTo("valide", true)
-        .whereEqualTo("abonnementActif", true)
-        .whereEqualTo("disponible", true)
-        .whereGreaterThan("dateFinAbonnement", System.currentTimeMillis()).get()
+    // Une seule condition côté serveur évite d'exiger un index composite.
+    // Les autres critères sont vérifiés localement après récupération des profils livreurs.
+    db.collection("Comptes").whereEqualTo("role", "livreur").get()
         .addOnSuccessListener { result ->
+            if (isFinishing || isDestroyed) return@addOnSuccessListener
             root.removeView(attente)
-            val valides = result.documents.filter {
-                (it.getLong("dateFinAbonnement") ?: 0L) > System.currentTimeMillis()
+            val maintenant = System.currentTimeMillis()
+            val valides = result.documents.filter { profil ->
+                val role = (profil.getString("role") ?: profil.getString("type") ?: "")
+                    .trim().equals("livreur", ignoreCase = true)
+                role &&
+                    profil.getBoolean("valide") == true &&
+                    profil.getBoolean("abonnementActif") == true &&
+                    profil.getBoolean("disponible") == true &&
+                    (profil.getLong("dateFinAbonnement") ?: 0L) > maintenant
             }
             if (valides.isEmpty()) root.addView(texte("Aucun livreur activé et disponible.", 15f))
             valides.forEach { driver ->
@@ -9042,7 +9048,13 @@ private fun afficherGestionLivreursVendeur() {
                 })
             }
         }
-        .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : ${e.localizedMessage}", 14f)) }
+        .addOnFailureListener { e ->
+            Log.e("GESTION_LIVREURS_VENDEUR", "Échec du chargement des livreurs", e)
+            root.removeView(attente)
+            root.addView(texte("Impossible de charger les livreurs. Vérifiez les autorisations Firestore.", 14f, Color.RED))
+            root.addView(texte("Détail : ${e.localizedMessage ?: e.javaClass.simpleName}", 13f, TEXTE))
+            root.addView(boutonVert("🔄 RÉESSAYER") { afficherGestionLivreursVendeur() })
+        }
 }
 
 private fun afficherCommandesAAttribuer(vendeurId: String, vendeurNom: String, driverId: String, driverName: String, driverPhone: String) {
