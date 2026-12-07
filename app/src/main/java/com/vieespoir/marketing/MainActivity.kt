@@ -5730,19 +5730,9 @@ private fun afficherMenu() {
         "🛒 Mon panier"  
     )  
 
-    if (  
-        compte == null ||  
-        compte.type != "VENDEUR"  
-    ) {  
+    // Un seul accès regroupe la connexion, la création et le profil.
+    // Cela évite de répéter "Créer un compte", "Se connecter" et "Mon compte".
 
-        choix.add(  
-            "👤 Créer un compte"  
-        )  
-
-        choix.add(  
-            "🔐 Se connecter"  
-        )  
-    }  
 
     if (compte != null && compte.type.equals("VENDEUR", ignoreCase = true)) {
 
@@ -5775,8 +5765,8 @@ private fun afficherMenu() {
         choix.add("🚚 Espace livreur")
     }
 
-    choix.add(  
-        "👤 Mon compte"  
+    choix.add(
+        "👤 Accès à mon compte"
     )  
 
     choix.add(  
@@ -5820,11 +5810,7 @@ private fun afficherMenu() {
                 "🛒 Mon panier" ->  
                     afficherPanier()  
 
-                "👤 Créer un compte" ->  
-                    afficherCreationCompte()  
 
-                "🔐 Se connecter" ->  
-                    afficherConnexion()  
 
                 "👨‍💼 Espace vendeur" ->
                     afficherEspaceVendeur()
@@ -5847,7 +5833,7 @@ private fun afficherMenu() {
                 "💎 Abonnement" ->  
                     afficherAbonnement()  
 
-                "👤 Mon compte" ->  
+                "👤 Accès à mon compte" ->
                     afficherCompte()  
 
                 "📞 Contact / WhatsApp" ->  
