@@ -386,6 +386,7 @@ private val VIDEO_CAMERA_REQUEST = 103
 private val VIDEO_GALLERY_REQUEST = 104
 private lateinit var zoneProduits: LinearLayout
 private lateinit var galeriePhotos: LinearLayout
+private var mediaStatusView: TextView? = null
 // ========================================================  
 // HISTORIQUE DES ÉCRANS  
 // ========================================================  
@@ -874,6 +875,8 @@ private fun toast(
 
                      imagesProduit.add(fichier.absolutePath)
                      imageProduit = fichier.absolutePath
+                     if (::galeriePhotos.isInitialized) ajouterImageProduit(fichier.absolutePath)
+                     mettreAJourStatutMedias()
                      toast("Photo ajoutée avec succès")
 
                  } catch (e: Exception) {
@@ -894,7 +897,7 @@ private fun toast(
                      )
 
                      if (chemin.isNotBlank()) {
-                         imagesProduit.add(chemin)
+                         ajouterImageProduit(chemin)
                          imageProduit = chemin
                      }
                  }
@@ -903,12 +906,13 @@ private fun toast(
                      val chemin = copierUriVersFichier(uri, "photo")
 
                      if (chemin.isNotBlank()) {
-                         imagesProduit.add(chemin)
+                         ajouterImageProduit(chemin)
                          imageProduit = chemin
                      }
                  }
              }
 
+             mettreAJourStatutMedias()
              toast("${imagesProduit.size} photo(s) sélectionnée(s)")
          }
 
@@ -917,6 +921,7 @@ private fun toast(
 
              if (uri != null) {
                  videoProduit = copierUriVersFichier(uri, "video")
+                 mettreAJourStatutMedias()
                  toast("Vidéo enregistrée")
              } else {
                  toast("Aucune vidéo récupérée")
@@ -928,6 +933,7 @@ private fun toast(
 
              if (uri != null) {
                  videoProduit = copierUriVersFichier(uri, "video")
+                 mettreAJourStatutMedias()
                  toast("Vidéo sélectionnée")
              }
          }
@@ -4724,6 +4730,10 @@ private fun afficherProduits(
 
 private fun afficherAjouterProduit() {
 
+    imagesProduit.clear()
+    imageProduit = ""
+    videoProduit = ""
+
     val root = layoutBase()
 
     root.addView(
@@ -4788,15 +4798,24 @@ private fun afficherAjouterProduit() {
 
     root.addView(champDescription)
 
-    // ====================================================
-    // PHOTOS DU PRODUIT
-    // ====================================================
-
-    root.addView(
-        boutonVert("Choisir les photos") {
-            ouvrirGalerieMultiple()
-        }
-    )
+    // PHOTOS ET VIDÉO DU PRODUIT
+    root.addView(titre("Photos et vidéo du produit"))
+    root.addView(boutonVert("📷 Prendre une photo") { ouvrirCamera() })
+    root.addView(boutonVert("🖼️ Choisir une ou plusieurs photos") { ouvrirGalerieMultiple() })
+    galeriePhotos = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+    root.addView(galeriePhotos)
+    root.addView(boutonVert("🎥 Filmer le produit") { filmerProduit() })
+    root.addView(boutonVert("🎬 Choisir une vidéo du téléphone") { choisirVideoProduit() })
+    mediaStatusView = TextView(this).apply {
+        text = "Aucune photo ni vidéo sélectionnée"
+        textSize = 13f
+        setTextColor(TEXTE)
+        setPadding(8, 8, 8, 12)
+    }
+    root.addView(mediaStatusView)
 
     // ====================================================
     // BOUTON ENREGISTRER LE PRODUIT
@@ -4921,6 +4940,11 @@ private fun afficherAjouterProduit() {
                         imagesEnLigne.add(url)
                     }
 
+                    val videoEnLigne = if (videoProduit.isNotBlank()) {
+                        if (videoProduit.startsWith("https://") || videoProduit.startsWith("http://")) videoProduit
+                        else envoyerVideoCloudinary(videoProduit)
+                    } else ""
+
                     val donnees = hashMapOf<String, Any>(
                         "id" to nouveauProduit.id,
                         "nom" to nouveauProduit.nom,
@@ -4929,6 +4953,8 @@ private fun afficherAjouterProduit() {
                         "stock" to nouveauProduit.stock,
                         "description" to nouveauProduit.description,
                         "images" to imagesEnLigne,
+                        "videoUrl" to videoEnLigne,
+                        "videoMiniature" to "",
                         "vendeur" to nouveauProduit.vendeur,
                         "entreprise" to nouveauProduit.entreprise,
                         "vendeurId" to nouveauProduit.vendeurId,
@@ -4941,12 +4967,15 @@ private fun afficherAjouterProduit() {
                             .addOnSuccessListener {
                                 nouveauProduit.images.clear()
                                 nouveauProduit.images.addAll(imagesEnLigne)
+                                nouveauProduit.videoUrl = videoEnLigne
                                 nouveauProduit.actif = nouveauProduit.stock > 0
                                 produits.add(nouveauProduit)
                                 sauvegarderProduitsLocalement()
                                 enregistrerEvenement("Nouveau produit ajouté : $nomProduit")
                                 imagesProduit.clear()
                                 imageProduit = ""
+                                videoProduit = ""
+                                mediaStatusView = null
                                 toast("Produit enregistré et publié avec succès")
                                 afficherEnRemplacantEcran {
                                     if (estAdmin) afficherAdministration()
@@ -5354,6 +5383,12 @@ private fun ajouterImageProduit(chemin: String) {
 // ========================================================
 // SAUVEGARDER UNE PHOTO PRISE AVEC LA CAMERA
 // ========================================================
+
+private fun mettreAJourStatutMedias() {
+    val photos = imagesProduit.size
+    val video = if (videoProduit.isNotBlank()) " • 1 vidéo sélectionnée" else ""
+    mediaStatusView?.text = "$photos photo(s) sélectionnée(s)$video"
+}
 
 private fun sauvegarderBitmap(bitmap: Bitmap): String {
     val fichier = File(
