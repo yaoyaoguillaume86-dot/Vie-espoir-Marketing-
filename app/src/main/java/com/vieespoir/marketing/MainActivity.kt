@@ -592,13 +592,10 @@ override fun onCreate(savedInstanceState: Bundle?) {
             }
             ?.lastPathSegment
 
-    // Firebase Auth conserve la session sur l'appareil.
-    // Au redémarrage, restaurer directement l'espace correspondant au rôle.
-    if (FirebaseAuth.getInstance().currentUser == null) {
-        afficherAccueil()
-    } else {
-        restaurerSessionFirebase()
-    }
+    // À chaque ouverture de l'application, afficher d'abord la boutique publique.
+    // Firebase Auth conserve la session : le compte et son rôle seront restaurés
+    // uniquement lorsque l'utilisateur ouvrira « Mon compte ».
+    afficherAccueil()
 
     afficherDiagnosticCrashSiDisponible()
     chargerProduitsFirebase()
@@ -7897,7 +7894,19 @@ private fun afficherMesProduitsVendeur() {
 
 private fun afficherCompte() {
 
-    val compte = compteActuel()
+    // Si une session Firebase existe mais que le profil n'est pas encore chargé
+    // (cas normal après fermeture puis réouverture de l'application), relire
+    // le profil et ouvrir le bon espace sans redemander le mot de passe.
+    val utilisateurFirebase = FirebaseAuth.getInstance().currentUser
+    val compteEnMemoire = compteActuel()
+    if (utilisateurFirebase != null &&
+        (compteEnMemoire == null || compteEnMemoire.id != utilisateurFirebase.uid)
+    ) {
+        restaurerSessionFirebase()
+        return
+    }
+
+    val compte = compteEnMemoire
     val root = layoutBase()
     root.addView(titre("👤 Mon compte"))
 
