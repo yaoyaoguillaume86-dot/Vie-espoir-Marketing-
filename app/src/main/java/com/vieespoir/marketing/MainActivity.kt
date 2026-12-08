@@ -1606,15 +1606,42 @@ handlerVitrine.post(actualiserPoints)
     )
 
     val produitsVedette = produits.filter { it.actif }
+    // Animation publicitaire : le produit arrive petit, grandit,
+    // s'eclaire progressivement, puis laisse place au suivant.
+    val entreeProduit = android.view.animation.AnimationSet(true).apply {
+        duration = 1250L
+        fillAfter = false
+        interpolator = android.view.animation.DecelerateInterpolator()
+        addAnimation(
+            android.view.animation.ScaleAnimation(
+                0.42f, 1f, 0.42f, 1f,
+                android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f,
+                android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f
+            )
+        )
+        addAnimation(
+            android.view.animation.AlphaAnimation(0.15f, 1f)
+        )
+    }
+    val sortieProduit = android.view.animation.AnimationSet(true).apply {
+        duration = 420L
+        fillAfter = false
+        interpolator = android.view.animation.AccelerateInterpolator()
+        addAnimation(
+            android.view.animation.ScaleAnimation(
+                1f, 0.78f, 1f, 0.78f,
+                android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f,
+                android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f
+            )
+        )
+        addAnimation(android.view.animation.AlphaAnimation(1f, 0f))
+    }
+
     val carrouselVedette = android.widget.ViewFlipper(this).apply {
-        flipInterval = 4500
+        flipInterval = 5200
         isAutoStart = false
-        inAnimation = android.view.animation.AnimationUtils.loadAnimation(
-            this@MainActivity, android.R.anim.fade_in
-        ).apply { duration = 500 }
-        outAnimation = android.view.animation.AnimationUtils.loadAnimation(
-            this@MainActivity, android.R.anim.fade_out
-        ).apply { duration = 500 }
+        inAnimation = entreeProduit
+        outAnimation = sortieProduit
         setBackgroundColor(Color.TRANSPARENT)
     }
 
@@ -1622,7 +1649,12 @@ handlerVitrine.post(actualiserPoints)
         val pageProduit = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(5), dp(5), dp(5), dp(5))
-            background = fondArrondi(Color.WHITE, 15)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = dp(15).toFloat()
+                setStroke(dp(2), Color.rgb(222, 194, 105))
+            }
+            elevation = dp(9).toFloat()
             setOnClickListener { afficherDetailProduit(produit) }
         }
         ajouterCarteProduit(
