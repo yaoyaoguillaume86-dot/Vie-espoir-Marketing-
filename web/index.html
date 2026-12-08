@@ -311,6 +311,32 @@ button:disabled {
   .produits .produit img { height: clamp(230px, 58vw, 390px); }
 }
 
+
+/* Catalogue complet sous le grand carrousel, comme dans l'application */
+.sections-produits { margin: 22px 0 10px; }
+.section-liste-produits { margin: 0 0 24px; }
+.section-liste-produits h2 { margin: 0 0 5px; color:#1c3028; font-size:19px; }
+.section-liste-produits .sous-titre { margin:0 0 10px; color:#707471; font-size:12px; }
+.rangee-produits {
+  display:flex; gap:10px; overflow-x:auto; overflow-y:hidden;
+  padding:7px 3px 13px; scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch; scrollbar-width:thin;
+}
+.rangee-produits .produit {
+  flex:0 0 170px; width:170px; scroll-snap-align:start;
+}
+.rangee-produits .produit img { height:145px; }
+.grille-produits {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
+}
+.grille-produits .produit { width:100%; min-width:0; }
+.grille-produits .produit img { height:clamp(120px,38vw,190px); }
+@media(max-width:380px) {
+  .rangee-produits .produit { flex-basis:155px; width:155px; }
+  .grille-produits { gap:7px; }
+  .grille-produits .produit { padding:7px; }
+}
+
 </style>
 </head>
 
@@ -354,6 +380,10 @@ button:disabled {
   <h2 class="catalogue-titre">✨ Nouveaux produits</h2>
   <p id="message">Chargement des produits...</p>
   <div class="produits" id="produits"></div>
+</section>
+
+<section id="sectionsProduits" class="sections-produits" aria-label="Catalogue complet des produits">
+  <p class="info">Chargement du catalogue...</p>
 </section>
 
 <section class="panier">
@@ -533,6 +563,7 @@ const message = document.getElementById("message");
 const recherche = document.getElementById("recherche");
 const filtreCategorie = document.getElementById("filtreCategorie");
 const categoriesBoutique = document.getElementById("categoriesBoutique");
+const zoneSectionsProduits = document.getElementById("sectionsProduits");
 
 const zonePanier =
   document.getElementById("articlesPanier");
@@ -632,6 +663,8 @@ function afficherCategoriesBoutique() {
       filtreCategorie.value = valeur;
       afficherCategoriesBoutique();
       afficherProduits();
+      afficherSectionsProduits();
+      afficherSectionsProduits();
     });
     categoriesBoutique.appendChild(boutonCategorie);
   };
@@ -787,6 +820,114 @@ function afficherProduits() {
   demarrerCarrouselWeb();
 }
 
+
+// ==============================================
+// CATALOGUE SOUS LE CARROUSEL - STYLE APPLICATION
+// ==============================================
+
+function creerCarteCatalogue(produit) {
+  const carte = document.createElement("article");
+  carte.className = "produit";
+
+  const image = document.createElement("img");
+  const photo = produit.images.find(url => typeof url === "string" && /^https:\/\//i.test(url));
+  if (photo) {
+    image.src = photo;
+    image.alt = produit.nom;
+    image.loading = "lazy";
+    image.decoding = "async";
+  } else {
+    image.alt = "Photo non disponible";
+    image.style.objectFit = "contain";
+  }
+
+  const nom = document.createElement("h3");
+  nom.textContent = produit.nom;
+
+  const description = document.createElement("p");
+  description.className = "info";
+  description.textContent = produit.description || produit.categorie || "Découvrez ce produit.";
+  description.style.lineHeight = "1.35";
+
+  const prix = document.createElement("p");
+  prix.className = "prix";
+  prix.textContent = produit.prix > 0
+    ? produit.prix.toLocaleString("fr-FR") + " F CFA"
+    : "Prix à confirmer";
+
+  const stock = document.createElement("p");
+  stock.className = produit.stock > 0 ? "stock" : "rupture";
+  stock.textContent = produit.cataloguePresentation
+    ? "Disponibilité à confirmer"
+    : (produit.stock > 0 ? "📦 Stock : " + produit.stock : "Indisponible");
+
+  const bouton = document.createElement("button");
+  bouton.textContent = "🛒 Ajouter au panier";
+  bouton.disabled = produit.cataloguePresentation ||
+    !produit.disponibiliteConfirmee || produit.stock <= 0 || !produit.vendeurId;
+  bouton.addEventListener("click", () => ajouterAuPanier(produit));
+
+  const actions = document.createElement("div");
+  actions.className = "actions";
+  actions.appendChild(bouton);
+  carte.append(image, nom, description, prix, stock, actions);
+  return carte;
+}
+
+function afficherSectionsProduits() {
+  if (!zoneSectionsProduits) return;
+  zoneSectionsProduits.replaceChildren();
+
+  const terme = recherche.value.trim().toLowerCase();
+  const categorie = filtreCategorie.value;
+  const liste = produits.filter(p =>
+    p.nom.toLowerCase().includes(terme) &&
+    (!categorie || p.categorie.toLowerCase().includes(categorie.toLowerCase()))
+  );
+
+  if (!liste.length) return;
+
+  function ajouterSection(titre, sousTitre, articles, mode) {
+    if (!articles.length) return;
+    const section = document.createElement("section");
+    section.className = "section-liste-produits";
+
+    const heading = document.createElement("h2");
+    heading.textContent = titre;
+    const subtitle = document.createElement("p");
+    subtitle.className = "sous-titre";
+    subtitle.textContent = sousTitre;
+
+    const contenu = document.createElement("div");
+    contenu.className = mode === "grille" ? "grille-produits" : "rangee-produits";
+    articles.forEach(produit => contenu.appendChild(creerCarteCatalogue(produit)));
+
+    section.append(heading, subtitle, contenu);
+    zoneSectionsProduits.appendChild(section);
+  }
+
+  ajouterSection(
+    "🔥 NOS PRODUITS À DÉCOUVRIR",
+    "Faites défiler horizontalement pour voir les autres produits.",
+    liste.slice(0, 8),
+    "rangee"
+  );
+
+  ajouterSection(
+    "✨ AUTRES PRODUITS",
+    "Encore plus de choix dans notre boutique.",
+    liste.slice().reverse().slice(0, 8),
+    "rangee"
+  );
+
+  ajouterSection(
+    "🛍️ TOUS NOS PRODUITS",
+    liste.length + " produit(s) dans notre catalogue.",
+    liste,
+    "grille"
+  );
+}
+
 // ==============================================
 // CHARGEMENT FIRESTORE
 // ==============================================
@@ -845,6 +986,7 @@ async function chargerProduits() {
 
     afficherCategoriesBoutique();
     afficherProduits();
+    afficherSectionsProduits();
 
     const produitPartage = new URLSearchParams(window.location.search).get("produit");
     if (produitPartage) {
@@ -1350,12 +1492,15 @@ formCommande.addEventListener("submit", async (event) => {
 // RECHERCHE
 // ==============================================
 
-recherche.addEventListener(
-  "input",
-  afficherProduits
-);
+recherche.addEventListener("input", () => {
+  afficherProduits();
+  afficherSectionsProduits();
+});
 
-filtreCategorie.addEventListener("change", afficherProduits);
+filtreCategorie.addEventListener("change", () => {
+  afficherProduits();
+  afficherSectionsProduits();
+});
 
 // Le carrousel s'arrête pendant une interaction avec l'utilisateur.
 zone.addEventListener("pointerenter", arreterCarrouselWeb);
