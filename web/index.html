@@ -375,6 +375,37 @@ button:disabled {
   <p>VIE ESPOIR MARKETING prépare son réseau de partenaires. Vous pourrez proposer vos produits pour les faire découvrir aux clients de la boutique. Chaque article sera vérifié avant sa mise en vente.</p>
 </section>
 
+<section class="commande" id="formulaireFournisseur" style="display:block;">
+  <h2>🤝 Proposer un produit à la boutique</h2>
+  <p class="info">Envoyez les informations de votre article. Votre proposition restera en attente jusqu'à sa vérification par l'administrateur. Elle ne sera pas publiée automatiquement.</p>
+  <form id="formProposition">
+    <label for="nomFournisseur">Votre nom ou nom du commerce</label>
+    <input id="nomFournisseur" type="text" maxlength="100" required placeholder="Nom du fournisseur / commerce">
+    <label for="telephoneFournisseur">Votre numéro de téléphone / WhatsApp</label>
+    <input id="telephoneFournisseur" type="tel" maxlength="20" required placeholder="Exemple : 0700000000">
+    <label for="nomProduitPropose">Nom du produit</label>
+    <input id="nomProduitPropose" type="text" maxlength="120" required placeholder="Nom de l'article">
+    <label for="categorieProposee">Catégorie</label>
+    <select id="categorieProposee" required>
+      <option value="">Choisir une catégorie</option>
+      <option>Alimentation</option>
+      <option>Mode</option>
+      <option>Téléphones</option>
+      <option>Accessoires téléphone</option>
+      <option>Maison</option>
+      <option>Beauté</option>
+    </select>
+    <label for="prixPropose">Prix indicatif en FCFA (facultatif)</label>
+    <input id="prixPropose" type="number" min="0" step="1" placeholder="Exemple : 15000">
+    <label for="descriptionProposee">Description du produit</label>
+    <textarea id="descriptionProposee" rows="3" maxlength="1000" required placeholder="Décrivez le produit, son état et ses caractéristiques"></textarea>
+    <label for="photosProposees">Liens des photos (facultatif, un lien par ligne)</label>
+    <textarea id="photosProposees" rows="3" maxlength="1500" placeholder="https://..."></textarea>
+    <button type="submit" id="envoyerProposition">📨 Envoyer ma proposition</button>
+  </form>
+  <p id="messageProposition" class="info" role="status" aria-live="polite"></p>
+</section>
+
 <section class="catalogue" aria-label="Nouveaux produits">
   <h2 class="catalogue-titre">✨ Nouveaux produits</h2>
   <p id="message">Chargement des produits...</p>
@@ -491,6 +522,7 @@ import {
   collection,
   getDocs,
   getDoc,
+  addDoc,
   doc,
   writeBatch,
   serverTimestamp
@@ -1378,6 +1410,79 @@ formCommande.addEventListener("submit", async (event) => {
 
   }
 
+});
+
+// ==============================================
+// PROPOSITION DE PRODUIT PAR UN FOURNISSEUR
+// ==============================================
+
+const formProposition = document.getElementById("formProposition");
+const messageProposition = document.getElementById("messageProposition");
+const boutonProposition = document.getElementById("envoyerProposition");
+
+formProposition.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  boutonProposition.disabled = true;
+  boutonProposition.textContent = "Envoi en cours...";
+  messageProposition.className = "info";
+  messageProposition.textContent = "Connexion sécurisée et envoi de votre proposition...";
+
+  try {
+    const utilisateur = await assurerConnexion();
+    const nomFournisseur = document.getElementById("nomFournisseur").value.trim();
+    const telephoneFournisseur = document.getElementById("telephoneFournisseur").value.trim();
+    const nomProduit = document.getElementById("nomProduitPropose").value.trim();
+    const categorie = document.getElementById("categorieProposee").value;
+    const prixTexte = document.getElementById("prixPropose").value.trim();
+    const description = document.getElementById("descriptionProposee").value.trim();
+    const liensPhotos = document.getElementById("photosProposees").value
+      .split("\\n")
+      .map(lien => lien.trim())
+      .filter(Boolean)
+      .slice(0, 3);
+
+    if (!/^[0-9+()\\s.-]{8,20}$/.test(telephoneFournisseur)) {
+      throw new Error("Veuillez vérifier le numéro de téléphone.");
+    }
+
+    if (liensPhotos.some(lien => {
+      try { return new URL(lien).protocol !== "https:"; }
+      catch (_) { return true; }
+    })) {
+      throw new Error("Chaque lien photo doit être une adresse HTTPS valide.");
+    }
+
+    const prix = prixTexte === "" ? null : Number(prixTexte);
+    if (prix !== null && (!Number.isFinite(prix) || prix < 0)) {
+      throw new Error("Veuillez saisir un prix valide.");
+    }
+
+    await addDoc(collection(db, "PropositionsProduits"), {
+      fournisseurNom: nomFournisseur,
+      fournisseurTelephone: telephoneFournisseur,
+      fournisseurUid: utilisateur.uid,
+      nom: nomProduit,
+      categorie: categorie,
+      prixIndicatif: prix,
+      description: description,
+      images: liensPhotos,
+      statut: "En attente",
+      dateProposition: serverTimestamp()
+    });
+
+    formProposition.reset();
+    messageProposition.className = "succes";
+    messageProposition.textContent = "Votre proposition a bien été envoyée. Elle attend maintenant la vérification de l'administrateur.";
+  } catch (erreur) {
+    console.error("Erreur proposition fournisseur :", erreur);
+    messageProposition.className = "erreur";
+    messageProposition.textContent = erreur.code === "permission-denied"
+      ? "Envoi refusé par les règles Firestore. La règle sécurisée pour autoriser uniquement la création de propositions doit être ajoutée avant utilisation."
+      : "La proposition n'a pas été envoyée : " + (erreur.message || "erreur inconnue");
+  } finally {
+    boutonProposition.disabled = false;
+    boutonProposition.textContent = "📨 Envoyer ma proposition";
+  }
 });
 
 // ==============================================
