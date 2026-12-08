@@ -13,26 +13,56 @@
 body {
   margin: 0;
   font-family: Arial, sans-serif;
-  background: #f5f7f5;
-  color: #222;
+  background: #f7f6f2;
+  color: #1c3028;
 }
 
 header {
-  background: #08632e;
-  color: white;
-  padding: 20px 12px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 14px 0;
+  padding: 12px 14px;
+  background: #fff;
+  color: #1c3028;
+  border: 1px solid #ebe7de;
+  border-radius: 18px;
+  box-shadow: 0 3px 12px rgba(28,48,40,.08);
 }
 
-header h1 { font-size: 24px; }
+.logo-boutique {
+  display: grid;
+  place-items: center;
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+  border-radius: 15px;
+  background: #f2efe7;
+  font-size: 34px;
+}
+
+.identite-boutique { flex: 1; }
+header h1 {
+  margin: 0;
+  color: #1c3028;
+  font-size: 19px;
+  line-height: 1.2;
+}
+header p {
+  margin: 4px 0 0;
+  color: #707471;
+  font-size: 12px;
+}
 
 .slogan {
   text-align: center;
-  color: #08632e;
+  color: #707471;
   font-style: italic;
+  font-size: 13px;
+  margin: 13px 0;
 }
 
-main { padding: 12px; }
+main { padding: 12px 14px 18px; }
 
 input, select, textarea {
   width: 100%;
@@ -224,54 +254,45 @@ button:disabled {
 .succes { color: #08632e; }
 .erreur { color: red; }
 
-/* UNIVERS DE LA BOUTIQUE */
-.univers-intro {
-  margin: 18px 2px 10px;
+/* CATEGORIES DYNAMIQUES — mêmes catégories que les produits de l'application */
+.categories-boutique {
+  margin: 18px 0 16px;
 }
-.univers-intro h2 {
-  margin: 0 0 6px;
-  color: #08632e;
-  font-size: 21px;
+.categories-boutique h2 {
+  margin: 0 0 11px;
+  color: #1c3028;
+  font-size: 19px;
 }
-.univers-intro p {
-  margin: 0;
-  color: #58645b;
-  font-size: 14px;
-  line-height: 1.5;
+.liste-categories {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding: 3px 2px 10px;
+  scrollbar-width: none;
 }
-.univers-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 11px;
-  margin: 12px 0 20px;
-}
-.univers-card {
-  min-height: 132px;
-  padding: 14px 12px;
-  border: 1px solid #dce9df;
+.liste-categories::-webkit-scrollbar { display: none; }
+.categorie-boutique {
+  flex: 0 0 auto;
+  min-width: 100px;
+  padding: 12px 14px;
+  border: 1px solid #ebe7de;
   border-radius: 15px;
-  background: linear-gradient(145deg, #ffffff, #edf6ef);
-  box-shadow: 0 3px 12px rgba(16,65,37,.07);
+  background: #fff;
+  color: #1c3028;
+  box-shadow: 0 3px 10px rgba(28,48,40,.07);
+  font-weight: 700;
 }
-.univers-icone {
-  display: block;
-  font-size: 28px;
-  margin-bottom: 8px;
+.categorie-boutique.active {
+  background: #1c3028;
+  color: #fff;
+  border-color: #1c3028;
 }
-.univers-card h3 {
-  margin: 0 0 5px;
-  color: #075b2b;
-  font-size: 15px;
-}
-.univers-card p {
-  margin: 0;
-  color: #59635b;
-  font-size: 12px;
-  line-height: 1.45;
-}
-@media(max-width: 350px) {
-  .univers-grid { gap: 8px; }
-  .univers-card { padding: 11px 9px; }
+.catalogue {
+  margin: 14px 0 18px;
+  padding: 12px;
+  background: #23483a;
+  border-radius: 18px;
+  box-shadow: 0 5px 18px rgba(16,65,37,.12);
 }
 
 @media(max-width: 600px) {
@@ -290,13 +311,15 @@ button:disabled {
 <body>
 
 <header>
-  <h1>🦁 VIE ESPOIR MARKETING</h1>
-  <p>Votre boutique en ligne</p>
+  <div class="logo-boutique" role="img" aria-label="Logo lion Vie Espoir">🦁</div>
+  <div class="identite-boutique">
+    <h1>VIE ESPOIR<br>MARKETING</h1>
+    <p>Votre boutique en ligne</p>
+  </div>
+  <div class="logo-boutique" aria-hidden="true">🦁</div>
 </header>
 
-<p class="slogan">
-  Ensemble pour un meilleur avenir
-</p>
+<p class="slogan">ENSEMBLE POUR UN MEILLEUR AVENIR</p>
 
 <main>
 
@@ -314,42 +337,11 @@ button:disabled {
   <option value="Beauté">Beauté & cosmétiques</option>
 </select>
 
-<section class="univers-intro" aria-label="Catégories de la boutique">
-  <h2>Découvrez nos univers</h2>
-  <p>Une boutique pensée pour vos besoins du quotidien. Les articles sont présentés à titre indicatif ; leur disponibilité sera confirmée avant toute commande.</p>
-</section>
-
-<section class="univers-grid">
-  <article class="univers-card">
-    <span class="univers-icone" aria-hidden="true">🛒</span>
-    <h3>Alimentation</h3>
-    <p>Riz, huiles, pâtes, sucre, farine, lait et conserves</p>
-  </article>
-  <article class="univers-card">
-    <span class="univers-icone" aria-hidden="true">👗</span>
-    <h3>Mode & accessoires</h3>
-    <p>Vêtements, chaussures, sacs, montres et accessoires</p>
-  </article>
-  <article class="univers-card">
-    <span class="univers-icone" aria-hidden="true">📱</span>
-    <h3>Téléphones</h3>
-    <p>Tecno, Infinix, Samsung, Redmi, iPhone et téléphones simples</p>
-  </article>
-  <article class="univers-card">
-    <span class="univers-icone" aria-hidden="true">🎧</span>
-    <h3>Accessoires téléphone</h3>
-    <p>Écouteurs, chargeurs, câbles, coques et batteries externes</p>
-  </article>
-  <article class="univers-card">
-    <span class="univers-icone" aria-hidden="true">🏠</span>
-    <h3>Maison & électroménager</h3>
-    <p>Télévisions, ventilateurs, mixeurs, réfrigérateurs et ustensiles</p>
-  </article>
-  <article class="univers-card">
-    <span class="univers-icone" aria-hidden="true">✨</span>
-    <h3>Beauté & cosmétiques</h3>
-    <p>Parfums, savons, crèmes, lotions et soins capillaires</p>
-  </article>
+<section class="categories-boutique" aria-label="Catégories de la boutique">
+  <h2>Explorer les catégories</h2>
+  <div class="liste-categories" id="categoriesBoutique">
+    <button type="button" class="categorie-boutique active" data-categorie="">Tous les produits</button>
+  </div>
 </section>
 
 <section class="catalogue" aria-label="Nouveaux produits">
@@ -534,6 +526,7 @@ const zone = document.getElementById("produits");
 const message = document.getElementById("message");
 const recherche = document.getElementById("recherche");
 const filtreCategorie = document.getElementById("filtreCategorie");
+const categoriesBoutique = document.getElementById("categoriesBoutique");
 
 const zonePanier =
   document.getElementById("articlesPanier");
@@ -613,6 +606,43 @@ async function assurerConnexion() {
   } finally {
     connexionEnCours = null;
   }
+}
+
+// ==============================================
+// CATEGORIES AUTOMATIQUES DEPUIS LES PRODUITS FIRESTORE
+// ==============================================
+
+function afficherCategoriesBoutique() {
+  if (!categoriesBoutique) return;
+  categoriesBoutique.replaceChildren();
+
+  const ajouterCategorie = (nom, emoji, valeur) => {
+    const boutonCategorie = document.createElement("button");
+    boutonCategorie.type = "button";
+    boutonCategorie.className = "categorie-boutique" +
+      (filtreCategorie.value === valeur ? " active" : "");
+    boutonCategorie.textContent = emoji + " " + nom;
+    boutonCategorie.addEventListener("click", () => {
+      filtreCategorie.value = valeur;
+      afficherCategoriesBoutique();
+      afficherProduits();
+    });
+    categoriesBoutique.appendChild(boutonCategorie);
+  };
+
+  ajouterCategorie("Tous", "🛍️", "");
+  const categories = [...new Set(
+    produits.map(p => (p.categorie || "").trim()).filter(Boolean)
+  )].sort((a,b) => a.localeCompare(b, "fr"));
+
+  categories.forEach(categorie => {
+    const emoji = categorie.toLowerCase().includes("sant") ? "🌿"
+      : categorie.toLowerCase().includes("parfum") ? "🌸"
+      : categorie.toLowerCase().includes("savon") ? "🧼"
+      : categorie.toLowerCase().includes("cosm") ? "💄"
+      : categorie.toLowerCase().includes("boisson") ? "☕" : "🛍️";
+    ajouterCategorie(categorie, emoji, categorie);
+  });
 }
 
 // ==============================================
@@ -734,63 +764,7 @@ function afficherProduits() {
     const actionsProduit = document.createElement("div");
     actionsProduit.className = "actions";
 
-    const boutonPartager = document.createElement("button");
-    boutonPartager.type = "button";
-    boutonPartager.textContent = "↗ Partager";
-    boutonPartager.style.background = "#075e54";
-    boutonPartager.addEventListener("click", async () => {
-      const lienProduit = new URL(window.location.href);
-      lienProduit.search = "";
-      lienProduit.searchParams.set("produit", produit.id);
-
-      const textePartage =
-        "🛍️ " + produit.nom + "\n" +
-        "Prix : " + produit.prix.toLocaleString("fr-FR") + " F CFA\n" +
-        "Découvrez ce produit sur VIE ESPOIR MARKETING : " +
-        lienProduit.toString();
-
-      const photoPartage = produit.images.find(
-        url => typeof url === "string" && /^https:\/\//i.test(url)
-      );
-
-      try {
-        if (navigator.share) {
-          const donneesPartage = {
-            title: produit.nom + " - VIE ESPOIR MARKETING",
-            text: textePartage,
-            url: lienProduit.toString()
-          };
-          if (photoPartage && navigator.canShare) {
-            try {
-              const reponseImage = await fetch(photoPartage);
-              const fichierImage = await reponseImage.blob();
-              const fichier = new File(
-                [fichierImage],
-                "produit-vie-espoir.jpg",
-                { type: fichierImage.type || "image/jpeg" }
-              );
-              if (navigator.canShare({ files: [fichier] })) {
-                donneesPartage.files = [fichier];
-              }
-            } catch (erreurImage) {
-              console.warn("Photo non jointe au partage :", erreurImage);
-            }
-          }
-          await navigator.share(donneesPartage);
-        } else {
-          const lienWhatsApp =
-            "https://wa.me/?text=" + encodeURIComponent(textePartage);
-          window.open(lienWhatsApp, "_blank", "noopener");
-        }
-      } catch (erreurPartage) {
-        if (erreurPartage.name !== "AbortError") {
-          alert("Impossible de partager pour le moment. Copiez ce lien : " +
-            lienProduit.toString());
-        }
-      }
-    });
-
-    actionsProduit.append(bouton, boutonPartager);
+    actionsProduit.append(bouton);
     carte.append(galerie, nom, description, prix, stock, actionsProduit);
     carte.id = "produit-" + produit.id;
 
@@ -856,6 +830,7 @@ async function chargerProduits() {
 
     });
 
+    afficherCategoriesBoutique();
     afficherProduits();
 
     const produitPartage = new URLSearchParams(window.location.search).get("produit");
