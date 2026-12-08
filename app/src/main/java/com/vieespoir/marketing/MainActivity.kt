@@ -9111,6 +9111,7 @@ private fun afficherGestionLivreursVendeur() {
     val root = layoutBase()
     root.addView(titre("🚚 GESTION DES LIVREURS"))
     root.addView(bouton("Retour vendeur") { afficherEspaceVendeur() })
+    root.addView(boutonVert("📋 SUIVRE MES LIVRAISONS") { afficherSuiviLivraisonsVendeur(vendeurId) })
     val attente = texte("Recherche des livreurs disponibles...", 15f)
     root.addView(attente)
     setContentView(scroll(root))
@@ -9170,6 +9171,69 @@ private fun afficherGestionLivreursVendeur() {
             root.addView(texte("Impossible de charger les livreurs. Vérifiez les autorisations Firestore.", 14f, Color.RED))
             root.addView(texte("Détail : ${e.localizedMessage ?: e.javaClass.simpleName}", 13f, TEXTE))
             root.addView(boutonVert("🔄 RÉESSAYER") { afficherGestionLivreursVendeur() })
+        }
+}
+
+private fun afficherSuiviLivraisonsVendeur(vendeurId: String) {
+    val root = layoutBase()
+    root.addView(titre("📋 SUIVI DE MES LIVRAISONS"))
+    root.addView(bouton("⬅ Retour à la gestion des livreurs") { afficherGestionLivreursVendeur() })
+    root.addView(boutonVert("🔄 Actualiser les livraisons") { afficherSuiviLivraisonsVendeur(vendeurId) })
+    val attente = texte("Chargement des missions de livraison...", 15f)
+    root.addView(attente)
+    setContentView(scroll(root))
+
+    db.collection("MissionsLivraison")
+        .whereEqualTo("vendeurId", vendeurId)
+        .get()
+        .addOnSuccessListener { result ->
+            if (isFinishing || isDestroyed) return@addOnSuccessListener
+            root.removeView(attente)
+            val missions = result.documents.sortedByDescending {
+                it.getLong("creeLe") ?: it.getLong("misAJour") ?: 0L
+            }
+            if (missions.isEmpty()) {
+                root.addView(texte("Aucune livraison attribuée pour le moment. Lorsqu'une commande sera confiée à un livreur, son suivi apparaîtra ici.", 15f))
+                return@addOnSuccessListener
+            }
+
+            missions.forEach { mission ->
+                val produit = mission.getString("produit") ?: "Commande"
+                val client = mission.getString("client") ?: "Client"
+                val telephoneClient = mission.getString("telephoneClient") ?: "Non renseigné"
+                val adresse = mission.getString("adresse") ?: "Adresse non renseignée"
+                val livreur = mission.getString("livreurNom") ?: "Livreur non renseigné"
+                val telephoneLivreur = mission.getString("livreurTelephone") ?: "Non renseigné"
+                val statut = mission.getString("statut") ?: "Statut inconnu"
+                val commandeId = mission.getString("commandeId") ?: ""
+
+                val carte = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(18, 14, 18, 14)
+                    setBackgroundColor(Color.WHITE)
+                    elevation = 3f
+                }
+                carte.addView(texte("📦 $produit", 17f, VERT))
+                carte.addView(texte("Client : $client\nTéléphone client : $telephoneClient\nAdresse : $adresse", 14f))
+                carte.addView(texte("🚚 Livreur : $livreur\nTéléphone livreur : $telephoneLivreur", 14f))
+                carte.addView(texte("ÉTAT DE LA LIVRAISON : $statut", 15f, VERT))
+                if (commandeId.isNotBlank()) {
+                    carte.addView(texte("Référence commande : $commandeId", 12f))
+                }
+                root.addView(carte, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    setMargins(10, 8, 10, 8)
+                })
+            }
+        }
+        .addOnFailureListener { erreur ->
+            Log.e("SUIVI_LIVRAISONS_VENDEUR", "Chargement des missions impossible", erreur)
+            root.removeView(attente)
+            root.addView(texte("Impossible de charger les livraisons. Vérifiez les règles Firestore et la connexion Internet.", 14f, Color.RED))
+            root.addView(texte("Détail : ${erreur.localizedMessage ?: erreur.javaClass.simpleName}", 13f))
+            root.addView(boutonVert("Réessayer") { afficherSuiviLivraisonsVendeur(vendeurId) })
         }
 }
 
