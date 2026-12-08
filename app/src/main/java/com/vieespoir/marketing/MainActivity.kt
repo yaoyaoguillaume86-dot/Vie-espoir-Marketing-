@@ -592,9 +592,15 @@ override fun onCreate(savedInstanceState: Bundle?) {
             }
             ?.lastPathSegment
 
-    afficherAccueil()
-    afficherDiagnosticCrashSiDisponible()
+    // Firebase Auth conserve la session sur l'appareil.
+    // Au redémarrage, restaurer directement l'espace correspondant au rôle.
+    if (FirebaseAuth.getInstance().currentUser == null) {
+        afficherAccueil()
+    } else {
+        restaurerSessionFirebase()
+    }
 
+    afficherDiagnosticCrashSiDisponible()
     chargerProduitsFirebase()
 }
 
@@ -603,6 +609,105 @@ override fun onCreate(savedInstanceState: Bundle?) {
 // Le rapport est conservé pour être consulté au prochain
 // démarrage et identifier précisément la ligne en erreur.
 // ========================================================
+
+
+/**
+ * Restaure la session Firebase déjà ouverte sans redemander les identifiants.
+ * Une erreur réseau ne déconnecte jamais l'utilisateur : il peut réessayer.
+ */
+private fun restaurerSessionFirebase() {
+    val utilisateur = FirebaseAuth.getInstance().currentUser
+    if (utilisateur == null) {
+        afficherAccueil()
+        return
+    }
+
+    val uid = utilisateur.uid
+    val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
+
+    if (uid == uidAdmin) {
+        compteConnecteId = uid
+        adminConnecte = true
+        prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
+        afficherAdministration()
+        return
+    }
+
+    val attente = layoutBase()
+    attente.addView(titre("🔐 Restauration de votre session"))
+    attente.addView(texte("Vérification de votre compte VIE ESPOIR MARKETING...", 15f))
+    setContentView(scroll(attente))
+
+    db.collection("Comptes").document(uid).get()
+        .addOnSuccessListener { document ->
+            if (!document.exists()) {
+                FirebaseAuth.getInstance().signOut()
+                compteConnecteId = ""
+                prefs.edit().remove(CONNECTED_ACCOUNT).apply()
+                toast("Profil introuvable. Veuillez vous reconnecter.")
+                afficherAccueil()
+                return@addOnSuccessListener
+            }
+
+            val role = (
+                document.getString("role")
+                    ?: document.getString("type")
+                    ?: ""
+                ).trim().lowercase(Locale.ROOT)
+
+            if (role !in listOf("client", "vendeur", "livreur")) {
+                toast("Rôle du compte non reconnu. Contactez l'administrateur.")
+                afficherCompte()
+                return@addOnSuccessListener
+            }
+
+            compteConnecteId = uid
+            prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
+
+            val compte = Compte(
+                id = uid,
+                nom = document.getString("nom") ?: "",
+                entreprise = document.getString("entreprise") ?: "",
+                email = document.getString("email") ?: utilisateur.email ?: "",
+                telephone = document.getString("telephone") ?: "",
+                adresse = document.getString("adresse") ?: "",
+                motDePasse = "",
+                type = role.uppercase(Locale.ROOT),
+                dateCreation = document.getLong("dateCreation") ?: System.currentTimeMillis(),
+                valide = document.getBoolean("valide") == true,
+                abonnementActif = document.getBoolean("abonnementActif") == true,
+                dateDebutAbonnement = document.getLong("dateDebutAbonnement") ?: 0L,
+                dateFinAbonnement = document.getLong("dateFinAbonnement") ?: 0L,
+                formuleAbonnement = (document.getLong("formuleAbonnement") ?: 0L).toInt(),
+                pays = document.getString("pays") ?: "",
+                ville = document.getString("ville") ?: "",
+                commune = document.getString("commune") ?: "",
+                quartier = document.getString("quartier") ?: "",
+                adressePrecise = document.getString("adressePrecise") ?: ""
+            )
+
+            comptes.removeAll { it.id == uid }
+            comptes.add(compte)
+
+            when (role) {
+                "vendeur" -> afficherEspaceVendeur()
+                "livreur" -> afficherEspaceLivreur()
+                else -> afficherAccueil()
+            }
+        }
+        .addOnFailureListener { erreur ->
+            Log.e("SESSION", "Restauration de session impossible", erreur)
+            attente.removeAllViews()
+            attente.addView(titre("Session conservée"))
+            attente.addView(texte(
+                "Votre compte est toujours connecté. La vérification du profil a échoué à cause d'un problème réseau ou d'autorisation. Réessayez sans vous déconnecter.",
+                15f
+            ))
+            attente.addView(boutonVert("🔄 Réessayer") { restaurerSessionFirebase() })
+            attente.addView(bouton("Continuer vers l'accueil") { afficherAccueil() })
+            toast("Session conservée : impossible de charger le profil.")
+        }
+}
 
 private fun installerDiagnosticCrash() {
     val gestionnairePrecedent =
@@ -8948,7 +9053,8 @@ private fun activerAbonnementLivreur(demandeId: String, livreurId: String) {
             "dateDebutAbonnement" to debut,
             "dateFinAbonnement" to fin,
             "formuleAbonnement" to 1,
-            "disponible" to true
+            "disponible" to true,
+            "enMission" to false
         ))
         transaction.update(demandeRef, mapOf(
             "statut" to "valide",
@@ -9094,21 +9200,63 @@ private fun afficherCommandesAAttribuer(vendeurId: String, vendeurNom: String, d
                         "adresse" to (order.getString("adresse") ?: ""),
                         "statut" to "Attribuée", "creeLe" to System.currentTimeMillis()
                     )
-                    db.collection("MissionsLivraison").add(data)
+                    val commandeRef = order.reference
+                    val livreurRef = db.collection("Comptes").document(driverId)
+                    val missionRef = db.collection("MissionsLivraison").document()
+
+                    // Une transaction évite de créer une mission si la commande ou
+                    // le livreur n'est plus éligible, et synchronise la commande.
+                    db.runTransaction { transaction ->
+                        val commandeActuelle = transaction.get(commandeRef)
+                        val profilLivreur = transaction.get(livreurRef)
+
+                        if (!commandeActuelle.exists() || !profilLivreur.exists()) {
+                            throw IllegalStateException("Commande ou profil livreur introuvable.")
+                        }
+
+                        val statutCommande = commandeActuelle.getString("statut") ?: "Nouvelle"
+                        if (statutCommande == "Livrée" || statutCommande == "Annulée" ||
+                            statutCommande == "Attribuée au livreur") {
+                            throw IllegalStateException("Cette commande n'est plus disponible.")
+                        }
+
+                        val roleLivreur = (
+                            profilLivreur.getString("role")
+                                ?: profilLivreur.getString("type")
+                                ?: ""
+                            ).trim().lowercase(Locale.ROOT)
+                        val finAbonnement = profilLivreur.getLong("dateFinAbonnement") ?: 0L
+                        val livreurEligible =
+                            roleLivreur == "livreur" &&
+                            profilLivreur.getBoolean("valide") == true &&
+                            profilLivreur.getBoolean("abonnementActif") == true &&
+                            profilLivreur.getBoolean("disponible") == true &&
+                            profilLivreur.getBoolean("enMission") != true &&
+                            finAbonnement > System.currentTimeMillis()
+
+                        if (!livreurEligible) {
+                            throw IllegalStateException("Ce livreur n'est plus disponible ou son abonnement n'est plus actif.")
+                        }
+
+                        transaction.set(missionRef, data)
+                        transaction.update(commandeRef, mapOf(
+                            "statut" to "Attribuée au livreur",
+                            "livreurId" to driverId,
+                            "livreurNom" to driverName,
+                            "livreurTelephone" to driverPhone
+                        ))
+                        null
+                    }
                         .addOnSuccessListener {
-                            order.reference.update(mapOf(
-                                "statut" to "Attribuée au livreur",
-                                "livreurId" to driverId,
-                                "livreurNom" to driverName,
-                                "livreurTelephone" to driverPhone
-                            ))
-                            // Le livreur reste disponible tant qu'il n'a pas confirmé
-                            // lui-même le départ de sa tournée. Il peut donc recevoir
-                            // plusieurs missions avant de partir.
+                            // Le livreur reste disponible avant le départ de sa tournée :
+                            // il peut recevoir plusieurs missions à regrouper.
                             toast("Mission confiée à $driverName. Il pourra en accepter d'autres avant son départ.")
                             afficherGestionLivreursVendeur()
                         }
-                        .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
+                        .addOnFailureListener { e ->
+                            Log.e("ATTRIBUTION_LIVREUR", "Attribution impossible", e)
+                            toast("Attribution impossible : ${e.localizedMessage}")
+                        }
                 })
             }
         }
