@@ -38,7 +38,13 @@ header {
   height: 58px;
   border-radius: 15px;
   background: #f2efe7;
-  font-size: 34px;
+  overflow: hidden;
+}
+.logo-boutique img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .identite-boutique { flex: 1; }
@@ -311,12 +317,12 @@ button:disabled {
 <body>
 
 <header>
-  <div class="logo-boutique" role="img" aria-label="Logo lion Vie Espoir">🦁</div>
+  <div class="logo-boutique"><img src="logo-vie-espoir.webp" alt="Logo officiel Vie Espoir Marketing"></div>
   <div class="identite-boutique">
     <h1>VIE ESPOIR<br>MARKETING</h1>
     <p>Votre boutique en ligne</p>
   </div>
-  <div class="logo-boutique" aria-hidden="true">🦁</div>
+  <div class="logo-boutique"><img src="logo-vie-espoir.webp" alt="Logo officiel Vie Espoir Marketing"></div>
 </header>
 
 <p class="slogan">ENSEMBLE POUR UN MEILLEUR AVENIR</p>
