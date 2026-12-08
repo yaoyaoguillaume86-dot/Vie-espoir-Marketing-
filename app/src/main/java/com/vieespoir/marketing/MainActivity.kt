@@ -1628,7 +1628,8 @@ handlerVitrine.post(actualiserPoints)
         ajouterCarteProduit(
             parent = pageProduit,
             produit = produit,
-            compact = false
+            compact = false,
+            vitrine = true
         )
         carrouselVedette.addView(
             pageProduit,
@@ -2763,7 +2764,8 @@ private fun afficherProduitsAccueil() {
 private fun ajouterCarteProduit(
     parent: LinearLayout,
     produit: Produit,
-    compact: Boolean = false
+    compact: Boolean = false,
+    vitrine: Boolean = false
 ) {
     val densite = resources.displayMetrics.density
 
@@ -2811,7 +2813,7 @@ private fun ajouterCarteProduit(
 
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(if (compact) 205 else 270)
+            dp(if (vitrine) 350 else if (compact) 205 else 270)
         )
 
         scaleType = ImageView.ScaleType.CENTER_CROP
@@ -3124,7 +3126,7 @@ carte.addView(image)
     carte.addView(
         texte(
             produit.nom,
-            14f,
+            if (vitrine) 12f else 14f,
             Color.BLACK
         ).apply {
             maxLines = 2
@@ -3150,7 +3152,7 @@ carte.addView(image)
     carte.addView(
         texte(
             "${formaterNombre(prix)} FCFA",
-            17f,
+            if (vitrine) 15f else 17f,
             Color.rgb(34, 112, 79)
         ).apply {
             typeface = Typeface.DEFAULT_BOLD
