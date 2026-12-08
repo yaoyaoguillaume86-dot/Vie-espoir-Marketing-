@@ -103,6 +103,27 @@ input, select, textarea {
   border-radius: 12px;
 }
 
+.galerie-produit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 7px;
+}
+.galerie-produit img {
+  display: block;
+  width: 100%;
+  height: 66px;
+  padding: 4px;
+  object-fit: contain;
+  background: #f4f8f4;
+  border: 1px solid #edf2ed;
+  border-radius: 8px;
+}
+.galerie-produit img:first-child {
+  grid-column: 1 / -1;
+  height: 135px;
+}
+
 .produit h3 {
   font-size: 15px;
   line-height: 1.4;
@@ -648,25 +669,34 @@ function afficherProduits() {
     const carte = document.createElement("article");
     carte.className = "produit";
 
-    const image = document.createElement("img");
-    image.alt = produit.nom;
-    image.loading = "lazy";
-    image.decoding = "async";
-    image.draggable = false;
+    const galerie = document.createElement("div");
+    galerie.className = "galerie-produit";
+    galerie.setAttribute("aria-label", "Photos de " + produit.nom);
 
-    const photo = produit.images.find(
-      url => typeof url === "string" &&
-      /^https:\/\//i.test(url)
-    );
+    const photos = produit.images
+      .filter(url => typeof url === "string" && /^https:\/\//i.test(url))
+      .slice(0, 3);
 
-    if (photo) {
-      image.src = photo;
-      image.addEventListener("error", () => {
-        image.removeAttribute("src");
-        image.alt = "Photo indisponible pour le moment";
-      }, { once: true });
+    if (photos.length === 0) {
+      const imageVide = document.createElement("div");
+      imageVide.textContent = "📷 Photo à venir";
+      imageVide.style.cssText =
+        "grid-column:1/-1;min-height:135px;display:grid;place-items:center;background:#f4f8f4;border:1px solid #edf2ed;border-radius:8px;color:#68756b;font-size:13px;";
+      galerie.appendChild(imageVide);
     } else {
-      image.alt = "Photo non disponible";
+      photos.forEach((url, index) => {
+        const image = document.createElement("img");
+        image.src = url;
+        image.alt = produit.nom + " - photo " + (index + 1);
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.draggable = false;
+        image.addEventListener("error", () => {
+          image.removeAttribute("src");
+          image.alt = "Photo " + (index + 1) + " indisponible";
+        }, { once: true });
+        galerie.appendChild(image);
+      });
     }
 
     const nom = document.createElement("h3");
@@ -783,7 +813,7 @@ function afficherProduits() {
     });
 
     actionsProduit.append(bouton, boutonPartager);
-    carte.append(image, nom, description, prix, stock, actionsProduit);
+    carte.append(galerie, nom, description, prix, stock, actionsProduit);
     carte.id = "produit-" + produit.id;
 
     zone.appendChild(carte);
