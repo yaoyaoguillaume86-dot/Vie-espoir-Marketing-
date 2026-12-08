@@ -203,6 +203,74 @@ button:disabled {
 .succes { color: #08632e; }
 .erreur { color: red; }
 
+/* UNIVERS DE LA BOUTIQUE */
+.univers-intro {
+  margin: 18px 2px 10px;
+}
+.univers-intro h2 {
+  margin: 0 0 6px;
+  color: #08632e;
+  font-size: 21px;
+}
+.univers-intro p {
+  margin: 0;
+  color: #58645b;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.univers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  margin: 12px 0 20px;
+}
+.univers-card {
+  min-height: 132px;
+  padding: 14px 12px;
+  border: 1px solid #dce9df;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #ffffff, #edf6ef);
+  box-shadow: 0 3px 12px rgba(16,65,37,.07);
+}
+.univers-icone {
+  display: block;
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+.univers-card h3 {
+  margin: 0 0 5px;
+  color: #075b2b;
+  font-size: 15px;
+}
+.univers-card p {
+  margin: 0;
+  color: #59635b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.fournisseur-info {
+  margin: 16px 0 20px;
+  padding: 16px;
+  border-radius: 15px;
+  background: #e7f2e9;
+  border: 1px solid #cfe2d3;
+}
+.fournisseur-info h2 {
+  margin: 0 0 7px;
+  color: #075b2b;
+  font-size: 18px;
+}
+.fournisseur-info p {
+  margin: 0;
+  color: #435047;
+  font-size: 14px;
+  line-height: 1.5;
+}
+@media(max-width: 350px) {
+  .univers-grid { gap: 8px; }
+  .univers-card { padding: 11px 9px; }
+}
+
 @media(max-width: 600px) {
   .catalogue { padding: 10px; }
   .produits { gap: 8px; padding: 8px; }
@@ -232,6 +300,49 @@ button:disabled {
 <input
   id="recherche"
   placeholder="🔎 Rechercher un produit...">
+
+<section class="univers-intro" aria-label="Catégories de la boutique">
+  <h2>Découvrez nos univers</h2>
+  <p>Une boutique pensée pour vos besoins du quotidien. Les articles sont présentés à titre indicatif ; leur disponibilité sera confirmée avant toute commande.</p>
+</section>
+
+<section class="univers-grid">
+  <article class="univers-card">
+    <span class="univers-icone" aria-hidden="true">🛒</span>
+    <h3>Alimentation</h3>
+    <p>Riz, huiles, pâtes, sucre, farine, lait et conserves</p>
+  </article>
+  <article class="univers-card">
+    <span class="univers-icone" aria-hidden="true">👗</span>
+    <h3>Mode & accessoires</h3>
+    <p>Vêtements, chaussures, sacs, montres et accessoires</p>
+  </article>
+  <article class="univers-card">
+    <span class="univers-icone" aria-hidden="true">📱</span>
+    <h3>Téléphones</h3>
+    <p>Tecno, Infinix, Samsung, Redmi, iPhone et téléphones simples</p>
+  </article>
+  <article class="univers-card">
+    <span class="univers-icone" aria-hidden="true">🎧</span>
+    <h3>Accessoires téléphone</h3>
+    <p>Écouteurs, chargeurs, câbles, coques et batteries externes</p>
+  </article>
+  <article class="univers-card">
+    <span class="univers-icone" aria-hidden="true">🏠</span>
+    <h3>Maison & électroménager</h3>
+    <p>Télévisions, ventilateurs, mixeurs, réfrigérateurs et ustensiles</p>
+  </article>
+  <article class="univers-card">
+    <span class="univers-icone" aria-hidden="true">✨</span>
+    <h3>Beauté & cosmétiques</h3>
+    <p>Parfums, savons, crèmes, lotions et soins capillaires</p>
+  </article>
+</section>
+
+<section class="fournisseur-info">
+  <h2>Vous êtes fournisseur ou commerçant ?</h2>
+  <p>VIE ESPOIR MARKETING prépare son réseau de partenaires. Vous pourrez proposer vos produits pour les faire découvrir aux clients de la boutique. Chaque article sera vérifié avant sa mise en vente.</p>
+</section>
 
 <section class="catalogue" aria-label="Nouveaux produits">
   <h2 class="catalogue-titre">✨ Nouveaux produits</h2>
