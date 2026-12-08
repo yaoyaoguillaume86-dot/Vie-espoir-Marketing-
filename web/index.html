@@ -96,22 +96,25 @@ input, select, textarea {
 }
 
 .produits {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: 9px;
-  background: #eaf3ec;
-  border-radius: 13px;
-  scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #8aa995 #dce9df;
+  position: relative; display: block; overflow: hidden; padding: 9px;
+  background: #eaf3ec; border-radius: 13px; min-height: 360px;
 }
+.produits .produit { display:none; width:100%; min-height:340px; animation: apparitionProduit .65s ease both; }
+.produits .produit.active { display:block; }
+.produits .produit img, .produits .galerie-produit img:first-child {
+  height:clamp(230px,58vw,390px); object-fit:contain; background:#fff;
+}
+.produits .galerie-produit { display:block; }
+.produits .galerie-produit img:not(:first-child) { display:none; }
+.commandes-carrousel { display:flex; align-items:center; justify-content:center; gap:14px; padding:10px 0 2px; }
+.commandes-carrousel button { width:38px; height:38px; padding:0; border-radius:50%; font-size:20px; line-height:1; }
+.points-carrousel { display:flex; justify-content:center; gap:6px; flex-wrap:wrap; }
+.points-carrousel button { width:8px; height:8px; min-width:8px; padding:0; border-radius:50%; background:#a9b9ae; font-size:0; }
+.points-carrousel button.active { background:#08632e; transform:scale(1.25); }
+@keyframes apparitionProduit { from {opacity:.35;transform:translateX(12px)} to {opacity:1;transform:translateX(0)} }
 
 .produit {
-  flex: 0 0 clamp(145px, 21vw, 220px);
+  flex: 0 0 100%;
   min-width: 0;
   background: linear-gradient(180deg, #ffffff 0%, #fbfdfb 100%);
   border: 1px solid #e4ece6;
@@ -303,14 +306,11 @@ button:disabled {
 
 @media(max-width: 600px) {
   .catalogue { padding: 10px; }
-  .produits { gap: 8px; padding: 8px; }
-  .produit { flex-basis: 46vw; }
-  .produit img { height: 135px; }
+  .produits { padding: 8px; min-height: 330px; }
+  .produits .produit { min-height: 310px; }
+  .produits .produit img { height: clamp(230px, 58vw, 390px); }
 }
 
-@media(max-width: 350px) {
-  .produit { flex-basis: 72vw; }
-}
 </style>
 </head>
 
@@ -655,129 +655,136 @@ function afficherCategoriesBoutique() {
 // AFFICHAGE DES PRODUITS
 // ==============================================
 
+let indexCarrouselProduit = 0;
+let minuterieCarrouselProduit = null;
+
+function arreterCarrouselWeb() {
+  if (minuterieCarrouselProduit) clearInterval(minuterieCarrouselProduit);
+  minuterieCarrouselProduit = null;
+}
+
+function afficherDiapositiveProduit(index) {
+  const cartes = [...zone.querySelectorAll(".produit")];
+  if (!cartes.length) return;
+  indexCarrouselProduit = (index + cartes.length) % cartes.length;
+  cartes.forEach((carte, i) => {
+    carte.classList.toggle("active", i === indexCarrouselProduit);
+    carte.setAttribute("aria-hidden", i === indexCarrouselProduit ? "false" : "true");
+  });
+  zone.querySelectorAll(".points-carrousel button").forEach((point, i) => {
+    point.classList.toggle("active", i === indexCarrouselProduit);
+    point.setAttribute("aria-current", i === indexCarrouselProduit ? "true" : "false");
+  });
+}
+
+function demarrerCarrouselWeb() {
+  arreterCarrouselWeb();
+  if (zone.querySelectorAll(".produit").length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  minuterieCarrouselProduit = setInterval(() => afficherDiapositiveProduit(indexCarrouselProduit + 1), 4500);
+}
+
 function afficherProduits() {
-
+  arreterCarrouselWeb();
   zone.replaceChildren();
-
-  const terme = recherche.value
-    .trim()
-    .toLowerCase();
-
-  zone.scrollTo({ left: 0, behavior: "smooth" });
-
+  const terme = recherche.value.trim().toLowerCase();
   const categorieChoisie = filtreCategorie ? filtreCategorie.value : "";
   const liste = produits.filter(p =>
     p.nom.toLowerCase().includes(terme) &&
     (!categorieChoisie || p.categorie.toLowerCase().includes(categorieChoisie.toLowerCase()))
   );
 
-  if (liste.length === 0) {
+  if (!liste.length) {
+    zone.style.minHeight = "0";
     message.textContent = "Aucun produit trouvé.";
     return;
   }
-
   message.textContent = "";
+  zone.style.minHeight = "360px";
 
-  liste.forEach(produit => {
-
+  liste.forEach((produit, index) => {
     const carte = document.createElement("article");
-    carte.className = "produit";
+    carte.className = "produit" + (index === 0 ? " active" : "");
+    carte.setAttribute("aria-hidden", index === 0 ? "false" : "true");
 
     const galerie = document.createElement("div");
     galerie.className = "galerie-produit";
-    galerie.setAttribute("aria-label", "Photos de " + produit.nom);
-
-    const photos = produit.images
-      .filter(url => typeof url === "string" && /^https:\/\//i.test(url))
-      .slice(0, 3);
-
-    if (photos.length === 0) {
+    galerie.setAttribute("aria-label", "Photo de " + produit.nom);
+    const photo = produit.images.find(url => typeof url === "string" && /^https:\/\//i.test(url));
+    if (photo) {
+      const image = document.createElement("img");
+      image.src = photo;
+      image.alt = produit.nom;
+      image.loading = index === 0 ? "eager" : "lazy";
+      image.decoding = "async";
+      image.addEventListener("error", () => { galerie.textContent = "📷 Photo du produit indisponible"; }, { once: true });
+      galerie.appendChild(image);
+    } else {
       const imageVide = document.createElement("div");
       imageVide.textContent = "📷 Photo à venir";
-      imageVide.style.cssText =
-        "grid-column:1/-1;min-height:135px;display:grid;place-items:center;background:#f4f8f4;border:1px solid #edf2ed;border-radius:8px;color:#68756b;font-size:13px;";
+      imageVide.style.cssText = "min-height:230px;display:grid;place-items:center;background:#fff;border-radius:12px;color:#68756b";
       galerie.appendChild(imageVide);
-    } else {
-      photos.forEach((url, index) => {
-        const image = document.createElement("img");
-        image.src = url;
-        image.alt = produit.nom + " - photo " + (index + 1);
-        image.loading = "lazy";
-        image.decoding = "async";
-        image.draggable = false;
-        image.addEventListener("error", () => {
-          image.removeAttribute("src");
-          image.alt = "Photo " + (index + 1) + " indisponible";
-        }, { once: true });
-        galerie.appendChild(image);
-      });
     }
 
     const nom = document.createElement("h3");
     nom.textContent = produit.nom;
-
-    if (produit.videoUrl) {
-      const video = document.createElement("video");
-      video.src = produit.videoUrl;
-      video.controls = true;
-      video.playsInline = true;
-      video.preload = "metadata";
-      video.style.width = "100%";
-      video.style.maxHeight = "220px";
-      video.style.borderRadius = "8px";
-      video.style.marginTop = "8px";
-      video.setAttribute("aria-label", "Vidéo de présentation de " + produit.nom);
-      carte.appendChild(video);
-    }
-
     const description = document.createElement("p");
     description.className = "info";
     description.textContent = produit.description || produit.categorie || "Découvrez cet article dans notre boutique.";
     description.style.lineHeight = "1.4";
 
+    if (produit.videoUrl) {
+      const video = document.createElement("video");
+      video.src = produit.videoUrl; video.controls = true;
+      video.playsInline = true; video.preload = "none";
+      video.style.cssText = "width:100%;max-height:220px;border-radius:8px;margin-top:8px";
+      carte.appendChild(video);
+    }
+
     const prix = document.createElement("p");
     prix.className = "prix";
-
-    prix.textContent = produit.prix > 0
-      ? produit.prix.toLocaleString("fr-FR") + " F CFA"
-      : "Prix à confirmer";
-
+    prix.textContent = produit.prix > 0 ? produit.prix.toLocaleString("fr-FR") + " F CFA" : "Prix à confirmer";
     const stock = document.createElement("p");
-
-    stock.className =
-      produit.stock > 0 ? "stock" : "rupture";
-
-    stock.textContent = produit.cataloguePresentation
-      ? "Disponibilité à confirmer"
-      : (produit.stock > 0
-          ? "📦 Stock : " + produit.stock
-          : "Indisponible");
+    stock.className = produit.stock > 0 ? "stock" : "rupture";
+    stock.textContent = produit.cataloguePresentation ? "Disponibilité à confirmer" :
+      (produit.stock > 0 ? "📦 Stock : " + produit.stock : "Indisponible");
 
     const bouton = document.createElement("button");
-
-    bouton.textContent = "+ Panier";
-
-    bouton.disabled =
-      produit.cataloguePresentation ||
-      !produit.disponibiliteConfirmee ||
-      produit.stock <= 0 ||
-      !produit.vendeurId;
-
-    bouton.addEventListener("click", () => {
-      ajouterAuPanier(produit);
-    });
+    bouton.textContent = "🛒 Ajouter au panier";
+    bouton.disabled = produit.cataloguePresentation || !produit.disponibiliteConfirmee || produit.stock <= 0 || !produit.vendeurId;
+    bouton.addEventListener("click", () => ajouterAuPanier(produit));
 
     const actionsProduit = document.createElement("div");
     actionsProduit.className = "actions";
-
     actionsProduit.append(bouton);
     carte.append(galerie, nom, description, prix, stock, actionsProduit);
     carte.id = "produit-" + produit.id;
-
     zone.appendChild(carte);
-
   });
 
+  if (liste.length > 1) {
+    const commandes = document.createElement("div");
+    commandes.className = "commandes-carrousel";
+    const precedent = document.createElement("button");
+    precedent.type = "button"; precedent.textContent = "‹";
+    precedent.setAttribute("aria-label", "Produit précédent");
+    precedent.addEventListener("click", () => { afficherDiapositiveProduit(indexCarrouselProduit - 1); demarrerCarrouselWeb(); });
+    const suivant = document.createElement("button");
+    suivant.type = "button"; suivant.textContent = "›";
+    suivant.setAttribute("aria-label", "Produit suivant");
+    suivant.addEventListener("click", () => { afficherDiapositiveProduit(indexCarrouselProduit + 1); demarrerCarrouselWeb(); });
+    const points = document.createElement("div");
+    points.className = "points-carrousel";
+    liste.forEach((produit, i) => {
+      const point = document.createElement("button");
+      point.type = "button"; point.setAttribute("aria-label", "Afficher " + produit.nom);
+      point.addEventListener("click", () => { afficherDiapositiveProduit(i); demarrerCarrouselWeb(); });
+      points.appendChild(point);
+    });
+    commandes.append(precedent, points, suivant);
+    zone.appendChild(commandes);
+  }
+  afficherDiapositiveProduit(0);
+  demarrerCarrouselWeb();
 }
 
 // ==============================================
@@ -1350,51 +1357,13 @@ recherche.addEventListener(
 
 filtreCategorie.addEventListener("change", afficherProduits);
 
-// ==============================================
-// DEFILEMENT AUTOMATIQUE DES PRODUITS
-// ==============================================
-
-let defilementProduits = null;
-
-function arreterDefilementProduits() {
-  if (defilementProduits) {
-    clearInterval(defilementProduits);
-    defilementProduits = null;
-  }
-}
-
-function demarrerDefilementProduits() {
-  arreterDefilementProduits();
-
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-  defilementProduits = setInterval(() => {
-    if (zone.scrollWidth <= zone.clientWidth + 5) return;
-
-    const premiereCarte = zone.querySelector(".produit");
-    if (!premiereCarte) return;
-
-    const styleZone = getComputedStyle(zone);
-    const espace = parseFloat(styleZone.columnGap || styleZone.gap) || 16;
-    const pas = premiereCarte.getBoundingClientRect().width + espace;
-    const fin = zone.scrollLeft + zone.clientWidth >= zone.scrollWidth - 8;
-
-    zone.scrollTo({
-      left: fin ? 0 : zone.scrollLeft + pas,
-      behavior: "smooth"
-    });
-  }, 3600);
-}
-
-zone.addEventListener("pointerenter", arreterDefilementProduits);
-zone.addEventListener("pointerleave", demarrerDefilementProduits);
-zone.addEventListener("focusin", arreterDefilementProduits);
-zone.addEventListener("focusout", demarrerDefilementProduits);
-zone.addEventListener("touchstart", arreterDefilementProduits, { passive: true });
-zone.addEventListener("touchend", () => {
-  arreterDefilementProduits();
-  setTimeout(demarrerDefilementProduits, 2200);
-}, { passive: true });
+// Le carrousel s'arrête pendant une interaction avec l'utilisateur.
+zone.addEventListener("pointerenter", arreterCarrouselWeb);
+zone.addEventListener("pointerleave", demarrerCarrouselWeb);
+zone.addEventListener("focusin", arreterCarrouselWeb);
+zone.addEventListener("focusout", demarrerCarrouselWeb);
+zone.addEventListener("touchstart", arreterCarrouselWeb, { passive: true });
+zone.addEventListener("touchend", () => setTimeout(demarrerCarrouselWeb, 1800), { passive: true });
 
 // ==============================================
 // DEMARRAGE
