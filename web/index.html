@@ -300,6 +300,16 @@ button:disabled {
 <input
   id="recherche"
   placeholder="🔎 Rechercher un produit...">
+<label for="filtreCategorie" class="info">Filtrer par catégorie</label>
+<select id="filtreCategorie" aria-label="Filtrer les produits par catégorie">
+  <option value="">Toutes les catégories</option>
+  <option value="Alimentation">Alimentation</option>
+  <option value="Mode">Mode & accessoires</option>
+  <option value="Téléphones">Téléphones</option>
+  <option value="Accessoires téléphone">Accessoires téléphone</option>
+  <option value="Maison">Maison & électroménager</option>
+  <option value="Beauté">Beauté & cosmétiques</option>
+</select>
 
 <section class="univers-intro" aria-label="Catégories de la boutique">
   <h2>Découvrez nos univers</h2>
@@ -524,6 +534,7 @@ const analyticsReady = isSupported()
 const zone = document.getElementById("produits");
 const message = document.getElementById("message");
 const recherche = document.getElementById("recherche");
+const filtreCategorie = document.getElementById("filtreCategorie");
 
 const zonePanier =
   document.getElementById("articlesPanier");
@@ -619,8 +630,10 @@ function afficherProduits() {
 
   zone.scrollTo({ left: 0, behavior: "smooth" });
 
+  const categorieChoisie = filtreCategorie ? filtreCategorie.value : "";
   const liste = produits.filter(p =>
-    p.nom.toLowerCase().includes(terme)
+    p.nom.toLowerCase().includes(terme) &&
+    (!categorieChoisie || p.categorie.toLowerCase().includes(categorieChoisie.toLowerCase()))
   );
 
   if (liste.length === 0) {
@@ -673,27 +686,33 @@ function afficherProduits() {
       carte.appendChild(video);
     }
 
+    const description = document.createElement("p");
+    description.className = "info";
+    description.textContent = produit.description || produit.categorie || "Découvrez cet article dans notre boutique.";
+    description.style.lineHeight = "1.4";
+
     const prix = document.createElement("p");
     prix.className = "prix";
 
-    prix.textContent =
-      produit.prix.toLocaleString("fr-FR") + " F CFA";
+    prix.textContent = produit.prix > 0
+      ? produit.prix.toLocaleString("fr-FR") + " F CFA"
+      : "Prix à confirmer";
 
     const stock = document.createElement("p");
 
     stock.className =
       produit.stock > 0 ? "stock" : "rupture";
 
-    stock.textContent = produit.stock > 0
-      ? "📦 Stock : " + produit.stock
-      : "Indisponible";
+    stock.textContent = produit.disponibiliteConfirmee && produit.stock > 0
+      ? "📦 Stock confirmé : " + produit.stock
+      : "Disponibilité à confirmer";
 
     const bouton = document.createElement("button");
 
     bouton.textContent = "+ Panier";
 
     bouton.disabled =
-      produit.stock <= 0 || !produit.vendeurId;
+      !produit.disponibiliteConfirmee || produit.stock <= 0 || !produit.vendeurId;
 
     bouton.addEventListener("click", () => {
       ajouterAuPanier(produit);
@@ -759,7 +778,7 @@ function afficherProduits() {
     });
 
     actionsProduit.append(bouton, boutonPartager);
-    carte.append(image, nom, prix, stock, actionsProduit);
+    carte.append(image, nom, description, prix, stock, actionsProduit);
     carte.id = "produit-" + produit.id;
 
     zone.appendChild(carte);
@@ -804,6 +823,10 @@ async function chargerProduits() {
           0,
           Number(p.stock ?? 0) || 0
         ),
+
+        categorie: String(p.categorie ?? p.category ?? ""),
+        description: String(p.description ?? p.Description ?? ""),
+        disponibiliteConfirmee: p.disponibiliteConfirmee === true,
 
         images,
 
@@ -1327,6 +1350,8 @@ recherche.addEventListener(
   "input",
   afficherProduits
 );
+
+filtreCategorie.addEventListener("change", afficherProduits);
 
 // ==============================================
 // DEFILEMENT AUTOMATIQUE DES PRODUITS
