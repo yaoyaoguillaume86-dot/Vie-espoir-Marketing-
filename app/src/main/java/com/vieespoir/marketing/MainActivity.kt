@@ -2433,7 +2433,7 @@ private fun ajouterCarrouselAccueil(
         )
         vitrine.addView(
             page,
-            android.widget.ViewFlipper.LayoutParams(
+            ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
