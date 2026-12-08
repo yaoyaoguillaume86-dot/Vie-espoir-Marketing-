@@ -2344,6 +2344,7 @@ private fun chargerProduitsFirebase() {
 
 
 override fun onDestroy() {
+    arreterCarrouselAccueil()
     ecouteurProduits?.remove()
     ecouteurProduits = null
     super.onDestroy()
@@ -2379,103 +2380,116 @@ private fun ajouterCarrouselAccueil(
     parent: LinearLayout,
     liste: List<Produit>
 ) {
-
     arreterCarrouselAccueil()
-
     if (liste.isEmpty()) return
 
     val densite = resources.displayMetrics.density
-
     fun dp(v: Int): Int = (v * densite).toInt()
 
     parent.addView(
-        titre("✨ DÉCOUVREZ NOS PRODUITS")
+        titre("✨ SÉLECTION VIE ESPOIR")
+    )
+    parent.addView(
+        texte("Le meilleur de notre boutique. Découvrez nos produits en vedette.", 14f)
+            .apply { setPadding(dp(3), 0, dp(3), dp(10)) }
     )
 
-    val defilement = HorizontalScrollView(this).apply {
-        isHorizontalScrollBarEnabled = false
-        isFillViewport = false
-        overScrollMode = View.OVER_SCROLL_NEVER
+    val vitrine = android.widget.ViewFlipper(this).apply {
+        flipInterval = 4_500
+        isAutoStart = false
+        inAnimation = android.view.animation.AnimationUtils.loadAnimation(
+            this@MainActivity, android.R.anim.fade_in
+        ).apply { duration = 650 }
+        outAnimation = android.view.animation.AnimationUtils.loadAnimation(
+            this@MainActivity, android.R.anim.fade_out
+        ).apply { duration = 650 }
+        setBackground(
+            android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(35, 72, 58))
+                cornerRadius = dp(18).toFloat()
+            }
+        )
+        setPadding(dp(8), dp(8), dp(8), dp(8))
+        clipToPadding = true
+        clipChildren = true
     }
-
-    val ligne = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        setPadding(dp(4), dp(8), dp(4), dp(12))
-    }
-
-    defilement.addView(ligne)
-    parent.addView(defilement)
 
     liste.forEach { produit ->
-
-        val conteneur = LinearLayout(this).apply {
+        val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-
-            layoutParams = LinearLayout.LayoutParams(
-                dp(170),
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                marginEnd = dp(10)
-            }
-        }
-
-        ligne.addView(conteneur)
-
-        ajouterCarteProduit(
-            parent = conteneur,
-            produit = produit,
-            compact = true
-        )
-    }
-
-    if (liste.size <= 1) return
-
-    val largeurEtape = dp(180)
-
-    val animation = object : Runnable {
-
-        override fun run() {
-
-            if (!defilement.isAttachedToWindow) {
-                return
-            }
-
-            val maximum = (
-                ligne.width - defilement.width
-            ).coerceAtLeast(0)
-
-            if (maximum > 0) {
-
-                val prochainePosition =
-                    defilement.scrollX + largeurEtape
-
-                if (prochainePosition >= maximum) {
-
-                    defilement.smoothScrollTo(0, 0)
-
-                } else {
-
-                    defilement.smoothScrollTo(
-                        prochainePosition,
-                        0
-                    )
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(2), dp(2), dp(2), dp(4))
+            setBackground(
+                android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    cornerRadius = dp(15).toFloat()
                 }
-            }
-
-            accueilCarrouselHandler.postDelayed(
-                this,
-                3_000L
             )
         }
+        ajouterCarteProduit(
+            parent = page,
+            produit = produit,
+            compact = false
+        )
+        vitrine.addView(
+            page,
+            android.widget.ViewFlipper.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
     }
 
-    accueilCarrouselRunnable = animation
-
-    defilement.post {
-        accueilCarrouselHandler.postDelayed(
-            animation,
-            3_000L
+    parent.addView(
+        vitrine,
+        LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
         )
+    )
+
+    if (liste.size > 1) {
+        val indicateurs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(12))
+        }
+        val points = ArrayList<TextView>()
+        repeat(liste.size) { index ->
+            val point = texte("●", 11f).apply {
+                setTextColor(if (index == 0) VERT else Color.LTGRAY)
+                setPadding(dp(4), 0, dp(4), 0)
+            }
+            points.add(point)
+            indicateurs.addView(point)
+        }
+        parent.addView(indicateurs)
+
+        val actualiser = object : Runnable {
+            override fun run() {
+                if (!vitrine.isAttachedToWindow) return
+                points.forEachIndexed { index, point ->
+                    point.setTextColor(
+                        if (index == vitrine.displayedChild) VERT
+                        else Color.LTGRAY
+                    )
+                }
+                accueilCarrouselHandler.postDelayed(this, 250L)
+            }
+        }
+        accueilCarrouselRunnable = actualiser
+        accueilCarrouselHandler.post(actualiser)
+
+        vitrine.setOnClickListener {
+            val produit = liste.getOrNull(vitrine.displayedChild)
+            if (produit != null) afficherDetailProduit(produit)
+        }
+    }
+
+    vitrine.post {
+        if (vitrine.isAttachedToWindow && liste.size > 1) {
+            vitrine.startFlipping()
+        }
     }
 }
 
