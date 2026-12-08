@@ -38,11 +38,11 @@ jobs:
       - name: Publier la nouvelle version sur GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.0
-          name: VIE ESPOIR MARKETING 1.2.0
+          tag_name: v1.3.0
+          name: VIE ESPOIR MARKETING 1.3.0
           body: |
             Nouvelle version de VIE ESPOIR MARKETING.
-            APK Android générée depuis le code source de la branche main.
+            APK Android générée depuis le code source corrigé de la branche main.
           files: app/build/outputs/apk/debug/app-debug.apk
           make_latest: true
           overwrite_files: true
