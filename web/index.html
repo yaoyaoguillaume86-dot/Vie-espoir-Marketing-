@@ -501,8 +501,8 @@ import {
 import {
   getFirestore,
   collection,
-  getDocs,
   getDoc,
+  onSnapshot,
   addDoc,
   doc,
   writeBatch,
@@ -754,7 +754,7 @@ function afficherProduits() {
     const nom = document.createElement("h3");
     nom.textContent = produit.nom;
 
-    if (produit.videoUrl) {
+    if (/^https:\/\//i.test(produit.videoUrl)) {
       const video = document.createElement("video");
       video.src = produit.videoUrl;
       video.controls = true;
@@ -825,15 +825,41 @@ function afficherProduits() {
 // CHARGEMENT FIRESTORE
 // ==============================================
 
-async function chargerProduits() {
+let ecouteurProduits = null;
+let produitPartageTraite = false;
 
-  try {
+function actualiserFiltreCategories() {
+  const valeurActuelle = filtreCategorie.value;
+  filtreCategorie.replaceChildren();
 
-    const resultat = await getDocs(
-      collection(db, "Produits")
-    );
+  const toutes = document.createElement("option");
+  toutes.value = "";
+  toutes.textContent = "Toutes les catégories";
+  filtreCategorie.appendChild(toutes);
 
-    produits = resultat.docs.map(documentProduit => {
+  const categories = [...new Set(
+    produits.map(p => p.categorie.trim()).filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, "fr"));
+
+  categories.forEach(categorie => {
+    const option = document.createElement("option");
+    option.value = categorie;
+    option.textContent = categorie;
+    filtreCategorie.appendChild(option);
+  });
+
+  filtreCategorie.value = categories.includes(valeurActuelle) ? valeurActuelle : "";
+}
+
+function chargerProduits() {
+  if (ecouteurProduits) return;
+
+  message.textContent = "Chargement des produits...";
+
+  ecouteurProduits = onSnapshot(
+    collection(db, "Produits"),
+    resultat => {
+      produits = resultat.docs.map(documentProduit => {
 
       const p = documentProduit.data();
 
@@ -849,14 +875,15 @@ async function chargerProduits() {
           p.nom ?? p.Nom ?? p.name ?? "Produit"
         ),
 
-        prix: Number(
-          p.prix ?? p.Prix ?? 0
-        ),
+        prix: (() => {
+          const valeur = Number(p.prix ?? p.Prix ?? 0);
+          return Number.isFinite(valeur) && valeur >= 0 ? valeur : 0;
+        })(),
 
-        stock: Math.max(
-          0,
-          Number(p.stock ?? 0) || 0
-        ),
+        stock: (() => {
+          const valeur = Number(p.stock ?? 0);
+          return Number.isFinite(valeur) ? Math.max(0, Math.floor(valeur)) : 0;
+        })(),
 
         categorie: String(p.categorie ?? p.category ?? ""),
         description: String(p.description ?? p.Description ?? ""),
@@ -872,41 +899,42 @@ async function chargerProduits() {
         vendeurId: String(p.vendeurId ?? ""),
 
         vendeur: String(p.vendeur ?? ""),
-        actif: p.actif !== false
+        actif: !(p.actif === false || String(p.actif).trim().toLowerCase() === "false")
 
       };
 
-    }).filter(p => p.nom.trim() && p.actif !== false);
+      }).filter(p => p.nom.trim() && p.actif);
 
-    afficherCategoriesBoutique();
-    afficherProduits();
+      actualiserFiltreCategories();
+      afficherCategoriesBoutique();
+      afficherProduits();
 
-    const produitPartage = new URLSearchParams(window.location.search).get("produit");
-    if (produitPartage) {
-      const produitCible = produits.find(p => p.id === produitPartage);
-      if (produitCible) {
-        recherche.value = "";
-        afficherProduits();
-        setTimeout(() => {
-          const carteCible = document.getElementById("produit-" + produitPartage);
-          if (carteCible) {
-            carteCible.scrollIntoView({ behavior: "smooth", block: "center" });
-            carteCible.style.outline = "3px solid #08632e";
-          }
-        }, 300);
+      const produitPartage = new URLSearchParams(window.location.search).get("produit");
+      if (produitPartage && !produitPartageTraite) {
+        const produitCible = produits.find(p => p.id === produitPartage);
+        if (produitCible) {
+          produitPartageTraite = true;
+          recherche.value = "";
+          afficherProduits();
+          setTimeout(() => {
+            const carteCible = document.getElementById("produit-" + produitPartage);
+            if (carteCible) {
+              carteCible.scrollIntoView({ behavior: "smooth", block: "center" });
+              carteCible.style.outline = "3px solid #08632e";
+            }
+          }, 300);
+        }
+      }
+    },
+    erreur => {
+      console.error("Erreur Firebase :", erreur);
+      message.textContent =
+        "Impossible de charger les produits en direct. Vérifiez la connexion et les règles Firestore.";
+      if (zone.children.length === 0) {
+        zone.setAttribute("aria-busy", "false");
       }
     }
-
-  } catch (erreur) {
-
-    console.error("Erreur Firebase :", erreur);
-
-    message.textContent =
-      "Impossible de charger les produits. " +
-      "Vérifiez la connexion et les règles Firestore.";
-
-  }
-
+  );
 }
 
 // ==============================================
