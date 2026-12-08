@@ -312,28 +312,20 @@ button:disabled {
 }
 
 
-/* Catalogue complet sous le grand carrousel, comme dans l'application */
-.sections-produits { margin: 22px 0 10px; }
-.section-liste-produits { margin: 0 0 24px; }
-.section-liste-produits h2 { margin: 0 0 5px; color:#1c3028; font-size:19px; }
-.section-liste-produits .sous-titre { margin:0 0 10px; color:#707471; font-size:12px; }
-.rangee-produits {
-  display:flex; gap:10px; overflow-x:auto; overflow-y:hidden;
-  padding:7px 3px 13px; scroll-snap-type:x mandatory;
-  -webkit-overflow-scrolling:touch; scrollbar-width:thin;
-}
-.rangee-produits .produit {
-  flex:0 0 170px; width:170px; scroll-snap-align:start;
-}
-.rangee-produits .produit img { height:145px; }
+
+/* Liste visible sous la vitrine: défilement vertical de la page */
+.sections-produits { display:block; margin:18px 0 12px; overflow:visible; }
+.section-liste-produits { display:block; margin:0 0 22px; overflow:visible; }
+.section-liste-produits h2 { margin:0 0 5px; color:#1c3028; font-size:19px; }
+.section-liste-produits .sous-titre { margin:0 0 12px; color:#707471; font-size:13px; }
 .grille-produits {
-  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start; gap:11px;
 }
 .grille-produits .produit { width:100%; min-width:0; }
-.grille-produits .produit img { height:clamp(120px,38vw,190px); }
+.grille-produits .produit img { height:clamp(130px,42vw,210px); }
 @media(max-width:380px) {
-  .rangee-produits .produit { flex-basis:155px; width:155px; }
-  .grille-produits { gap:7px; }
+  .grille-produits { gap:8px; }
   .grille-produits .produit { padding:7px; }
 }
 
@@ -887,45 +879,51 @@ function afficherSectionsProduits() {
 
   if (!liste.length) return;
 
-  function ajouterSection(titre, sousTitre, articles, mode) {
-    if (!articles.length) return;
+  function ajouterTitre(titre, sousTitre) {
     const section = document.createElement("section");
     section.className = "section-liste-produits";
-
     const heading = document.createElement("h2");
     heading.textContent = titre;
     const subtitle = document.createElement("p");
     subtitle.className = "sous-titre";
     subtitle.textContent = sousTitre;
-
-    const contenu = document.createElement("div");
-    contenu.className = mode === "grille" ? "grille-produits" : "rangee-produits";
-    articles.forEach(produit => contenu.appendChild(creerCarteCatalogue(produit)));
-
-    section.append(heading, subtitle, contenu);
+    section.append(heading, subtitle);
     zoneSectionsProduits.appendChild(section);
+    return section;
   }
 
-  ajouterSection(
-    "🔥 NOS PRODUITS À DÉCOUVRIR",
-    "Faites défiler horizontalement pour voir les autres produits.",
-    liste.slice(0, 8),
-    "rangee"
-  );
-
-  ajouterSection(
-    "✨ AUTRES PRODUITS",
-    "Encore plus de choix dans notre boutique.",
-    liste.slice().reverse().slice(0, 8),
-    "rangee"
-  );
-
-  ajouterSection(
+  // La vitrine du haut attire le regard. Juste en dessous,
+  // le catalogue complet se déroule verticalement comme dans l'application.
+  const sectionTous = ajouterTitre(
     "🛍️ TOUS NOS PRODUITS",
-    liste.length + " produit(s) dans notre catalogue.",
-    liste,
-    "grille"
+    "Faites défiler la page vers le bas pour découvrir toute la boutique."
   );
+  const grille = document.createElement("div");
+  grille.className = "grille-produits";
+  liste.forEach(produit => grille.appendChild(creerCarteCatalogue(produit)));
+  sectionTous.appendChild(grille);
+
+  const groupes = new Map();
+  liste.forEach(produit => {
+    const nomCategorie = (produit.categorie || "").trim() || "Autres produits";
+    if (!groupes.has(nomCategorie)) groupes.set(nomCategorie, []);
+    groupes.get(nomCategorie).push(produit);
+  });
+
+  if (groupes.size > 1) {
+    for (const [nomCategorie, produitsCategorie] of groupes) {
+      const section = ajouterTitre(
+        "📂 " + nomCategorie,
+        produitsCategorie.length + " produit(s) dans cette catégorie."
+      );
+      const grilleCategorie = document.createElement("div");
+      grilleCategorie.className = "grille-produits";
+      produitsCategorie.forEach(produit =>
+        grilleCategorie.appendChild(creerCarteCatalogue(produit))
+      );
+      section.appendChild(grilleCategorie);
+    }
+  }
 }
 
 // ==============================================
