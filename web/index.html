@@ -703,16 +703,21 @@ function afficherProduits() {
     stock.className =
       produit.stock > 0 ? "stock" : "rupture";
 
-    stock.textContent = produit.disponibiliteConfirmee && produit.stock > 0
-      ? "📦 Stock confirmé : " + produit.stock
-      : "Disponibilité à confirmer";
+    stock.textContent = produit.cataloguePresentation
+      ? "Disponibilité à confirmer"
+      : (produit.stock > 0
+          ? "📦 Stock : " + produit.stock
+          : "Indisponible");
 
     const bouton = document.createElement("button");
 
     bouton.textContent = "+ Panier";
 
     bouton.disabled =
-      !produit.disponibiliteConfirmee || produit.stock <= 0 || !produit.vendeurId;
+      produit.cataloguePresentation ||
+      !produit.disponibiliteConfirmee ||
+      produit.stock <= 0 ||
+      !produit.vendeurId;
 
     bouton.addEventListener("click", () => {
       ajouterAuPanier(produit);
@@ -826,7 +831,10 @@ async function chargerProduits() {
 
         categorie: String(p.categorie ?? p.category ?? ""),
         description: String(p.description ?? p.Description ?? ""),
-        disponibiliteConfirmee: p.disponibiliteConfirmee === true,
+        cataloguePresentation: p.cataloguePresentation === true,
+        disponibiliteConfirmee: p.cataloguePresentation === true
+          ? p.disponibiliteConfirmee === true
+          : (p.disponibiliteConfirmee !== false),
 
         images,
 
