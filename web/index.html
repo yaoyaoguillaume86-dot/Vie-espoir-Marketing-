@@ -5,7 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>Vie Espoir Marketing</title>
+<title>Vie Espoir Marketing — Boutique en ligne</title>
+<meta name="theme-color" content="#1c3028">
+<meta name="description" content="Découvrez les produits Vie Espoir Marketing, ajoutez-les au panier et commandez en ligne en Côte d'Ivoire.">
 
 <style>
 * { box-sizing: border-box; }
@@ -311,6 +313,38 @@ button:disabled {
 @media(max-width: 350px) {
   .produit { flex-basis: 72vw; }
 }
+
+/* Finitions boutique : confort mobile, lisibilité et accessibilité */
+main, .telecharger { max-width: 1200px; margin-left: auto; margin-right: auto; }
+header { max-width: 1172px; margin-left: auto; margin-right: auto; }
+body { line-height: 1.5; }
+input, select, textarea { background: #fff; border-color: #d8dfd9; border-radius: 12px; color: #1c3028; }
+input:focus-visible, select:focus-visible, textarea:focus-visible,
+button:focus-visible, a:focus-visible { outline: 3px solid #d3a64e; outline-offset: 3px; }
+button, .bouton { min-height: 44px; border-radius: 11px; font-weight: 700; transition: background-color .2s ease; }
+button:not(:disabled):hover, .bouton:hover { background-color: #175c3d; }
+.categorie-boutique:not(.active):hover { background: #eef5ef; color: #1c3028; }
+.panier, .commande { border: 1px solid #e6ebe6; box-shadow: 0 4px 18px rgba(28,48,40,.06); }
+.produit { display: flex; flex-direction: column; }
+.produit .actions { margin-top: auto; padding-top: 8px; }
+.produit .actions button { width: 100%; }
+.produit .info { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.stock { font-size: 13px; font-weight: 600; }
+.rupture { color: #a32c2c; font-weight: 600; }
+@media(max-width:600px) {
+  header { margin: 10px 10px 0; padding: 10px; gap: 8px; }
+  .logo-boutique { flex-basis: 46px; width: 46px; height: 46px; }
+  header h1 { font-size: 16px; }
+  main { padding: 10px; }
+  .produit { flex-basis: min(74vw, 260px); }
+  .produit h3 { font-size: 15px; }
+  .galerie-produit img:first-child { height: 165px; }
+  .telecharger { padding: 0 10px; }
+  .telecharger a { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button, .bouton { transition: none; }
+}
 </style>
 </head>
 
@@ -331,6 +365,9 @@ button:disabled {
 
 <input
   id="recherche"
+  type="search"
+  aria-label="Rechercher un produit"
+  autocomplete="off"
   placeholder="🔎 Rechercher un produit...">
 <label for="filtreCategorie" class="info">Filtrer par catégorie</label>
 <select id="filtreCategorie" aria-label="Filtrer les produits par catégorie">
@@ -352,7 +389,7 @@ button:disabled {
 
 <section class="catalogue" aria-label="Nouveaux produits">
   <h2 class="catalogue-titre">✨ Nouveaux produits</h2>
-  <p id="message">Chargement des produits...</p>
+  <p id="message" role="status" aria-live="polite">Chargement des produits...</p>
   <div class="produits" id="produits"></div>
 </section>
 
@@ -432,7 +469,7 @@ button:disabled {
 
   </form>
 
-  <p id="messageCommande"></p>
+  <p id="messageCommande" role="status" aria-live="polite"></p>
 
 </section>
 
@@ -628,6 +665,7 @@ function afficherCategoriesBoutique() {
     boutonCategorie.className = "categorie-boutique" +
       (filtreCategorie.value === valeur ? " active" : "");
     boutonCategorie.textContent = emoji + " " + nom;
+    boutonCategorie.setAttribute("aria-pressed", String(filtreCategorie.value === valeur));
     boutonCategorie.addEventListener("click", () => {
       filtreCategorie.value = valeur;
       afficherCategoriesBoutique();
@@ -663,12 +701,12 @@ function afficherProduits() {
     .trim()
     .toLowerCase();
 
-  zone.scrollTo({ left: 0, behavior: "smooth" });
+  zone.scrollTo({ left: 0, behavior: "auto" });
 
   const categorieChoisie = filtreCategorie ? filtreCategorie.value : "";
   const liste = produits.filter(p =>
     p.nom.toLowerCase().includes(terme) &&
-    (!categorieChoisie || p.categorie.toLowerCase().includes(categorieChoisie.toLowerCase()))
+    (!categorieChoisie || p.categorie.trim().toLowerCase() === categorieChoisie.trim().toLowerCase())
   );
 
   if (liste.length === 0) {
@@ -756,8 +794,11 @@ function afficherProduits() {
     const bouton = document.createElement("button");
 
     bouton.textContent = "+ Panier";
+    bouton.type = "button";
+    bouton.setAttribute("aria-label", "Ajouter " + produit.nom + " au panier");
 
     bouton.disabled =
+      produit.prix <= 0 ||
       produit.cataloguePresentation ||
       !produit.disponibiliteConfirmee ||
       produit.stock <= 0 ||
@@ -830,11 +871,12 @@ async function chargerProduits() {
 
         vendeurId: String(p.vendeurId ?? ""),
 
-        vendeur: String(p.vendeur ?? "")
+        vendeur: String(p.vendeur ?? ""),
+        actif: p.actif !== false
 
       };
 
-    });
+    }).filter(p => p.nom.trim() && p.actif !== false);
 
     afficherCategoriesBoutique();
     afficherProduits();
@@ -941,7 +983,9 @@ function afficherPanier() {
     actions.className = "actions";
 
     const moins = document.createElement("button");
+    moins.type = "button";
     moins.textContent = "−";
+    moins.setAttribute("aria-label", "Retirer une unité de " + article.nom);
 
     moins.addEventListener("click", () => {
 
@@ -958,7 +1002,9 @@ function afficherPanier() {
     });
 
     const plus = document.createElement("button");
+    plus.type = "button";
     plus.textContent = "+";
+    plus.setAttribute("aria-label", "Ajouter une unité de " + article.nom);
 
     plus.addEventListener("click", () => {
 
@@ -1145,11 +1191,15 @@ formCommande.addEventListener("submit", async (event) => {
 
       }
 
+      if (donnees.actif === false || donnees.disponibiliteConfirmee === false || donnees.cataloguePresentation === true) {
+        throw new Error("Le produit " + article.nom + " n'est plus disponible à la commande.");
+      }
+
       const stockActuel = Number(
         donnees.stock ?? 0
       );
 
-      if (stockActuel < article.quantite) {
+      if (!Number.isFinite(stockActuel) || stockActuel < article.quantite) {
 
         throw new Error(
           "Stock insuffisant pour : " + article.nom
@@ -1161,7 +1211,7 @@ formCommande.addEventListener("submit", async (event) => {
         donnees.prix ?? 0
       );
 
-      if (prixActuel !== article.prix) {
+      if (!Number.isFinite(prixActuel) || prixActuel <= 0 || prixActuel !== article.prix) {
 
         throw new Error(
           "Le prix de " + article.nom +
