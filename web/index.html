@@ -373,24 +373,6 @@ button:disabled {
 <input
   id="recherche"
   placeholder="🔎 Rechercher un produit...">
-<label for="filtreCategorie" class="info">Filtrer par catégorie</label>
-<select id="filtreCategorie" aria-label="Filtrer les produits par catégorie">
-  <option value="">Toutes les catégories</option>
-  <option value="Alimentation">Alimentation</option>
-  <option value="Mode">Mode & accessoires</option>
-  <option value="Téléphones">Téléphones</option>
-  <option value="Accessoires téléphone">Accessoires téléphone</option>
-  <option value="Maison">Maison & électroménager</option>
-  <option value="Beauté">Beauté & cosmétiques</option>
-</select>
-
-<section class="categories-boutique" aria-label="Catégories de la boutique">
-  <h2>Explorer les catégories</h2>
-  <div class="liste-categories" id="categoriesBoutique">
-    <button type="button" class="categorie-boutique active" data-categorie="">Tous les produits</button>
-  </div>
-</section>
-
 <section class="catalogue" aria-label="Nouveaux produits">
   <h2 class="catalogue-titre">✨ Nouveaux produits</h2>
   <p id="message">Chargement des produits...</p>
@@ -629,8 +611,8 @@ const analyticsReady = isSupported()
 const zone = document.getElementById("produits");
 const message = document.getElementById("message");
 const recherche = document.getElementById("recherche");
-const filtreCategorie = document.getElementById("filtreCategorie");
-const categoriesBoutique = document.getElementById("categoriesBoutique");
+const filtreCategorie = null;
+const categoriesBoutique = null;
 const zoneSectionsProduits = document.getElementById("sectionsProduits");
 
 const zonePanier =
@@ -744,8 +726,7 @@ function afficherCategoriesBoutique() {
     boutonCategorie.textContent = emoji + " " + nom;
     boutonCategorie.addEventListener("click", () => {
       filtreCategorie.value = valeur;
-      afficherCategoriesBoutique();
-      afficherProduits();
+        afficherProduits();
       afficherSectionsProduits();
       afficherSectionsProduits();
     });
@@ -803,10 +784,8 @@ function afficherProduits() {
   arreterCarrouselWeb();
   zone.replaceChildren();
   const terme = recherche.value.trim().toLowerCase();
-  const categorieChoisie = filtreCategorie ? filtreCategorie.value : "";
   const liste = produits.filter(p =>
-    p.nom.toLowerCase().includes(terme) &&
-    (!categorieChoisie || p.categorie.toLowerCase().includes(categorieChoisie.toLowerCase()))
+    !terme || p.nom.toLowerCase().includes(terme) || p.categorie.toLowerCase().includes(terme)
   );
 
   if (!liste.length) {
@@ -965,13 +944,10 @@ function afficherSectionsProduits() {
   zoneSectionsProduits.replaceChildren();
 
   const terme = recherche.value.trim().toLowerCase();
-  const categorie = filtreCategorie.value;
 
-  // Un seul catalogue : les produits ne sont pas répétés par catégorie.
-  // Le client choisit une catégorie dans le filtre en haut de la boutique.
+  // Un seul catalogue. La recherche filtre par nom OU par catégorie.
   const liste = produits.filter(p =>
-    p.nom.toLowerCase().includes(terme) &&
-    (!categorie || p.categorie.toLowerCase().includes(categorie.toLowerCase()))
+    !terme || p.nom.toLowerCase().includes(terme) || p.categorie.toLowerCase().includes(terme)
   );
 
   if (!liste.length) {
@@ -1867,10 +1843,6 @@ recherche.addEventListener("input", () => {
   afficherSectionsProduits();
 });
 
-filtreCategorie.addEventListener("change", () => {
-  afficherProduits();
-  afficherSectionsProduits();
-});
 
 // Le carrousel s'arrête pendant une interaction avec l'utilisateur.
 zone.addEventListener("pointerenter", arreterCarrouselWeb);
