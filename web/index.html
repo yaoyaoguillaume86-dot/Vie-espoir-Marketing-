@@ -904,6 +904,7 @@ async function partagerProduitBoutique(produit) {
           return;
         }
       } catch (erreurPhoto) {
+        if (erreurPhoto && erreurPhoto.name === "AbortError") return;
         console.warn("Partage photo impossible, bascule vers le lien :", erreurPhoto);
       }
     }
