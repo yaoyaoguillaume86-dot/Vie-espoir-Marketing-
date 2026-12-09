@@ -3835,6 +3835,16 @@ private fun afficherDetailProduit(produit: Produit) {
     )
 
     // ====================================================
+    // AVIS CLIENTS
+    // ====================================================
+
+    root.addView(
+        bouton("⭐ Voir les avis et donner une note") {
+            afficherAvisProduit(produit)
+        }
+    )
+
+    // ====================================================
     // AJOUTER AU PANIER
     // ====================================================
 
@@ -3879,6 +3889,318 @@ private fun afficherDetailProduit(produit: Produit) {
         scroll(root)
     )
 }
+// ========================================================
+// AVIS CLIENTS - NOTES, COMMENTAIRES ET MODERATION
+// COLLECTION FIRESTORE : AvisClients
+// ========================================================
+
+private fun afficherAvisProduit(produit: Produit) {
+    val utilisateur = FirebaseAuth.getInstance().currentUser
+    val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
+    val estAdminAvis = adminConnecte ||
+        (utilisateur != null && utilisateur.uid == uidAdmin)
+
+    val root = layoutBase()
+    val densite = resources.displayMetrics.density
+    fun dp(v: Int) = (v * densite).toInt()
+
+    root.addView(titre("⭐ Avis clients : " + produit.nom))
+
+    val resume = texte("Chargement des avis...", 15f, VERT)
+    root.addView(resume)
+
+    val listeAvis = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+    }
+    root.addView(listeAvis)
+
+    root.addView(
+        texte("Votre expérience compte !", 18f, VERT).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(18), 0, dp(6))
+        }
+    )
+
+    val champNom = EditText(this).apply {
+        hint = "Votre nom (facultatif)"
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        setSingleLine(true)
+    }
+    root.addView(champNom)
+
+    val choixNote = Spinner(this)
+    val optionsNotes = listOf(
+        "5 étoiles - Excellent",
+        "4 étoiles - Très bien",
+        "3 étoiles - Bien",
+        "2 étoiles - Moyen",
+        "1 étoile - Décevant"
+    )
+    choixNote.adapter = android.widget.ArrayAdapter(
+        this,
+        android.R.layout.simple_spinner_dropdown_item,
+        optionsNotes
+    )
+    root.addView(choixNote)
+
+    val champCommentaire = EditText(this).apply {
+        hint = "Écrivez votre commentaire (1000 caractères maximum)"
+        minLines = 3
+        maxLines = 6
+        inputType = InputType.TYPE_CLASS_TEXT or
+            InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+            InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+    }
+    root.addView(champCommentaire)
+
+    val boutonPublier = boutonVert("Publier mon avis") {}
+    root.addView(boutonPublier)
+
+    val message = texte("", 14f, VERT)
+    root.addView(message)
+
+    fun chargerListeAvis() {
+        listeAvis.removeAllViews()
+        resume.text = "Chargement des avis..."
+
+        var requete = db.collection("AvisClients")
+            .whereEqualTo("produitId", produit.id)
+
+        if (!estAdminAvis) {
+            requete = requete.whereEqualTo("visible", true)
+        }
+
+        requete.get()
+            .addOnSuccessListener { resultat ->
+                val documents = resultat.documents.sortedByDescending { document ->
+                    document.getTimestamp("dateCreation")?.toDate()?.time ?: 0L
+                }
+
+                val avisVisibles = documents.filter {
+                    it.getBoolean("visible") == true
+                }
+                val moyenne = if (avisVisibles.isNotEmpty()) {
+                    avisVisibles.map { (it.getLong("note") ?: 0L).toDouble() }.average()
+                } else 0.0
+
+                resume.text = if (avisVisibles.isNotEmpty()) {
+                    "★ " + "%.1f".format(java.util.Locale.FRANCE, moyenne) +
+                        "/5 — " + avisVisibles.size + " avis publiés"
+                } else {
+                    "☆☆☆☆☆ — Aucun avis publié pour le moment"
+                }
+
+                if (documents.isEmpty()) {
+                    listeAvis.addView(
+                        texte("Soyez le premier à donner votre avis sur ce produit.", 14f, Color.GRAY)
+                    )
+                }
+
+                documents.forEach { document ->
+                    val visible = document.getBoolean("visible") == true
+                    val nomClient = document.getString("clientNom").orEmpty()
+                        .ifBlank { "Client" }
+                    val note = (document.getLong("note") ?: 0L).toInt().coerceIn(1, 5)
+                    val commentaire = document.getString("commentaire").orEmpty()
+                    val reponse = document.getString("reponseAdmin").orEmpty()
+
+                    val carteAvis = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(12), dp(10), dp(12), dp(10))
+                        setBackgroundColor(
+                            if (visible) Color.rgb(245, 249, 246)
+                            else Color.rgb(239, 239, 239)
+                        )
+                    }
+
+                    carteAvis.addView(
+                        texte(
+                            nomClient + "  " + "★".repeat(note) + "☆".repeat(5 - note),
+                            15f,
+                            VERT
+                        )
+                    )
+                    carteAvis.addView(texte(commentaire, 14f, Color.DKGRAY))
+
+                    if (reponse.isNotBlank()) {
+                        carteAvis.addView(
+                            texte("Réponse de la boutique : " + reponse, 14f, VERT)
+                        )
+                    }
+
+                    if (estAdminAvis) {
+                        carteAvis.addView(
+                            texte(
+                                if (visible) "Avis visible par les clients" else "Avis masqué",
+                                12f,
+                                Color.GRAY
+                            )
+                        )
+
+                        val actions = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                        }
+
+                        actions.addView(
+                            bouton(if (visible) "Masquer" else "Afficher") {
+                                document.reference.update("visible", !visible)
+                                    .addOnSuccessListener { chargerListeAvis() }
+                                    .addOnFailureListener {
+                                        toast("Modification impossible : " + it.message)
+                                    }
+                            },
+                            LinearLayout.LayoutParams(0, dp(46), 1f)
+                        )
+
+                        actions.addView(
+                            bouton("Répondre") {
+                                val champReponse = EditText(this).apply {
+                                    hint = "Réponse officielle de la boutique"
+                                    setText(reponse)
+                                    minLines = 2
+                                }
+                                AlertDialog.Builder(this)
+                                    .setTitle("Répondre à l'avis")
+                                    .setView(champReponse)
+                                    .setNegativeButton("Annuler", null)
+                                    .setPositiveButton("Envoyer") { _, _ ->
+                                        document.reference.update(
+                                            "reponseAdmin",
+                                            champReponse.text.toString().trim()
+                                        ).addOnSuccessListener {
+                                            chargerListeAvis()
+                                        }.addOnFailureListener {
+                                            toast("Réponse impossible : " + it.message)
+                                        }
+                                    }
+                                    .show()
+                            },
+                            LinearLayout.LayoutParams(0, dp(46), 1f)
+                        )
+
+                        actions.addView(
+                            bouton("Supprimer") {
+                                AlertDialog.Builder(this)
+                                    .setTitle("Supprimer cet avis ?")
+                                    .setMessage("Cette suppression est définitive.")
+                                    .setNegativeButton("Annuler", null)
+                                    .setPositiveButton("Supprimer") { _, _ ->
+                                        document.reference.delete()
+                                            .addOnSuccessListener { chargerListeAvis() }
+                                            .addOnFailureListener {
+                                                toast("Suppression impossible : " + it.message)
+                                            }
+                                    }
+                                    .show()
+                            },
+                            LinearLayout.LayoutParams(0, dp(46), 1f)
+                        )
+
+                        carteAvis.addView(actions)
+                    }
+
+                    if (estAdminAvis && !visible) {
+                        carteAvis.addView(
+                            texte(
+                                "Avis masqué — visible uniquement par l'administration.",
+                                12f,
+                                Color.GRAY
+                            )
+                        )
+                    }
+
+                    val separateur = View(this).apply {
+                        setBackgroundColor(Color.rgb(225, 232, 226))
+                    }
+                    listeAvis.addView(carteAvis)
+                    listeAvis.addView(
+                        separateur,
+                        LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            dp(1)
+                        )
+                    )
+                }
+            }
+            .addOnFailureListener { erreur ->
+                resume.text = "Impossible de charger les avis : " + erreur.message
+            }
+    }
+
+    boutonPublier.setOnClickListener {
+        val commentaire = champCommentaire.text.toString().trim()
+        val nomClient = champNom.text.toString().trim()
+        val note = 5 - choixNote.selectedItemPosition
+
+        if (commentaire.isBlank()) {
+            champCommentaire.error = "Écrivez votre commentaire"
+            return@setOnClickListener
+        }
+        if (commentaire.length > 1000) {
+            champCommentaire.error = "1000 caractères maximum"
+            return@setOnClickListener
+        }
+
+        boutonPublier.isEnabled = false
+        message.text = "Enregistrement de votre avis..."
+
+        fun enregistrerAvis(uid: String) {
+            if (uid.isBlank()) {
+                message.text = "Impossible d'identifier votre session."
+                boutonPublier.isEnabled = true
+                return
+            }
+
+            val avis = hashMapOf<String, Any>(
+                "produitId" to produit.id,
+                "clientId" to uid,
+                "clientNom" to nomClient,
+                "note" to note,
+                "commentaire" to commentaire,
+                "dateCreation" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+                "visible" to true,
+                "reponseAdmin" to ""
+            )
+
+            db.collection("AvisClients")
+                .add(avis)
+                .addOnSuccessListener {
+                    champCommentaire.text.clear()
+                    message.text = "Merci ! Votre avis a été publié."
+                    boutonPublier.isEnabled = true
+                    chargerListeAvis()
+                }
+                .addOnFailureListener { erreur ->
+                    message.text = "Publication impossible : " + erreur.message
+                    boutonPublier.isEnabled = true
+                }
+        }
+
+        val utilisateurActuel = FirebaseAuth.getInstance().currentUser
+        if (utilisateurActuel != null) {
+            enregistrerAvis(utilisateurActuel.uid)
+        } else {
+            FirebaseAuth.getInstance().signInAnonymously()
+                .addOnSuccessListener { resultat ->
+                    enregistrerAvis(resultat.user?.uid.orEmpty())
+                }
+                .addOnFailureListener { erreur ->
+                    message.text = "Connexion impossible : " + erreur.message
+                    boutonPublier.isEnabled = true
+                }
+        }
+    }
+
+    root.addView(
+        bouton("⬅️ Retour au produit") {
+            afficherDetailProduit(produit)
+        }
+    )
+
+    chargerListeAvis()
+    setContentView(scroll(root))
+}
+
 // ========================================================
 // ========================================================
 // OUVERTURE DIRECTE D'UN PRODUIT
