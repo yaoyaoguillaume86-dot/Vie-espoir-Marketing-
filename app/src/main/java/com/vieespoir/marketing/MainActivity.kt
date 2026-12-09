@@ -10756,8 +10756,18 @@ val abonnements = creerCarte(
     ajouterLigne(produits, commandes)
 
     ajouterLigne(notifications, finances)
+
+    val statistiques = creerCarte(
+        "📈",
+        "Statistiques",
+        "Visiteurs, vendeurs et activité",
+        android.graphics.Color.rgb(14, 116, 144)
+    ) {
+        afficherStatistiquesAdmin()
+    }
+
+    ajouterLigne(livreurs, statistiques)
     ajouterLigne(
-        livreurs,
         creerCarte(
             "📋",
             "Missions",
@@ -10765,6 +10775,14 @@ val abonnements = creerCarte(
             android.graphics.Color.rgb(5, 120, 100)
         ) {
             afficherLivreursAdmin()
+        },
+        creerCarte(
+            "📊",
+            "Suivi des ventes",
+            "Commandes et revenus",
+            android.graphics.Color.rgb(8, 145, 178)
+        ) {
+            afficherFinancesAdmin()
         }
     )
 
@@ -10830,6 +10848,159 @@ val abonnements = creerCarte(
     marquerPagePrincipaleEspace("ADMIN")
 }
 
+
+private fun afficherStatistiquesAdmin() {
+    val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
+    val utilisateur = FirebaseAuth.getInstance().currentUser
+    if (utilisateur == null || utilisateur.uid != uidAdmin) {
+        afficherConnexionAdmin()
+        return
+    }
+
+    val root = layoutBase()
+    root.addView(titre("📈 STATISTIQUES DE LA BOUTIQUE"))
+    root.addView(texte(
+        "Suivi des visites du site web, des vendeurs, des produits consultés et des commandes.",
+        15f,
+        TEXTE
+    ))
+    root.addView(bouton("⬅ RETOUR À L'ADMINISTRATION") {
+        afficherAdministration()
+    })
+
+    val chargement = texte("Chargement des statistiques...", 15f)
+    root.addView(chargement)
+    val zoneResultats = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+    }
+    root.addView(zoneResultats)
+    viderHistoriqueEtAfficher(scroll(root))
+
+    val maintenant = System.currentTimeMillis()
+    val debutJour = java.util.Calendar.getInstance().apply {
+        set(java.util.Calendar.HOUR_OF_DAY, 0)
+        set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 0)
+        set(java.util.Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val debutSemaine = maintenant - 7L * 24L * 60L * 60L * 1000L
+    val debutMois = maintenant - 30L * 24L * 60L * 60L * 1000L
+
+    var visitesAujourdHui = 0
+    var visitesSemaine = 0
+    var visitesMois = 0
+    var visiteursUniquesMois = 0
+    var consultationsProduitsMois = 0
+    var nombreVendeurs = 0
+    var vendeursActifs = 0
+    var nombreCommandes = 0
+    val erreurs = mutableListOf<String>()
+    var reponses = 0
+
+    fun afficherSiTermine() {
+        reponses++
+        if (reponses < 3) return
+
+        chargement.text = ""
+        zoneResultats.removeAllViews()
+
+        fun ligneStatistique(libelle: String, valeur: String) {
+            val carte = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(18, 15, 18, 15)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    cornerRadius = 16f
+                    setStroke(1, Color.rgb(225, 235, 228))
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(0, 6, 0, 6) }
+            }
+            carte.addView(texte(valeur, 23f, VERT))
+            carte.addView(texte(libelle, 14f, TEXTE))
+            zoneResultats.addView(carte)
+        }
+
+        zoneResultats.addView(texte("🌐 VISITES DU SITE WEB", 17f, VERT))
+        ligneStatistique("Visites aujourd'hui", visitesAujourdHui.toString())
+        ligneStatistique("Visites sur les 7 derniers jours", visitesSemaine.toString())
+        ligneStatistique("Visites sur les 30 derniers jours", visitesMois.toString())
+        ligneStatistique("Visiteurs distincts sur les 30 derniers jours", visiteursUniquesMois.toString())
+
+        zoneResultats.addView(texte("🛍️ ACTIVITÉ DE LA BOUTIQUE", 17f, VERT))
+        ligneStatistique("Vendeurs inscrits", nombreVendeurs.toString())
+        ligneStatistique("Vendeurs validés / actifs", vendeursActifs.toString())
+        ligneStatistique("Produits consultés sur les 30 derniers jours", consultationsProduitsMois.toString())
+        ligneStatistique("Commandes enregistrées", nombreCommandes.toString())
+
+        if (erreurs.isNotEmpty()) {
+            zoneResultats.addView(texte(
+                "Certaines données n'ont pas pu être chargées : " + erreurs.joinToString(" ; "),
+                13f
+            ))
+        }
+        zoneResultats.addView(texte(
+            "Les visites sont comptabilisées à partir de l'installation du suivi sur le site. Les anciennes visites ne peuvent pas être reconstituées.",
+            13f
+        ))
+    }
+
+    FirebaseFirestore.getInstance().collection("StatistiquesVisites").get()
+        .addOnSuccessListener { resultat ->
+            val visiteurs = mutableSetOf<String>()
+            for (doc in resultat.documents) {
+                val type = (doc.getString("type") ?: "page_view").lowercase(Locale.ROOT)
+                val date = when (val valeur = doc.get("createdAt")) {
+                    is com.google.firebase.Timestamp -> valeur.toDate().time
+                    is Number -> valeur.toLong()
+                    else -> 0L
+                }
+                if (type == "page_view" && date > 0L) {
+                    if (date >= debutJour) visitesAujourdHui++
+                    if (date >= debutSemaine) visitesSemaine++
+                    if (date >= debutMois) {
+                        visitesMois++
+                        doc.getString("visitorId")?.takeIf { it.isNotBlank() }?.let { visiteurs.add(it) }
+                    }
+                } else if (type == "product_view" && date >= debutMois) {
+                    consultationsProduitsMois++
+                }
+            }
+            visiteursUniquesMois = visiteurs.size
+            afficherSiTermine()
+        }
+        .addOnFailureListener { erreur ->
+            erreurs.add("visites (" + (erreur.localizedMessage ?: "accès refusé") + ")")
+            afficherSiTermine()
+        }
+
+    FirebaseFirestore.getInstance().collection("Comptes").get()
+        .addOnSuccessListener { resultat ->
+            val vendeurs = resultat.documents.filter { doc ->
+                (doc.getString("role") ?: doc.getString("type") ?: "")
+                    .trim().equals("vendeur", ignoreCase = true)
+            }
+            nombreVendeurs = vendeurs.size
+            vendeursActifs = vendeurs.count { it.getBoolean("valide") == true }
+            afficherSiTermine()
+        }
+        .addOnFailureListener { erreur ->
+            erreurs.add("vendeurs (" + (erreur.localizedMessage ?: "accès refusé") + ")")
+            afficherSiTermine()
+        }
+
+    FirebaseFirestore.getInstance().collection("Commandes").get()
+        .addOnSuccessListener { resultat ->
+            nombreCommandes = resultat.size()
+            afficherSiTermine()
+        }
+        .addOnFailureListener { erreur ->
+            erreurs.add("commandes (" + (erreur.localizedMessage ?: "accès refusé") + ")")
+            afficherSiTermine()
+        }
+}
 
 private fun afficherFinancesAdmin() {
     val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
