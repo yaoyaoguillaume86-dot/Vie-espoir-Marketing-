@@ -865,7 +865,7 @@ async function partagerProduitBoutique(produit) {
     ? Number(produit.prix).toLocaleString("fr-FR") + " F CFA"
     : "Prix à confirmer";
   const texte = produit.nom + " — " + prix +
-    "\\nDécouvrez ce produit sur VIE ESPOIR MARKETING : " + lien;
+    "\nDécouvrez ce produit sur VIE ESPOIR MARKETING : " + lien;
   try {
     if (navigator.share) {
       await navigator.share({ title: produit.nom + " | Vie Espoir Marketing", text: texte, url: lien });
