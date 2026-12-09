@@ -708,7 +708,62 @@ async function assurerConnexion() {
   } finally {
     connexionEnCours = null;
   }
+
 }
+
+// ==============================================
+// SUIVI DES VISITES ET DES CONSULTATIONS PRODUITS
+// Les identifiants sont anonymes ; aucune donnée personnelle n'est envoyée.
+// ==============================================
+
+function obtenirSessionStatistiques() {
+  let sessionId = sessionStorage.getItem("vem_stats_session_id");
+  if (!sessionId) {
+    sessionId = (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : "session-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    sessionStorage.setItem("vem_stats_session_id", sessionId);
+  }
+  return sessionId;
+}
+
+async function enregistrerStatistiqueBoutique(type, details = {}) {
+  try {
+    const utilisateur = await assurerConnexion();
+    const sessionId = obtenirSessionStatistiques();
+    const cle = "vem_stats_" + type + "_" + (details.productId || "boutique");
+    if (sessionStorage.getItem(cle)) return;
+
+    await addDoc(collection(db, "StatistiquesVisites"), {
+      type,
+      visitorId: utilisateur.uid,
+      sessionId,
+      pagePath: window.location.pathname,
+      pageTitle: document.title,
+      productId: details.productId || "",
+      productName: details.productName || "",
+      createdAt: serverTimestamp()
+    });
+    sessionStorage.setItem(cle, "1");
+  } catch (erreur) {
+    console.warn("Enregistrement des statistiques impossible :", erreur);
+  }
+}
+
+const observateurConsultationsProduits =
+  typeof IntersectionObserver !== "undefined"
+    ? new IntersectionObserver(entrees => {
+        entrees.forEach(entree => {
+          if (!entree.isIntersecting || entree.intersectionRatio < 0.55) return;
+          const carte = entree.target;
+          observateurConsultationsProduits.unobserve(carte);
+          enregistrerStatistiqueBoutique("product_view", {
+            productId: carte.dataset.productId || "",
+            productName: carte.dataset.productName || ""
+          });
+        });
+      }, { threshold: [0.55] })
+    : null;
 
 // ==============================================
 // CATEGORIES AUTOMATIQUES DEPUIS LES PRODUITS FIRESTORE
@@ -887,6 +942,11 @@ function afficherProduits() {
 function creerCarteCatalogue(produit) {
   const carte = document.createElement("article");
   carte.className = "produit";
+  carte.dataset.productId = String(produit.id || "");
+  carte.dataset.productName = String(produit.nom || "");
+  if (observateurConsultationsProduits) {
+    observateurConsultationsProduits.observe(carte);
+  }
 
   const image = document.createElement("img");
   const photo = produit.images.find(url => typeof url === "string" && /^https:\/\//i.test(url));
@@ -1855,6 +1915,8 @@ zone.addEventListener("touchend", () => setTimeout(demarrerCarrouselWeb, 1800), 
 // ==============================================
 // DEMARRAGE
 // ==============================================
+
+enregistrerStatistiqueBoutique("page_view");
 
 afficherPanier();
 
