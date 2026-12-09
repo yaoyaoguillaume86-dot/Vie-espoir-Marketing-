@@ -592,11 +592,16 @@ override fun onCreate(savedInstanceState: Bundle?) {
             }
             ?.lastPathSegment
 
-    // Firebase Auth conserve la session sur l'appareil.
-    // Au redémarrage, restaurer directement l'espace correspondant au rôle.
-    if (FirebaseAuth.getInstance().currentUser == null) {
-        afficherAccueil()
-    } else {
+    // Toujours ouvrir la page d'accueil publique au démarrage.
+    // Firebase Auth conserve la session : on recharge le profil en arrière-plan,
+    // sans rediriger automatiquement vers l'espace administrateur/vendeur/livreur.
+    val utilisateurFirebase = FirebaseAuth.getInstance().currentUser
+    if (utilisateurFirebase != null) {
+        compteConnecteId = utilisateurFirebase.uid
+        adminConnecte = utilisateurFirebase.uid == "1kpZWN50IHhvz4y4OxS60MVjckx1"
+    }
+    afficherAccueil()
+    if (utilisateurFirebase != null) {
         restaurerSessionFirebase()
     }
 
@@ -615,10 +620,12 @@ override fun onCreate(savedInstanceState: Bundle?) {
  * Restaure la session Firebase déjà ouverte sans redemander les identifiants.
  * Une erreur réseau ne déconnecte jamais l'utilisateur : il peut réessayer.
  */
-private fun restaurerSessionFirebase() {
+private fun restaurerSessionFirebase(apresChargement: (() -> Unit)? = null) {
     val utilisateur = FirebaseAuth.getInstance().currentUser
     if (utilisateur == null) {
-        afficherAccueil()
+        compteConnecteId = ""
+        adminConnecte = false
+        apresChargement?.invoke()
         return
     }
 
@@ -629,23 +636,18 @@ private fun restaurerSessionFirebase() {
         compteConnecteId = uid
         adminConnecte = true
         prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
-        afficherAdministration()
+        apresChargement?.invoke()
         return
     }
-
-    val attente = layoutBase()
-    attente.addView(titre("🔐 Restauration de votre session"))
-    attente.addView(texte("Vérification de votre compte VIE ESPOIR MARKETING...", 15f))
-    setContentView(scroll(attente))
 
     db.collection("Comptes").document(uid).get()
         .addOnSuccessListener { document ->
             if (!document.exists()) {
-                FirebaseAuth.getInstance().signOut()
-                compteConnecteId = ""
-                prefs.edit().remove(CONNECTED_ACCOUNT).apply()
-                toast("Profil introuvable. Veuillez vous reconnecter.")
-                afficherAccueil()
+                // Ne pas déconnecter Firebase si le profil Firestore est momentanément absent.
+                compteConnecteId = uid
+                prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
+                Log.w("SESSION", "Profil Firestore introuvable pour la session $uid")
+                apresChargement?.invoke()
                 return@addOnSuccessListener
             }
 
@@ -656,12 +658,13 @@ private fun restaurerSessionFirebase() {
                 ).trim().lowercase(Locale.ROOT)
 
             if (role !in listOf("client", "vendeur", "livreur")) {
-                toast("Rôle du compte non reconnu. Contactez l'administrateur.")
-                afficherCompte()
+                Log.w("SESSION", "Rôle non reconnu pour la session $uid")
+                apresChargement?.invoke()
                 return@addOnSuccessListener
             }
 
             compteConnecteId = uid
+            adminConnecte = false
             prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
 
             val compte = Compte(
@@ -689,26 +692,15 @@ private fun restaurerSessionFirebase() {
             comptes.removeAll { it.id == uid }
             comptes.add(compte)
 
-            when (role) {
-                "vendeur" -> afficherEspaceVendeur()
-                "livreur" -> afficherEspaceLivreur()
-                else -> afficherAccueil()
-            }
+            // Important : le chargement du profil ne change jamais l'écran affiché.
+            apresChargement?.invoke()
         }
         .addOnFailureListener { erreur ->
-            Log.e("SESSION", "Restauration de session impossible", erreur)
-            attente.removeAllViews()
-            attente.addView(titre("Session conservée"))
-            attente.addView(texte(
-                "Votre compte est toujours connecté. La vérification du profil a échoué à cause d'un problème réseau ou d'autorisation. Réessayez sans vous déconnecter.",
-                15f
-            ))
-            attente.addView(boutonVert("🔄 Réessayer") { restaurerSessionFirebase() })
-            attente.addView(bouton("Continuer vers l'accueil") { afficherAccueil() })
-            toast("Session conservée : impossible de charger le profil.")
+            Log.e("SESSION", "Restauration du profil impossible ; session conservée", erreur)
+            // La session Firebase reste ouverte et l'accueil reste affiché.
+            apresChargement?.invoke()
         }
 }
-
 private fun installerDiagnosticCrash() {
     val gestionnairePrecedent =
         Thread.getDefaultUncaughtExceptionHandler()
@@ -7885,17 +7877,55 @@ private fun afficherMesProduitsVendeur() {
 // COMPTE  
 // ========================================================  
 
-private fun afficherCompte() {
+private fun afficherCompte(profilVerificationTerminee: Boolean = false) {
+
+    val utilisateurFirebase = FirebaseAuth.getInstance().currentUser
+    val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
+
+    // Si la session Firebase existe mais que le profil n'est pas encore chargé,
+    // récupérer le profil au moment où l'utilisateur ouvre « Mon compte ».
+    if (utilisateurFirebase != null &&
+        utilisateurFirebase.uid != uidAdmin &&
+        compteActuel() == null &&
+        !profilVerificationTerminee
+    ) {
+        val attente = layoutBase()
+        attente.addView(titre("👤 Mon compte"))
+        attente.addView(texte("Vérification de votre session...", 16f))
+        setContentView(scroll(attente))
+        restaurerSessionFirebase { afficherCompte(true) }
+        return
+    }
 
     val compte = compteActuel()
     val root = layoutBase()
     root.addView(titre("👤 Mon compte"))
 
-    if (compte == null) {
-        root.addView(texte("Vous n'êtes pas connecté.", 18f).apply {
+    if (utilisateurFirebase?.uid == uidAdmin || adminConnecte) {
+        adminConnecte = true
+        compteConnecteId = uidAdmin
+        root.addView(texte("Votre session administrateur est active.", 17f, VERT))
+        root.addView(boutonVert("🛡️ OUVRIR L'ESPACE ADMINISTRATEUR") {
+            afficherAdministration()
+        })
+        root.addView(bouton("🚪 Se déconnecter") { deconnecter() })
+    } else if (compte == null) {
+        root.addView(texte(
+            if (utilisateurFirebase != null)
+                "Votre session est conservée, mais votre profil n'a pas pu être chargé. Réessayez."
+            else
+                "Vous n'êtes pas connecté.",
+            18f
+        ).apply {
             gravity = Gravity.CENTER
         })
-        root.addView(boutonVert("🔐 Se connecter") { afficherConnexion() })
+        if (utilisateurFirebase != null) {
+            root.addView(boutonVert("🔄 Réessayer") {
+                restaurerSessionFirebase { afficherCompte(true) }
+            })
+        } else {
+            root.addView(boutonVert("🔐 Se connecter") { afficherConnexion() })
+        }
         root.addView(bouton("➕ Créer un compte") { afficherCreationCompte() })
     } else {
         val role = compte.type.trim().lowercase(Locale.ROOT)
