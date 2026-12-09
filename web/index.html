@@ -966,58 +966,26 @@ function afficherSectionsProduits() {
 
   const terme = recherche.value.trim().toLowerCase();
   const categorie = filtreCategorie.value;
+
+  // Un seul catalogue : les produits ne sont pas répétés par catégorie.
+  // Le client choisit une catégorie dans le filtre en haut de la boutique.
   const liste = produits.filter(p =>
     p.nom.toLowerCase().includes(terme) &&
     (!categorie || p.categorie.toLowerCase().includes(categorie.toLowerCase()))
   );
 
-  if (!liste.length) return;
-
-  function ajouterTitre(titre, sousTitre) {
-    const section = document.createElement("section");
-    section.className = "section-liste-produits";
-    const heading = document.createElement("h2");
-    heading.textContent = titre;
-    const subtitle = document.createElement("p");
-    subtitle.className = "sous-titre";
-    subtitle.textContent = sousTitre;
-    section.append(heading, subtitle);
-    zoneSectionsProduits.appendChild(section);
-    return section;
+  if (!liste.length) {
+    const vide = document.createElement("p");
+    vide.className = "sous-titre";
+    vide.textContent = "Aucun produit ne correspond à votre recherche.";
+    zoneSectionsProduits.appendChild(vide);
+    return;
   }
 
-  // La vitrine du haut attire le regard. Juste en dessous,
-  // le catalogue complet se déroule verticalement comme dans l'application.
-  const sectionTous = ajouterTitre(
-    "🛍️ TOUS NOS PRODUITS",
-    "Faites défiler la page vers le bas pour découvrir toute la boutique."
-  );
   const grille = document.createElement("div");
   grille.className = "grille-produits";
   liste.forEach(produit => grille.appendChild(creerCarteCatalogue(produit)));
-  sectionTous.appendChild(grille);
-
-  const groupes = new Map();
-  liste.forEach(produit => {
-    const nomCategorie = (produit.categorie || "").trim() || "Autres produits";
-    if (!groupes.has(nomCategorie)) groupes.set(nomCategorie, []);
-    groupes.get(nomCategorie).push(produit);
-  });
-
-  if (groupes.size > 1) {
-    for (const [nomCategorie, produitsCategorie] of groupes) {
-      const section = ajouterTitre(
-        "📂 " + nomCategorie,
-        produitsCategorie.length + " produit(s) dans cette catégorie."
-      );
-      const grilleCategorie = document.createElement("div");
-      grilleCategorie.className = "grille-produits";
-      produitsCategorie.forEach(produit =>
-        grilleCategorie.appendChild(creerCarteCatalogue(produit))
-      );
-      section.appendChild(grilleCategorie);
-    }
-  }
+  zoneSectionsProduits.appendChild(grille);
 }
 
 // ==============================================
