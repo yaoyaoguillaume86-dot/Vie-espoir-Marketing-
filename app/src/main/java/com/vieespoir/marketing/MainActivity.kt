@@ -469,7 +469,8 @@ private fun marquerPagePrincipaleEspace(type: String) {
 }
 
 override fun onBackPressed() {
-    dernierAppuiRetour = 0L
+    // Ne pas réinitialiser dernierAppuiRetour ici : il doit conserver
+    // l'heure du premier appui pour détecter le deuxième appui sous 2 secondes.
 
     // Depuis une sous-page, revenir au tableau de bord du même espace.
     if (espaceNavigationActuel != null && !pagePrincipaleEspaceVisible) {
