@@ -383,6 +383,7 @@ private var compteConnecteId = ""
 private var imageProduit = ""
 private val imagesProduit = ArrayList<String>()
 private var videoProduit = ""
+private var videoMiniatureProduit = ""
   
 private val VIDEO_CAMERA_REQUEST = 103
 private val VIDEO_GALLERY_REQUEST = 104
@@ -968,6 +969,33 @@ private fun toast(
      }
  }
 
+ // Crée une image fixe à partir de la première image de la vidéo.
+ private fun extraireMiniatureVideo(cheminVideo: String): String {
+     if (cheminVideo.isBlank()) return ""
+     return try {
+         val retriever = android.media.MediaMetadataRetriever()
+         try {
+             retriever.setDataSource(cheminVideo)
+             val bitmap = retriever.getFrameAtTime(
+                 1_000_000L,
+                 android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+             ) ?: retriever.getFrameAtTime(0L)
+             if (bitmap == null) return ""
+             val fichier = File(cacheDir, "miniature_video_${System.currentTimeMillis()}.jpg")
+             FileOutputStream(fichier).use { sortie ->
+                 bitmap.compress(Bitmap.CompressFormat.JPEG, 88, sortie)
+             }
+             bitmap.recycle()
+             fichier.absolutePath
+         } finally {
+             retriever.release()
+         }
+     } catch (e: Exception) {
+         Log.e("MINIATURE_VIDEO", "Impossible d'extraire l'image de la vidéo", e)
+         ""
+     }
+ }
+
  // 6. RECUPERATION DES PHOTOS ET VIDEOS
  // ATTENTION : UN SEUL onActivityResult DANS LA CLASSE
 
@@ -1048,8 +1076,9 @@ private fun toast(
 
              if (uri != null) {
                  videoProduit = copierUriVersFichier(uri, "video")
+                 videoMiniatureProduit = extraireMiniatureVideo(videoProduit)
                  mettreAJourStatutMedias()
-                 toast("Vidéo enregistrée")
+                 toast("Vidéo enregistrée avec son aperçu")
              } else {
                  toast("Aucune vidéo récupérée")
              }
@@ -1060,8 +1089,9 @@ private fun toast(
 
              if (uri != null) {
                  videoProduit = copierUriVersFichier(uri, "video")
+                 videoMiniatureProduit = extraireMiniatureVideo(videoProduit)
                  mettreAJourStatutMedias()
-                 toast("Vidéo sélectionnée")
+                 toast("Vidéo sélectionnée avec son aperçu")
              }
          }
      }
@@ -2252,6 +2282,7 @@ private fun chargerProduitsFirebase() {
                     description = description,
                     images = images,
                     videoUrl = donnees["videoUrl"]?.toString() ?: "",
+                    videoMiniature = donnees["videoMiniature"]?.toString() ?: "",
                     vendeur = vendeur,
                     entreprise = entreprise,
                     vendeurId = vendeurId,
@@ -3606,27 +3637,78 @@ private fun afficherDetailProduit(produit: Produit) {
             }
         )
 
-        val lecteurVideo = VideoView(this).apply {
+        // Le lecteur garde un format vidéo, avec une miniature visible
+        // pendant le chargement afin d'éviter un écran noir avec seulement le son.
+        val cadreVideo = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 dp(230)
-            ).apply {
-                setMargins(0, dp(4), 0, dp(12))
-            }
+            ).apply { setMargins(0, dp(4), 0, dp(12)) }
+            setBackgroundColor(Color.BLACK)
+        }
+
+        val lecteurVideo = VideoView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
             setBackgroundColor(Color.BLACK)
             contentDescription = "Vidéo de présentation de ${produit.nom}"
         }
 
+        val apercuVideo = ImageView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setBackgroundColor(Color.BLACK)
+            contentDescription = "Aperçu de la vidéo de ${produit.nom}"
+        }
+
+        val sourceApercu = produit.videoMiniature.ifBlank { photos.firstOrNull().orEmpty() }
+        if (sourceApercu.isNotBlank()) chargerImageProduit(apercuVideo, sourceApercu)
+
+        val iconeLecture = TextView(this).apply {
+            text = "▶"
+            textSize = 30f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(Color.argb(185, 20, 100, 50))
+            }
+            layoutParams = FrameLayout.LayoutParams(dp(62), dp(62), Gravity.CENTER)
+        }
+
+        cadreVideo.addView(lecteurVideo)
+        cadreVideo.addView(apercuVideo)
+        cadreVideo.addView(iconeLecture)
+
         val commandesVideo = MediaController(this)
         commandesVideo.setAnchorView(lecteurVideo)
         lecteurVideo.setMediaController(commandesVideo)
-        lecteurVideo.setVideoURI(Uri.parse(produit.videoUrl))
+        lecteurVideo.setOnPreparedListener { media ->
+            media.isLooping = false
+            apercuVideo.visibility = View.GONE
+            iconeLecture.visibility = View.GONE
+            lecteurVideo.start()
+        }
         lecteurVideo.setOnErrorListener { _, _, _ ->
             toast("Impossible de lire cette vidéo. Vérifiez votre connexion.")
-            true
+            false
+        }
+        lecteurVideo.setVideoURI(Uri.parse(produit.videoUrl))
+
+        // Toucher l'aperçu lance la lecture si elle n'a pas encore commencé.
+        apercuVideo.setOnClickListener {
+            if (!lecteurVideo.isPlaying) lecteurVideo.start()
+        }
+        iconeLecture.setOnClickListener {
+            if (!lecteurVideo.isPlaying) lecteurVideo.start()
         }
 
-        root.addView(lecteurVideo)
+        root.addView(cadreVideo)
     }
 
     // ====================================================
@@ -4945,6 +5027,7 @@ private fun afficherAjouterProduit() {
     imagesProduit.clear()
     imageProduit = ""
     videoProduit = ""
+    videoMiniatureProduit = ""
 
     val root = layoutBase()
 
@@ -5157,6 +5240,11 @@ private fun afficherAjouterProduit() {
                         else envoyerVideoCloudinary(videoProduit)
                     } else ""
 
+                    val miniatureEnLigne = if (videoMiniatureProduit.isNotBlank()) {
+                        if (videoMiniatureProduit.startsWith("https://") || videoMiniatureProduit.startsWith("http://")) videoMiniatureProduit
+                        else envoyerPhotoCloudinary(videoMiniatureProduit)
+                    } else ""
+
                     val donnees = hashMapOf<String, Any>(
                         "id" to nouveauProduit.id,
                         "nom" to nouveauProduit.nom,
@@ -5166,7 +5254,7 @@ private fun afficherAjouterProduit() {
                         "description" to nouveauProduit.description,
                         "images" to imagesEnLigne,
                         "videoUrl" to videoEnLigne,
-                        "videoMiniature" to "",
+                        "videoMiniature" to miniatureEnLigne,
                         "vendeur" to nouveauProduit.vendeur,
                         "entreprise" to nouveauProduit.entreprise,
                         "vendeurId" to nouveauProduit.vendeurId,
@@ -5180,6 +5268,7 @@ private fun afficherAjouterProduit() {
                                 nouveauProduit.images.clear()
                                 nouveauProduit.images.addAll(imagesEnLigne)
                                 nouveauProduit.videoUrl = videoEnLigne
+                                nouveauProduit.videoMiniature = miniatureEnLigne
                                 nouveauProduit.actif = nouveauProduit.stock > 0
                                 produits.add(nouveauProduit)
                                 sauvegarderProduitsLocalement()
@@ -12139,6 +12228,8 @@ private fun sauvegarderProduitsLocalement() {
                 put("stock", produit.stock)
                 put("description", produit.description)
                 put("images", images)
+                put("videoUrl", produit.videoUrl)
+                put("videoMiniature", produit.videoMiniature)
                 put("vendeur", produit.vendeur)
                 put("entreprise", produit.entreprise)
             }
