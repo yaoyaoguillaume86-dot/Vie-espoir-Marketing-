@@ -329,6 +329,29 @@ button:disabled {
   .grille-produits .produit { padding:7px; }
 }
 
+
+/* AVIS CLIENTS */
+.avis-modal[hidden] { display:none !important; }
+.avis-modal { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; padding:14px; background:rgba(0,0,0,.62); }
+.avis-dialog { width:min(100%,650px); max-height:92vh; overflow:auto; background:#fff; border-radius:18px; padding:18px; box-shadow:0 15px 50px rgba(0,0,0,.28); }
+.avis-entete { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.avis-entete h2 { margin:0; color:#1c3028; font-size:21px; }
+.avis-fermer { background:#68756b; padding:8px 13px; }
+.avis-resume { margin:12px 0; padding:12px; border-radius:12px; background:#f2f7f3; }
+.avis-etoiles { color:#e4a500; letter-spacing:2px; font-size:18px; }
+.avis-ligne { padding:12px 0; border-bottom:1px solid #e8ece8; }
+.avis-ligne p { margin:6px 0; overflow-wrap:anywhere; }
+.avis-meta { color:#707471; font-size:12px; }
+.avis-admin-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.avis-admin-actions button { font-size:13px; padding:8px 10px; }
+.avis-admin-zone { margin:12px 0; padding:12px; border:1px solid #dce8df; border-radius:12px; background:#f8fbf8; }
+.avis-admin-zone[hidden] { display:none !important; }
+.avis-form { margin-top:15px; padding-top:12px; border-top:1px solid #e8ece8; }
+.avis-form label { display:block; font-weight:700; margin-top:8px; }
+.avis-form textarea { min-height:90px; }
+.avis-note { color:#66736a; font-size:13px; }
+.avis-vide { color:#707471; padding:14px 0; }
+@media(max-width:420px) { .avis-dialog { padding:13px; } }
 </style>
 </head>
 
@@ -458,6 +481,53 @@ button:disabled {
 
 </section>
 
+
+<section id="modalAvis" class="avis-modal" hidden aria-modal="true" role="dialog" aria-labelledby="avisTitre">
+  <div class="avis-dialog">
+    <div class="avis-entete">
+      <h2 id="avisTitre">Avis clients</h2>
+      <button type="button" id="fermerAvis" class="avis-fermer" aria-label="Fermer">✕</button>
+    </div>
+    <div id="avisVideoProduit"></div>
+    <div id="avisResume" class="avis-resume">Chargement des avis...</div>
+    <div id="listeAvis"></div>
+
+    <div class="avis-admin-zone">
+      <strong>Administration des avis</strong>
+      <p id="avisAdminEtat" class="avis-note">Connectez-vous avec votre compte administrateur pour modérer les avis.</p>
+      <div id="avisAdminConnexion">
+        <label for="avisAdminEmail">E-mail administrateur</label>
+        <input id="avisAdminEmail" type="email" autocomplete="username" placeholder="Adresse e-mail">
+        <label for="avisAdminMotDePasse">Mot de passe</label>
+        <input id="avisAdminMotDePasse" type="password" autocomplete="current-password" placeholder="Mot de passe">
+        <button type="button" id="avisAdminConnexionBtn">Se connecter comme administrateur</button>
+      </div>
+      <div id="avisAdminActif" hidden>
+        <span class="succes">Mode modération activé.</span>
+        <button type="button" id="avisAdminDeconnexion" style="background:#777">Déconnexion administrateur</button>
+      </div>
+    </div>
+
+    <form id="formAvis" class="avis-form">
+      <h3>Donnez votre avis sur ce produit</h3>
+      <label for="avisNom">Votre nom (facultatif)</label>
+      <input id="avisNom" type="text" maxlength="80" placeholder="Votre nom">
+      <label for="avisNote">Votre note</label>
+      <select id="avisNote" required>
+        <option value="5">★★★★★ — Excellent</option>
+        <option value="4">★★★★☆ — Très bien</option>
+        <option value="3">★★★☆☆ — Bien</option>
+        <option value="2">★★☆☆☆ — Moyen</option>
+        <option value="1">★☆☆☆☆ — Décevant</option>
+      </select>
+      <label for="avisCommentaire">Votre commentaire</label>
+      <textarea id="avisCommentaire" maxlength="1000" required placeholder="Partagez votre expérience (1000 caractères maximum)"></textarea>
+      <p class="avis-note">Votre avis sera publié après son enregistrement. Évitez de partager des informations personnelles.</p>
+      <button type="submit" id="envoyerAvis">Publier mon avis</button>
+      <p id="avisMessage" role="status"></p>
+    </form>
+  </div>
+</section>
 </main>
 
 <div class="telecharger">
@@ -491,14 +561,20 @@ import {
   addDoc,
   doc,
   writeBatch,
-  serverTimestamp
+  serverTimestamp,
+  query,
+  where,
+  updateDoc,
+  deleteDoc
 }
 from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
 import {
   getAuth,
   signInAnonymously,
-  onAuthStateChanged
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut
 }
 from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 
@@ -577,6 +653,21 @@ const messageCommande =
 
 const boutonValider =
   document.getElementById("validerCommande");
+
+const modalAvis = document.getElementById("modalAvis");
+const avisTitre = document.getElementById("avisTitre");
+const avisVideoProduit = document.getElementById("avisVideoProduit");
+const avisResume = document.getElementById("avisResume");
+const listeAvis = document.getElementById("listeAvis");
+const formAvis = document.getElementById("formAvis");
+const avisMessage = document.getElementById("avisMessage");
+const boutonEnvoyerAvis = document.getElementById("envoyerAvis");
+const avisAdminConnexion = document.getElementById("avisAdminConnexion");
+const avisAdminActif = document.getElementById("avisAdminActif");
+const avisAdminEtat = document.getElementById("avisAdminEtat");
+
+let produitAvisActuel = null;
+let administrateurAvis = false;
 
 let produits = [];
 let panier = [];
@@ -757,14 +848,6 @@ function afficherProduits() {
     description.textContent = produit.description || produit.categorie || "Découvrez cet article dans notre boutique.";
     description.style.lineHeight = "1.4";
 
-    if (produit.videoUrl) {
-      const video = document.createElement("video");
-      video.src = produit.videoUrl; video.controls = true;
-      video.playsInline = true; video.preload = "none";
-      video.style.cssText = "width:100%;max-height:220px;border-radius:8px;margin-top:8px";
-      carte.appendChild(video);
-    }
-
     const prix = document.createElement("p");
     prix.className = "prix";
     prix.textContent = produit.prix > 0 ? produit.prix.toLocaleString("fr-FR") + " F CFA" : "Prix à confirmer";
@@ -780,7 +863,12 @@ function afficherProduits() {
 
     const actionsProduit = document.createElement("div");
     actionsProduit.className = "actions";
-    actionsProduit.append(bouton);
+    const boutonAvis = document.createElement("button");
+    boutonAvis.type = "button";
+    boutonAvis.textContent = "⭐ Avis clients";
+    boutonAvis.style.background = "#52675a";
+    boutonAvis.addEventListener("click", () => ouvrirAvisProduit(produit));
+    actionsProduit.append(bouton, boutonAvis);
     carte.append(galerie, nom, description, prix, stock, actionsProduit);
     carte.id = "produit-" + produit.id;
     zone.appendChild(carte);
@@ -859,9 +947,15 @@ function creerCarteCatalogue(produit) {
     !produit.disponibiliteConfirmee || produit.stock <= 0 || !produit.vendeurId;
   bouton.addEventListener("click", () => ajouterAuPanier(produit));
 
+  const boutonAvis = document.createElement("button");
+  boutonAvis.type = "button";
+  boutonAvis.textContent = "⭐ Avis";
+  boutonAvis.style.background = "#52675a";
+  boutonAvis.addEventListener("click", () => ouvrirAvisProduit(produit));
+
   const actions = document.createElement("div");
   actions.className = "actions";
-  actions.appendChild(bouton);
+  actions.append(bouton, boutonAvis);
   carte.append(image, nom, description, prix, stock, actions);
   return carte;
 }
@@ -1013,6 +1107,316 @@ async function chargerProduits() {
   }
 
 }
+
+// ==============================================
+// AVIS CLIENTS ET MODERATION ADMINISTRATEUR
+// ==============================================
+
+const UID_ADMIN_PRINCIPAL = "1kpZWN50IHhvz4y4OxS60MVjckx1";
+
+async function verifierDroitsAdminAvis() {
+  const utilisateur = auth.currentUser;
+  if (!utilisateur || utilisateur.isAnonymous) return false;
+  if (utilisateur.uid === UID_ADMIN_PRINCIPAL) return true;
+
+  try {
+    const compte = await getDoc(doc(db, "Comptes", utilisateur.uid));
+    if (!compte.exists()) return false;
+    const donnees = compte.data();
+    return ["admin", "ADMIN"].includes(String(donnees.role || "")) ||
+      ["admin", "ADMIN"].includes(String(donnees.type || ""));
+  } catch (erreur) {
+    console.warn("Vérification administrateur impossible :", erreur);
+    return false;
+  }
+}
+
+function afficherEtoiles(note) {
+  const valeur = Math.max(0, Math.min(5, Number(note) || 0));
+  return "★".repeat(valeur) + "☆".repeat(5 - valeur);
+}
+
+function dateAvisLisible(date) {
+  try {
+    if (date && typeof date.toDate === "function") {
+      return date.toDate().toLocaleDateString("fr-FR");
+    }
+    if (date instanceof Date) return date.toLocaleDateString("fr-FR");
+  } catch (_) {}
+  return "Date non précisée";
+}
+
+function afficherEtatAdminAvis() {
+  avisAdminConnexion.hidden = administrateurAvis;
+  avisAdminActif.hidden = !administrateurAvis;
+  avisAdminEtat.textContent = administrateurAvis
+    ? "Vous êtes connecté avec un compte administrateur."
+    : "La modération est réservée au compte administrateur.";
+}
+
+async function ouvrirAvisProduit(produit) {
+  produitAvisActuel = produit;
+  avisTitre.textContent = "Avis : " + produit.nom;
+  avisMessage.textContent = "";
+  formAvis.reset();
+  avisVideoProduit.replaceChildren();
+
+  if (produit.videoUrl && /^https:\/\//i.test(produit.videoUrl)) {
+    const video = document.createElement("video");
+    video.src = produit.videoUrl;
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    video.style.cssText = "width:100%;max-height:240px;border-radius:12px;margin:12px 0";
+    avisVideoProduit.appendChild(video);
+  }
+
+  modalAvis.hidden = false;
+  document.body.style.overflow = "hidden";
+  administrateurAvis = await verifierDroitsAdminAvis();
+  afficherEtatAdminAvis();
+  await chargerAvisProduit(produit.id);
+}
+
+function fermerAvisProduit() {
+  modalAvis.hidden = true;
+  document.body.style.overflow = "";
+  avisVideoProduit.querySelectorAll("video").forEach(video => video.pause());
+  produitAvisActuel = null;
+}
+
+async function chargerAvisProduit(produitId) {
+  avisResume.textContent = "Chargement des avis...";
+  listeAvis.replaceChildren();
+
+  try {
+    administrateurAvis = await verifierDroitsAdminAvis();
+    afficherEtatAdminAvis();
+
+    const contraintes = [where("produitId", "==", produitId)];
+    // Firestore Rules ne filtrent pas les résultats : les visiteurs
+    // doivent explicitement demander uniquement les avis visibles.
+    if (!administrateurAvis) contraintes.push(where("visible", "==", true));
+
+    const resultat = await getDocs(
+      query(collection(db, "AvisClients"), ...contraintes)
+    );
+
+    const avis = resultat.docs.map(d => ({ id: d.id, ...d.data() }));
+    avis.sort((a, b) => {
+      const ta = a.dateCreation && a.dateCreation.toMillis ? a.dateCreation.toMillis() : 0;
+      const tb = b.dateCreation && b.dateCreation.toMillis ? b.dateCreation.toMillis() : 0;
+      return tb - ta;
+    });
+
+    const avisVisibles = avis.filter(a => a.visible === true);
+    const moyenne = avisVisibles.length
+      ? avisVisibles.reduce((s, a) => s + Number(a.note || 0), 0) / avisVisibles.length
+      : 0;
+
+    avisResume.replaceChildren();
+    const ligneMoyenne = document.createElement("div");
+    ligneMoyenne.className = "avis-etoiles";
+    ligneMoyenne.textContent = avisVisibles.length
+      ? afficherEtoiles(Math.round(moyenne)) + "  " + moyenne.toFixed(1).replace(".", ",") + "/5"
+      : "☆☆☆☆☆  Pas encore de note";
+    const nombre = document.createElement("p");
+    nombre.className = "avis-note";
+    nombre.textContent = avisVisibles.length + " avis publié(s)";
+    avisResume.append(ligneMoyenne, nombre);
+
+    if (!avis.length) {
+      const vide = document.createElement("p");
+      vide.className = "avis-vide";
+      vide.textContent = "Aucun avis pour le moment. Soyez le premier à donner votre avis !";
+      listeAvis.appendChild(vide);
+      return;
+    }
+
+    avis.forEach(item => {
+      const ligne = document.createElement("article");
+      ligne.className = "avis-ligne";
+
+      const auteur = document.createElement("strong");
+      auteur.textContent = item.clientNom || "Client";
+      const etoiles = document.createElement("div");
+      etoiles.className = "avis-etoiles";
+      etoiles.textContent = afficherEtoiles(item.note);
+      const date = document.createElement("div");
+      date.className = "avis-meta";
+      date.textContent = dateAvisLisible(item.dateCreation);
+      const commentaire = document.createElement("p");
+      commentaire.textContent = item.commentaire || "";
+
+      ligne.append(auteur, etoiles, date, commentaire);
+
+      if (item.reponseAdmin) {
+        const reponse = document.createElement("p");
+        reponse.style.cssText = "padding:9px;background:#f2f7f3;border-left:3px solid #08632e;border-radius:5px";
+        const libelle = document.createElement("strong");
+        libelle.textContent = "Réponse de la boutique : ";
+        reponse.append(libelle, document.createTextNode(String(item.reponseAdmin)));
+        ligne.appendChild(reponse);
+      }
+
+      if (administrateurAvis) {
+        const actions = document.createElement("div");
+        actions.className = "avis-admin-actions";
+
+        const visibilite = document.createElement("button");
+        visibilite.type = "button";
+        visibilite.textContent = item.visible === true ? "Masquer cet avis" : "Afficher cet avis";
+        visibilite.style.background = "#52675a";
+        visibilite.addEventListener("click", async () => {
+          try {
+            await updateDoc(doc(db, "AvisClients", item.id), { visible: item.visible !== true });
+            await chargerAvisProduit(produitId);
+          } catch (erreur) {
+            alert("Impossible de modifier la visibilité : " + (erreur.message || erreur));
+          }
+        });
+
+        const repondre = document.createElement("button");
+        repondre.type = "button";
+        repondre.textContent = "Répondre";
+        repondre.style.background = "#08632e";
+        repondre.addEventListener("click", async () => {
+          const texte = prompt("Votre réponse à cet avis :", item.reponseAdmin || "");
+          if (texte === null) return;
+          try {
+            await updateDoc(doc(db, "AvisClients", item.id), { reponseAdmin: texte.trim() });
+            await chargerAvisProduit(produitId);
+          } catch (erreur) {
+            alert("Impossible d'envoyer la réponse : " + (erreur.message || erreur));
+          }
+        });
+
+        const supprimer = document.createElement("button");
+        supprimer.type = "button";
+        supprimer.textContent = "Supprimer";
+        supprimer.style.background = "#a52a2a";
+        supprimer.addEventListener("click", async () => {
+          if (!confirm("Supprimer définitivement cet avis ?")) return;
+          try {
+            await deleteDoc(doc(db, "AvisClients", item.id));
+            await chargerAvisProduit(produitId);
+          } catch (erreur) {
+            alert("Impossible de supprimer cet avis : " + (erreur.message || erreur));
+          }
+        });
+
+        actions.append(visibilite, repondre, supprimer);
+        ligne.appendChild(actions);
+      }
+
+      if (administrateurAvis && item.visible !== true) {
+        ligne.style.opacity = ".65";
+        const masque = document.createElement("p");
+        masque.className = "avis-meta";
+        masque.textContent = "Avis masqué — visible uniquement par l'administration et son auteur.";
+        ligne.appendChild(masque);
+      }
+
+      listeAvis.appendChild(ligne);
+    });
+  } catch (erreur) {
+    console.error("Chargement des avis impossible :", erreur);
+    avisResume.textContent = "Impossible de charger les avis. Vérifiez les règles Firestore.";
+    const diagnostic = document.createElement("p");
+    diagnostic.className = "erreur";
+    diagnostic.textContent = erreur.code === "permission-denied"
+      ? "Accès refusé par les règles Firestore."
+      : (erreur.message || "Erreur inconnue.");
+    listeAvis.appendChild(diagnostic);
+  }
+}
+
+formAvis.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!produitAvisActuel) return;
+
+  const commentaire = document.getElementById("avisCommentaire").value.trim();
+  const clientNom = document.getElementById("avisNom").value.trim();
+  const note = Number(document.getElementById("avisNote").value);
+
+  if (!commentaire || commentaire.length > 1000 || !Number.isInteger(note) || note < 1 || note > 5) {
+    avisMessage.textContent = "Vérifiez votre note et votre commentaire.";
+    avisMessage.className = "erreur";
+    return;
+  }
+
+  boutonEnvoyerAvis.disabled = true;
+  avisMessage.textContent = "Enregistrement de votre avis...";
+  avisMessage.className = "";
+
+  try {
+    const utilisateur = await assurerConnexion();
+    await addDoc(collection(db, "AvisClients"), {
+      produitId: produitAvisActuel.id,
+      clientId: utilisateur.uid,
+      clientNom: clientNom,
+      note: note,
+      commentaire: commentaire,
+      dateCreation: serverTimestamp(),
+      visible: true,
+      reponseAdmin: ""
+    });
+    formAvis.reset();
+    avisMessage.textContent = "Merci ! Votre avis a été publié.";
+    avisMessage.className = "succes";
+    await chargerAvisProduit(produitAvisActuel.id);
+  } catch (erreur) {
+    console.error("Publication de l'avis impossible :", erreur);
+    avisMessage.textContent = "Impossible de publier l'avis : " +
+      (erreur.code === "permission-denied"
+        ? "accès refusé par Firebase. Vérifiez que les règles publiées sont bien actives."
+        : (erreur.message || "erreur inconnue."));
+    avisMessage.className = "erreur";
+  } finally {
+    boutonEnvoyerAvis.disabled = false;
+  }
+});
+
+document.getElementById("fermerAvis").addEventListener("click", fermerAvisProduit);
+modalAvis.addEventListener("click", event => {
+  if (event.target === modalAvis) fermerAvisProduit();
+});
+
+document.getElementById("avisAdminConnexionBtn").addEventListener("click", async () => {
+  const email = document.getElementById("avisAdminEmail").value.trim();
+  const motDePasse = document.getElementById("avisAdminMotDePasse").value;
+  if (!email || !motDePasse) {
+    avisAdminEtat.textContent = "Saisissez l'e-mail et le mot de passe de l'administrateur.";
+    return;
+  }
+  const bouton = document.getElementById("avisAdminConnexionBtn");
+  bouton.disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, email, motDePasse);
+    administrateurAvis = await verifierDroitsAdminAvis();
+    if (!administrateurAvis) {
+      await signOut(auth);
+      throw new Error("Ce compte ne possède pas les droits administrateur.");
+    }
+    afficherEtatAdminAvis();
+    if (produitAvisActuel) await chargerAvisProduit(produitAvisActuel.id);
+  } catch (erreur) {
+    avisAdminEtat.textContent = "Connexion refusée : " + (erreur.message || erreur);
+  } finally {
+    bouton.disabled = false;
+  }
+});
+
+document.getElementById("avisAdminDeconnexion").addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+    administrateurAvis = false;
+    afficherEtatAdminAvis();
+    if (produitAvisActuel) await chargerAvisProduit(produitAvisActuel.id);
+  } catch (erreur) {
+    avisAdminEtat.textContent = "Déconnexion impossible : " + (erreur.message || erreur);
+  }
+});
 
 // ==============================================
 // AJOUT AU PANIER
