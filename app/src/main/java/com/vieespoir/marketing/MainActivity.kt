@@ -11963,12 +11963,16 @@ private fun partagerProduit(produit: Produit) {
         it.isNotBlank()
     }
 
+    val lienProduitBoutique =
+        "https://vie-espoir-marketing.web.app/?produit=${Uri.encode(produit.id)}"
+
     val textePartage = """
         🛍️ VIE ESPOIR MARKETING
         📦 Produit : ${produit.nom}
         💰 Prix : ${formaterNombre(prix)} FCFA
         🏬 Boutique : ${produit.entreprise}
         📝 ${produit.description}
+        🔗 Voir ce produit : $lienProduitBoutique
         📞 Contact : $ORANGE_WAVE
     """.trimIndent()
 
@@ -12227,6 +12231,17 @@ if (photoBitmap == null) {
                 peinture
             )
 
+            // Lien produit imprimé sur l'affiche pour conserver l'accès direct.
+            peinture.color = Color.rgb(20, 125, 65)
+            peinture.textAlign = Paint.Align.LEFT
+            peinture.textSize = 22f
+            canvas.drawText(
+                lienProduitBoutique,
+                70f,
+                1340f,
+                peinture
+            )
+
             // ============================================
             // 5. ENREGISTRER L'AFFICHE
             // ============================================
@@ -12293,8 +12308,8 @@ if (photoBitmap == null) {
                             📦 Produit : ${produit.nom}
                             💰 Prix : ${formaterNombre(prix)} FCFA
 
-                            Découvrez ce produit et ouvrez notre boutique en ligne :
-                            https://vie-espoir-marketing.web.app
+                            Découvrez directement ce produit dans notre boutique :
+                            $lienProduitBoutique
 
                             📞 Contact : $ORANGE_WAVE
                             """.trimIndent()
