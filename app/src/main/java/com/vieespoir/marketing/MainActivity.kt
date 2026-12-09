@@ -2906,6 +2906,47 @@ private fun ajouterCarteProduit(
 
     afficherPhotoAccueil()
 carte.addView(image)
+
+    // Petite vignette vidéo dans la carte du produit.
+    if (produit.videoUrl.isNotBlank()) {
+        val ligneApercuVideo = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2), dp(7), dp(2), dp(5))
+        }
+        val cadreMiniature = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(66), dp(66))
+            setBackgroundColor(Color.BLACK)
+        }
+        val miniatureVideo = ImageView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = "Aperçu vidéo de ${produit.nom}"
+        }
+        val sourceMiniature = produit.videoMiniature.ifBlank { photos.firstOrNull().orEmpty() }
+        if (sourceMiniature.isNotBlank()) chargerImageProduit(miniatureVideo, sourceMiniature)
+        val lectureMiniature = TextView(this).apply {
+            text = "▶"
+            textSize = 20f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(Color.argb(190, 20, 100, 50))
+            }
+            layoutParams = FrameLayout.LayoutParams(dp(38), dp(38), Gravity.CENTER)
+        }
+        cadreMiniature.addView(miniatureVideo)
+        cadreMiniature.addView(lectureMiniature)
+        ligneApercuVideo.addView(cadreMiniature)
+        ligneApercuVideo.addView(texte("  ▶ Vidéo de présentation", 13f, VERT))
+        ligneApercuVideo.setOnClickListener { afficherDetailProduit(produit) }
+        carte.addView(ligneApercuVideo)
+    }
+
     // ========================================================
     // GRANDE GALERIE SANS FLECHES
     // ========================================================
