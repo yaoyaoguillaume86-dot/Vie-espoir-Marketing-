@@ -12232,6 +12232,8 @@ if (photoBitmap == null) {
             )
 
             // Lien produit imprimé sur l'affiche pour conserver l'accès direct.
+            peinture.color = Color.rgb(20, 125, 65)
+            peinture.textAlign = Paint.Align.LEFT
             peinture.textSize = 22f
             canvas.drawText(
                 lienProduitBoutique,
