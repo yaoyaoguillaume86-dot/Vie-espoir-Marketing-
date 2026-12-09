@@ -10757,6 +10757,16 @@ val abonnements = creerCarte(
 
     ajouterLigne(notifications, finances)
 
+    val missions = creerCarte(
+        "📋",
+        "Missions",
+        "Suivi des livraisons",
+        android.graphics.Color.rgb(5, 120, 100)
+    ) {
+        afficherLivreursAdmin()
+    }
+    ajouterLigne(livreurs, missions)
+
     val statistiques = creerCarte(
         "📈",
         "Statistiques",
@@ -10765,24 +10775,10 @@ val abonnements = creerCarte(
     ) {
         afficherStatistiquesAdmin()
     }
-
-    ajouterLigne(livreurs, statistiques)
-    ajouterLigne(
-        creerCarte(
-            "📋",
-            "Missions",
-            "Suivi des livraisons",
-            android.graphics.Color.rgb(5, 120, 100)
-        ) {
-            afficherLivreursAdmin()
-        },
-        creerCarte(
-            "📊",
-            "Suivi des ventes",
-            "Commandes et revenus",
-            android.graphics.Color.rgb(8, 145, 178)
-        ) {
-            afficherFinancesAdmin()
+    root.addView(
+        statistiques,
+        LinearLayout.LayoutParams(-1, dp(145)).apply {
+            bottomMargin = dp(14)
         }
     )
 
