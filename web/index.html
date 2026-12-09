@@ -106,6 +106,8 @@ input, select, textarea {
 }
 .produits .galerie-produit { display:block; }
 .produits .galerie-produit img:not(:first-child) { display:none; }
+.video-produit { display:block; width:100%; max-height:260px; margin:9px 0; border-radius:12px; background:#101510; object-fit:contain; }
+.grille-produits .video-produit { max-height:190px; }
 .commandes-carrousel { display:flex; align-items:center; justify-content:center; gap:14px; padding:10px 0 2px; }
 .commandes-carrousel button { width:38px; height:38px; padding:0; border-radius:50%; font-size:20px; line-height:1; }
 .points-carrousel { display:flex; justify-content:center; gap:6px; flex-wrap:wrap; }
@@ -835,6 +837,51 @@ function demarrerCarrouselWeb() {
   minuterieCarrouselProduit = setInterval(() => afficherDiapositiveProduit(indexCarrouselProduit + 1), 4500);
 }
 
+function creerLecteurVideo(produit, compact = false) {
+  const url = String(produit.videoUrl || "").trim();
+  if (!/^https:\/\//i.test(url)) return null;
+  const video = document.createElement("video");
+  video.className = "video-produit";
+  video.src = url;
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = "metadata";
+  video.setAttribute("aria-label", "Vidéo de présentation : " + produit.nom);
+  if (compact) video.style.maxHeight = "190px";
+  video.addEventListener("error", () => {
+    video.replaceWith(Object.assign(document.createElement("p"), {
+      className: "info",
+      textContent: "La vidéo de ce produit est momentanément indisponible."
+    }));
+  }, { once: true });
+  return video;
+}
+
+async function partagerProduitBoutique(produit) {
+  const url = new URL(window.location.pathname, window.location.origin);
+  url.searchParams.set("produit", produit.id);
+  const lien = url.toString();
+  const prix = Number(produit.prix) > 0
+    ? Number(produit.prix).toLocaleString("fr-FR") + " F CFA"
+    : "Prix à confirmer";
+  const texte = produit.nom + " — " + prix +
+    "\\nDécouvrez ce produit sur VIE ESPOIR MARKETING : " + lien;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: produit.nom + " | Vie Espoir Marketing", text: texte, url: lien });
+    } else if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(texte);
+      alert("Lien du produit copié. Vous pouvez le coller sur WhatsApp ou Facebook.");
+    } else {
+      window.prompt("Copiez le lien du produit :", lien);
+    }
+  } catch (erreur) {
+    if (erreur && erreur.name !== "AbortError") {
+      window.prompt("Copiez le lien du produit :", lien);
+    }
+  }
+}
+
 function afficherProduits() {
   arreterCarrouselWeb();
   zone.replaceChildren();
@@ -875,6 +922,9 @@ function afficherProduits() {
       galerie.appendChild(imageVide);
     }
 
+    const lecteurVideo = creerLecteurVideo(produit);
+    if (lecteurVideo) galerie.appendChild(lecteurVideo);
+
     const nom = document.createElement("h3");
     nom.textContent = produit.nom;
     const description = document.createElement("p");
@@ -902,7 +952,12 @@ function afficherProduits() {
     boutonAvis.textContent = "⭐ Avis clients";
     boutonAvis.style.background = "#52675a";
     boutonAvis.addEventListener("click", () => ouvrirAvisProduit(produit));
-    actionsProduit.append(bouton, boutonAvis);
+    const boutonPartager = document.createElement("button");
+    boutonPartager.type = "button";
+    boutonPartager.textContent = "↗ Partager";
+    boutonPartager.style.background = "#2874a6";
+    boutonPartager.addEventListener("click", () => partagerProduitBoutique(produit));
+    actionsProduit.append(bouton, boutonAvis, boutonPartager);
     carte.append(galerie, nom, description, prix, stock, actionsProduit);
     carte.id = "produit-" + produit.id;
     zone.appendChild(carte);
@@ -960,6 +1015,9 @@ function creerCarteCatalogue(produit) {
     image.style.objectFit = "contain";
   }
 
+  const lecteurVideo = creerLecteurVideo(produit, true);
+  if (lecteurVideo) carte.appendChild(lecteurVideo);
+
   const nom = document.createElement("h3");
   nom.textContent = produit.nom;
 
@@ -994,7 +1052,12 @@ function creerCarteCatalogue(produit) {
 
   const actions = document.createElement("div");
   actions.className = "actions";
-  actions.append(bouton, boutonAvis);
+  const boutonPartager = document.createElement("button");
+  boutonPartager.type = "button";
+  boutonPartager.textContent = "↗ Partager";
+  boutonPartager.style.background = "#2874a6";
+  boutonPartager.addEventListener("click", () => partagerProduitBoutique(produit));
+  actions.append(bouton, boutonAvis, boutonPartager);
   carte.append(image, nom, description, prix, stock, actions);
   return carte;
 }
@@ -1070,7 +1133,7 @@ async function chargerProduits() {
 
         images,
 
-        videoUrl: String(p.videoUrl ?? ""),
+        videoUrl: String(p.videoUrl ?? p.video ?? p.urlVideo ?? ""),
 
         vendeurId: String(p.vendeurId ?? ""),
 
