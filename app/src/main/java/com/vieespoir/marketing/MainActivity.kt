@@ -11718,13 +11718,22 @@ if (photoBitmap == null) {
             )
 
             peinture.color = Color.WHITE
-            peinture.textSize = 43f
             peinture.textAlign = Paint.Align.CENTER
+            peinture.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
 
+            peinture.textSize = 31f
             canvas.drawText(
-                "Découvrez notre boutique !",
+                "OUVREZ NOTRE BOUTIQUE EN LIGNE",
                 540f,
-                1450f,
+                1418f,
+                peinture
+            )
+
+            peinture.textSize = 29f
+            canvas.drawText(
+                "vie-espoir-marketing.web.app",
+                540f,
+                1472f,
                 peinture
             )
 
@@ -11784,20 +11793,20 @@ if (photoBitmap == null) {
                         )
 
                         // ============================================
-                        // TEXTE + LIEN DE TELECHARGEMENT APK
-                        // ============================================
-
+                        // TEXTE + LIEN DIRECT VERS LA BOUTIQUE EN LIGNE
+                        // Facebook peut afficher le texte différemment selon le mode
+                        // de partage ; le lien est donc aussi imprimé sur l'affiche.
                         putExtra(
                             Intent.EXTRA_TEXT,
                             """
                             🛍️ VIE ESPOIR MARKETING
+                            📦 Produit : ${produit.nom}
+                            💰 Prix : ${formaterNombre(prix)} FCFA
 
-                            Découvrez nos produits !
+                            Découvrez ce produit et ouvrez notre boutique en ligne :
+                            https://vie-espoir-marketing.web.app
 
-                            📲 Téléchargez notre application :
-                            https://github.com/yaoyaoguillaume86-dot/Vie-espoir-Marketing-/releases/download/v1.0.2/app-debug.apk
-
-                            Commandez facilement !
+                            📞 Contact : $ORANGE_WAVE
                             """.trimIndent()
                         )
 
