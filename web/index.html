@@ -6,6 +6,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <title>Vie Espoir Marketing</title>
+<meta name="description" content="Découvrez les produits et nouveautés de la boutique Vie Espoir Marketing. Commandez en ligne en Côte d'Ivoire.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vie Espoir Marketing">
+<meta property="og:title" content="Vie Espoir Marketing — Boutique en ligne">
+<meta property="og:description" content="Découvrez nos produits et nouveautés sur la boutique Vie Espoir Marketing.">
+<meta property="og:url" content="https://vie-espoir-marketing.web.app/">
+<meta property="og:image" content="https://vie-espoir-marketing.web.app/logo-vie-espoir.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vie Espoir Marketing — Boutique en ligne">
+<meta name="twitter:description" content="Découvrez nos produits et nouveautés sur notre boutique en ligne.">
+<meta name="twitter:image" content="https://vie-espoir-marketing.web.app/logo-vie-espoir.webp">
 
 <style>
 * { box-sizing: border-box; }
@@ -865,10 +876,45 @@ async function partagerProduitBoutique(produit) {
     ? Number(produit.prix).toLocaleString("fr-FR") + " F CFA"
     : "Prix à confirmer";
   const texte = produit.nom + " — " + prix +
-    "\nDécouvrez ce produit sur VIE ESPOIR MARKETING : " + lien;
+    "\\nDécouvrez ce produit sur VIE ESPOIR MARKETING : " + lien;
+
+  // Sur les téléphones compatibles, partager la vraie photo comme pièce jointe.
+  // Si le serveur photo bloque le téléchargement (CORS), partager le lien normalement.
   try {
+    const photo = Array.isArray(produit.images)
+      ? produit.images.find(image => typeof image === "string" && /^https:\\/\\//i.test(image))
+      : null;
+
+    if (photo && navigator.share && navigator.canShare && window.File) {
+      try {
+        const reponse = await fetch(photo, { mode: "cors" });
+        if (!reponse.ok) throw new Error("Photo indisponible");
+        const blob = await reponse.blob();
+        if (!blob.type.startsWith("image/")) throw new Error("Fichier non reconnu comme image");
+        const extension = blob.type.includes("png") ? "png" : "jpg";
+        const fichier = new File([blob], "vie-espoir-" + produit.id + "." + extension, {
+          type: blob.type
+        });
+        const partageAvecPhoto = {
+          title: produit.nom + " | Vie Espoir Marketing",
+          text: texte,
+          files: [fichier]
+        };
+        if (navigator.canShare({ files: [fichier] })) {
+          await navigator.share(partageAvecPhoto);
+          return;
+        }
+      } catch (erreurPhoto) {
+        console.warn("Partage photo impossible, bascule vers le lien :", erreurPhoto);
+      }
+    }
+
     if (navigator.share) {
-      await navigator.share({ title: produit.nom + " | Vie Espoir Marketing", text: texte, url: lien });
+      await navigator.share({
+        title: produit.nom + " | Vie Espoir Marketing",
+        text: texte,
+        url: lien
+      });
     } else if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(texte);
       alert("Lien du produit copié. Vous pouvez le coller sur WhatsApp ou Facebook.");
