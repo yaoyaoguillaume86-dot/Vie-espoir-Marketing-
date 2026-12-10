@@ -10255,140 +10255,178 @@ private fun afficherTableauDeBord() {
 // STOCK  
 // ========================================================  
 
-private fun afficherStock() {  
+private fun afficherStock() {
 
-    val root =  
-        layoutBase()  
+    val compte = compteActuel()
+    if (compte == null) {
+        afficherConnexion()
+        return
+    }
 
-    root.addView(  
-        titre(  
-            "📦 Gestion du stock"  
-        )  
-    )  
+    val uidAuth = FirebaseAuth.getInstance().currentUser?.uid
+    val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
+    val estAdmin =
+        compte.id == uidAdmin ||
+        uidAuth == uidAdmin ||
+        compte.type.equals("admin", ignoreCase = true)
 
-    for (produit in produits) {  
+    if (uidAuth.isNullOrBlank()) {
+        afficherConnexion()
+        return
+    }
 
-        val bloc =  
-            LinearLayout(this).apply {  
+    // Un vendeur ne voit que son propre stock. L'administrateur
+    // conserve la vue de tous les produits, y compris les siens.
+    val produitsVisibles = produits.filter { produit ->
+        estAdmin || (
+            produit.vendeurId.isNotBlank() &&
+            produit.vendeurId == uidAuth
+        )
+    }
 
-                orientation =  
-                    LinearLayout.VERTICAL  
+    val root = layoutBase()
+    root.addView(titre("📦 Gestion du stock"))
 
-                setPadding(  
-                    12,  
-                    12,  
-                    12,  
-                    12  
-                )  
+    if (produitsVisibles.isEmpty()) {
+        root.addView(
+            texte(
+                "Aucun produit associé à votre compte.",
+                16f
+            ).apply {
+                gravity = Gravity.CENTER
+                setPadding(20, 35, 20, 35)
+            }
+        )
+    }
 
-                setBackgroundColor(  
-                    Color.WHITE  
-                )  
-            }  
+    fun mettreAJourStock(produit: Produit, ajouter: Boolean, quantite: Int) {
+        if (quantite <= 0) {
+            toast("Quantité invalide")
+            return
+        }
 
-        bloc.addView(  
-            texte(  
-                produit.nom,  
-                18f,  
-                VERT  
-            ).apply {  
+        if (!ajouter && quantite > produit.stock) {
+            toast("Stock insuffisant")
+            return
+        }
 
-                typeface =  
-                    Typeface.DEFAULT_BOLD  
-            }  
-        )  
+        val nouveauStock = if (ajouter) {
+            produit.stock + quantite
+        } else {
+            produit.stock - quantite
+        }
 
-        bloc.addView(  
-            texte(  
-                "Stock : ${produit.stock}",  
-                16f,  
-                if (produit.stock <= 5) {  
-                    Color.RED  
-                } else {  
-                    VERT  
-                }  
-            )  
-        )  
+        val nouvelEtatActif = when {
+            nouveauStock <= 0 -> false
+            ajouter -> true
+            else -> produit.actif
+        }
 
-        bloc.addView(  
-            bouton(  
-                "➕ Ajouter du stock"  
-            ) {  
+        toast("Mise à jour du stock...")
+        db.collection("Produits")
+            .document(produit.id)
+            .update(
+                mapOf(
+                    "stock" to nouveauStock,
+                    "actif" to nouvelEtatActif,
+                    "disponible" to (nouveauStock > 0 && nouvelEtatActif)
+                )
+            )
+            .addOnSuccessListener {
+                produit.stock = nouveauStock
+                produit.actif = nouvelEtatActif
+                sauvegarderProduitsLocalement()
+                toast("Stock enregistré")
+                afficherEnRemplacantEcran { afficherStock() }
+            }
+            .addOnFailureListener { erreur ->
+                toast("Stock non enregistré : ${erreur.localizedMessage}")
+            }
+    }
 
-                val champ =  
-                    EditText(this).apply {  
+    for (produit in produitsVisibles) {
+        val bloc = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(12, 12, 12, 12)
+            setBackgroundColor(Color.WHITE)
+        }
 
-                        hint =  
-                            "Quantité"  
+        bloc.addView(
+            texte(
+                produit.nom,
+                18f,
+                VERT
+            ).apply {
+                typeface = Typeface.DEFAULT_BOLD
+            }
+        )
 
-                        inputType =  
-                            InputType.TYPE_CLASS_NUMBER  
-                    }  
+        bloc.addView(
+            texte(
+                "Stock : ${produit.stock}",
+                16f,
+                if (produit.stock <= 5) Color.RED else VERT
+            )
+        )
 
-                AlertDialog.Builder(this)  
-                    .setTitle(  
-                        "Ajouter du stock"  
-                    )  
-                    .setView(  
-                        champ  
-                    )  
-                    .setNegativeButton(  
-                        "Annuler",  
-                        null  
-                    )  
-                    .setPositiveButton(  
-                        "Ajouter"  
-                    ) { _, _ ->  
+        val ligneActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
 
-                        val q =  
-                            champ.text  
-                                .toString()  
-                                .toIntOrNull()  
-                                ?: 0  
+        ligneActions.addView(
+            bouton("➕ Ajouter") {
+                val champ = EditText(this).apply {
+                    hint = "Quantité à ajouter"
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                }
 
-                        if (q <= 0) {  
+                AlertDialog.Builder(this)
+                    .setTitle("Ajouter au stock")
+                    .setView(champ)
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton("Valider") { _, _ ->
+                        val quantite = champ.text.toString().toIntOrNull() ?: 0
+                        mettreAJourStock(produit, true, quantite)
+                    }
+                    .show()
+            },
+            LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+        )
 
-                            toast(  
-                                "Quantité invalide"  
-                            )  
+        ligneActions.addView(
+            bouton("➖ Retirer") {
+                val champ = EditText(this).apply {
+                    hint = "Quantité à retirer"
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                }
 
-                            return@setPositiveButton  
-                        }  
+                AlertDialog.Builder(this)
+                    .setTitle("Retirer du stock")
+                    .setView(champ)
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton("Valider") { _, _ ->
+                        val quantite = champ.text.toString().toIntOrNull() ?: 0
+                        mettreAJourStock(produit, false, quantite)
+                    }
+                    .show()
+            },
+            LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+        )
 
-                        val nouveauStock = produit.stock + q
-                        toast("Mise à jour du stock...")
-                        db.collection("Produits").document(produit.id)
-                            .update(
-                                mapOf(
-                                    "stock" to nouveauStock,
-                                    "actif" to (nouveauStock > 0),
-                                    "disponible" to (nouveauStock > 0)
-                                )
-                            )
-                            .addOnSuccessListener {
-                                produit.stock = nouveauStock
-                                produit.actif = nouveauStock > 0
-                                sauvegarderProduitsLocalement()
-                                toast("Stock enregistré")
-                                afficherEnRemplacantEcran { afficherStock() }
-                            }
-                            .addOnFailureListener { erreur ->
-                                toast("Stock non enregistré : " + erreur.localizedMessage)
-                            }
-                    }  
-                    .show()  
-            }  
-        )  
+        bloc.addView(ligneActions)
+        root.addView(bloc)
+    }
 
-        root.addView(  
-            bloc  
-        )  
-    }  
-
-    setContentView(  
-        scroll(root)  
-    )  
-}  
+    setContentView(scroll(root))
+}
 
 // ========================================================
 // VIE ESPOIR MARKETING
