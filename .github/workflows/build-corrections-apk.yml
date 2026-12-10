@@ -1,0 +1,37 @@
+name: Compiler APK - corrections stock et photos
+
+on:
+  push:
+    branches:
+      - corrections-stock-vendeurs-photos-admin
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperer le projet
+        uses: actions/checkout@v4
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Installer Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compiler l'APK debug
+        run: gradle assembleDebug
+
+      - name: Publier l'APK comme artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vie-Espoir-Marketing-APK-corrections
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
