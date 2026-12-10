@@ -1684,7 +1684,8 @@ handlerVitrine.post(actualiserPoints)
             parent = pageProduit,
             produit = produit,
             compact = false,
-            vitrine = true
+            vitrine = true,
+            afficherVideoCarte = false
         )
         carrouselVedette.addView(
             pageProduit,
@@ -1815,7 +1816,8 @@ handlerVitrine.post(actualiserPoints)
             ajouterCarteProduit(
                 parent = conteneur,
                 produit = produit,
-                compact = true
+                compact = true,
+                afficherVideoCarte = false
             )
 
             rangee.addView(
@@ -1901,7 +1903,8 @@ handlerVitrine.post(actualiserPoints)
                 ajouterCarteProduit(
                     parent = conteneur,
                     produit = produit,
-                    compact = true
+                    compact = true,
+                    afficherVideoCarte = false
                 )
 
                 ligne.addView(
@@ -2226,27 +2229,48 @@ private fun chargerProduitsFirebase() {
                     else -> 0
                 }
 
-                // PHOTOS
+                // PHOTOS : accepter les anciens et nouveaux noms de champs.
+                // Ne jamais utiliser la miniature vidéo comme photo produit.
                 val images = mutableListOf<String>()
 
-                val imagesFirebase = donnees["images"]
+                val imagesFirebase =
+                    donnees["images"]
+                        ?: donnees["photos"]
+                        ?: donnees["imageUrls"]
+                        ?: donnees["photoUrls"]
 
                 if (imagesFirebase is List<*>) {
-                    for (image in imagesFirebase) {
-                        if (image is String && image.isNotBlank()) {
-                            images.add(image)
+                    for (element in imagesFirebase) {
+                        val url = when (element) {
+                            is String -> element
+                            is Map<*, *> -> (
+                                element["url"]
+                                    ?: element["downloadUrl"]
+                                    ?: element["imageUrl"]
+                                    ?: element["path"]
+                                )?.toString().orEmpty()
+                            else -> ""
+                        }.trim()
+
+                        if (url.isNotBlank() && !images.contains(url)) {
+                            images.add(url)
                         }
                     }
+                } else if (imagesFirebase is String && imagesFirebase.isNotBlank()) {
+                    images.add(imagesFirebase.trim())
                 }
 
-                val ancienneImage =
-                    donnees["image"]?.toString()
+                if (images.isEmpty()) {
+                    val ancienneImage = (
+                        donnees["image"]
+                            ?: donnees["imageUrl"]
+                            ?: donnees["photo"]
+                            ?: donnees["urlImage"]
+                    )?.toString()?.trim()
 
-                if (
-                    images.isEmpty() &&
-                    !ancienneImage.isNullOrBlank()
-                ) {
-                    images.add(ancienneImage)
+                    if (!ancienneImage.isNullOrBlank()) {
+                        images.add(ancienneImage)
+                    }
                 }
 
                 val description =
@@ -2428,7 +2452,8 @@ private fun ajouterCarrouselAccueil(
         ajouterCarteProduit(
             parent = page,
             produit = produit,
-            compact = false
+            compact = false,
+            afficherVideoCarte = false
         )
         vitrine.addView(
             page,
@@ -2634,7 +2659,8 @@ private fun afficherProduitsAccueil() {
             ajouterCarteProduit(
                 parent = carte,
                 produit = produit,
-                compact = true
+                compact = true,
+                afficherVideoCarte = false
             )
         }
 
@@ -2776,7 +2802,8 @@ private fun afficherProduitsAccueil() {
                 ajouterCarteProduit(
                     parent = carteConteneur,
                     produit = produit,
-                    compact = true
+                    compact = true,
+                    afficherVideoCarte = false
                 )
             }
 
@@ -2821,7 +2848,8 @@ private fun ajouterCarteProduit(
     parent: LinearLayout,
     produit: Produit,
     compact: Boolean = false,
-    vitrine: Boolean = false
+    vitrine: Boolean = false,
+    afficherVideoCarte: Boolean = true
 ) {
     val densite = resources.displayMetrics.density
 
@@ -2908,8 +2936,9 @@ private fun ajouterCarteProduit(
     afficherPhotoAccueil()
 carte.addView(image)
 
-    // Petite vignette vidéo dans la carte du produit.
-    if (produit.videoUrl.isNotBlank()) {
+    // Les vidéos restent accessibles dans la fiche / galerie du produit.
+    // Elles ne sont pas ajoutées aux cartes de la page d'accueil.
+    if (afficherVideoCarte && produit.videoUrl.isNotBlank()) {
         val ligneApercuVideo = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
