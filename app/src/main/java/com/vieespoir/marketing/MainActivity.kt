@@ -7784,17 +7784,14 @@ private fun afficherMesProduitsVendeur() {
 
     root.addView(liste)
 
+    // Isolation stricte des stocks : un vendeur ne voit que les produits
+    // dont le vendeurId correspond à son UID Firebase. L'administrateur
+    // conserve la vue globale pour contrôler tous les catalogues.
     val produitsVendeur = produits.filter { produit ->
-
-        estAdmin ||
-        produit.vendeurId == compte.id ||
-        (uidAuth != null && produit.vendeurId == uidAuth) ||
-        (
-            produit.vendeurId.isBlank() &&
-            (
-                produit.vendeur == compte.nom ||
-                produit.entreprise == compte.entreprise
-            )
+        estAdmin || (
+            uidAuth != null &&
+            produit.vendeurId.isNotBlank() &&
+            produit.vendeurId == uidAuth
         )
     }
 
@@ -8057,6 +8054,50 @@ private fun afficherMesProduitsVendeur() {
     }
 
     // ====================================================
+    // REMPLACER UNE PHOTO (ADMINISTRATEUR)
+    // ====================================================
+
+    fun remplacerPhotoURL(produit: Produit) {
+        if (!estAdmin) {
+            toast("Action réservée à l'administrateur")
+            return
+        }
+        if (produit.images.isEmpty()) {
+            ajouterPhotoURL(produit)
+            return
+        }
+
+        val photos = produit.images.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Choisir la photo à remplacer")
+            .setItems(photos) { _, position ->
+                val champUrl = EditText(this).apply {
+                    hint = "Nouvelle adresse URL de la photo"
+                    inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Remplacer la photo")
+                    .setView(champUrl)
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton("Remplacer") { _, _ ->
+                        val url = champUrl.text.toString().trim()
+                        if (!url.startsWith("https://") && !url.startsWith("http://")) {
+                            toast("Adresse URL invalide")
+                            return@setPositiveButton
+                        }
+                        if (position !in produit.images.indices) return@setPositiveButton
+                        produit.images[position] = url
+                        // sauvegarderGestion conserve le vendeurId d'origine :
+                        // la photo change, jamais le propriétaire ni son stock.
+                        sauvegarderGestion(produit)
+                    }
+                    .show()
+            }
+            .setNegativeButton("Fermer", null)
+            .show()
+    }
+
+    // ====================================================
     // RETIRER UNE PHOTO
     // ====================================================
 
@@ -8246,7 +8287,16 @@ private fun afficherMesProduitsVendeur() {
             }
         )
 
-        // Gestion des photos
+        // Gestion des photos : le vendeur gère ses propres photos.
+        // L'administrateur peut aussi remplacer une photo publiée par un vendeur.
+        if (estAdmin) {
+            bloc.addView(
+                bouton("🛠️ Remplacer une photo") {
+                    remplacerPhotoURL(produit)
+                }
+            )
+        }
+
         bloc.addView(
             bouton("📸 Ajouter une photo (URL)") {
                 ajouterPhotoURL(produit)
