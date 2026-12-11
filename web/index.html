@@ -2391,17 +2391,21 @@ async function enregistrerProduitVendeurWeb(e) {
     const compte = profil.exists() ? profil.data() : {};
     const fichiers = Array.from(document.getElementById("photosNouveauProduitPro").files || []);
     if (fichiers.length > 8) throw new Error("Vous pouvez ajouter au maximum 8 photos par produit.");
+    for (const fichier of fichiers) {
+      if (!fichier.type.startsWith("image/")) throw new Error("Sélectionnez uniquement des photos.");
+      if (fichier.size > 10*1024*1024) throw new Error("Chaque photo doit faire 10 Mo maximum.");
+    }
     const images = [];
     for (let index=0; index<fichiers.length; index++) {
       const fichier=fichiers[index];
-      if (!fichier.type.startsWith("image/")) throw new Error("Sélectionnez uniquement des photos.");
-      if (fichier.size > 10*1024*1024) throw new Error("Chaque photo doit faire 10 Mo maximum.");
       message.textContent = "Envoi de la photo " + (index+1) + "/" + fichiers.length + "...";
       const donnees = new FormData();
       donnees.append("file",fichier);
       donnees.append("upload_preset","vie_espoir_products");
       const reponse = await fetch("https://api.cloudinary.com/v1_1/wxpenkfy/image/upload",{method:"POST",body:donnees});
-      const resultat = await reponse.json();
+      let resultat = {};
+      try { resultat = await reponse.json(); }
+      catch (_) { throw new Error("Le service photo a renvoyé une réponse illisible. Réessayez avec une photo plus légère."); }
       if (!reponse.ok || !resultat.secure_url) throw new Error("Échec de l’envoi d’une photo : " + (resultat.error?.message || reponse.status));
       images.push(resultat.secure_url);
     }
