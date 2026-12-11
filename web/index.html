@@ -2280,6 +2280,23 @@ async function chargerCommandesAdminWeb() {
     const resultat = await getDocs(collection(db, "Commandes"));
     zone.innerHTML = "";
     if (resultat.empty) { zone.textContent = "Aucune commande enregistrée."; return; }
+    const commandesAdmin = resultat.docs.map(d => d.data());
+    const montantAdmin = c => {
+      const brut = c.montant ?? c.total ?? c.prixTotal ?? 0;
+      const valeur = Number(String(brut).replace(/[^0-9,.-]/g,"").replace(",","."));
+      return Number.isFinite(valeur) ? valeur : 0;
+    };
+    const totalAdminLivrees = commandesAdmin
+      .filter(c => ["livrée","livree"].includes(String(c.statut || "").toLowerCase()))
+      .reduce((somme,c) => somme + montantAdmin(c),0);
+    const totalAdminEnCours = commandesAdmin
+      .filter(c => !["livrée","livree","annulée","annulee"].includes(String(c.statut || "").toLowerCase()))
+      .reduce((somme,c) => somme + montantAdmin(c),0);
+    const resumeAdmin = document.createElement("div"); resumeAdmin.className="tuile-pro";
+    const resumeTitre = document.createElement("strong"); resumeTitre.textContent="Résumé financier des commandes";
+    const resumeInfos = document.createElement("p");
+    resumeInfos.textContent="Commandes livrées : "+totalAdminLivrees.toLocaleString("fr-FR")+" FCFA · Commandes non terminées : "+totalAdminEnCours.toLocaleString("fr-FR")+" FCFA · Total des commandes : "+commandesAdmin.length;
+    resumeAdmin.append(resumeTitre,resumeInfos); zone.appendChild(resumeAdmin);
     resultat.docs.forEach(d => {
       const c=d.data(); const ligne=document.createElement("div"); ligne.className="tuile-pro";
       const titre=document.createElement("strong"); titre.textContent="Commande "+d.id;
