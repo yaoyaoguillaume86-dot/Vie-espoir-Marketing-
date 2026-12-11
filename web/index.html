@@ -2238,23 +2238,55 @@ async function chargerProduitsAdminWeb() {
     zone.innerHTML = "";
     if (resultat.empty) { zone.textContent = "Aucun produit enregistré."; return; }
     const produits = resultat.docs.map(d => ({id:d.id, ...d.data()}));
-    const stockTotal = produits.reduce((s, p) => s + Math.max(0, Number(p.stock) || 0), 0);
-    const ruptures = produits.filter(p => (Number(p.stock) || 0) <= 0).length;
-    const faibles = produits.filter(p => (Number(p.stock) || 0) > 0 && (Number(p.stock) || 0) <= 5).length;
+    const stockDe = p => Math.max(0, Number(p.stock) || 0);
+    const stockTotal = produits.reduce((s, p) => s + stockDe(p), 0);
+    const ruptures = produits.filter(p => stockDe(p) <= 0).length;
+    const faibles = produits.filter(p => stockDe(p) > 0 && stockDe(p) <= 5).length;
     const resume = document.createElement("p");
     resume.textContent = produits.length + " produits · " + stockTotal + " unités en stock · " + ruptures + " rupture(s) · " + faibles + " stock(s) faible(s) (5 unités ou moins).";
     zone.appendChild(resume);
-    produits.forEach(p => {
-      const ligne = document.createElement("div"); ligne.className = "tuile-pro";
-      const titre = document.createElement("strong");
-      titre.textContent = String(p.nom || p.Nom || p.name || "Produit sans nom");
-      const stock = Math.max(0, Number(p.stock) || 0);
-      const infos = document.createElement("p");
-      infos.textContent = "Vendeur : " + String(p.vendeur || p.vendeurId || "—") +
-        " · Prix : " + String(p.prix || p.Prix || "—") + " FCFA · Stock : " + stock +
-        " · Disponibilité : " + (p.disponible === false || stock === 0 ? "Indisponible" : "Disponible");
-      ligne.append(titre, infos); zone.appendChild(ligne);
+
+    const recherche = document.createElement("input");
+    recherche.type = "search"; recherche.placeholder = "Rechercher un produit ou un vendeur...";
+    recherche.setAttribute("aria-label", "Rechercher un produit ou un vendeur");
+    const filtre = document.createElement("select");
+    filtre.setAttribute("aria-label", "Filtrer les produits par état du stock");
+    [["tous","Tous les produits"],["rupture","En rupture (0)"],["faible","Stock faible (1 à 5)"],["disponible","En stock (plus de 5)"]].forEach(([valeur, libelle]) => {
+      const option = document.createElement("option"); option.value = valeur; option.textContent = libelle; filtre.appendChild(option);
     });
+    const liste = document.createElement("div");
+    const actualiserListe = () => {
+      liste.innerHTML = "";
+      const terme = recherche.value.trim().toLocaleLowerCase("fr");
+      const selection = filtre.value;
+      const visibles = produits.filter(p => {
+        const stock = stockDe(p);
+        const nom = String(p.nom || p.Nom || p.name || "").toLocaleLowerCase("fr");
+        const vendeur = String(p.vendeur || p.vendeurId || "").toLocaleLowerCase("fr");
+        const correspondRecherche = !terme || nom.includes(terme) || vendeur.includes(terme);
+        const correspondFiltre = selection === "tous" ||
+          (selection === "rupture" && stock <= 0) ||
+          (selection === "faible" && stock > 0 && stock <= 5) ||
+          (selection === "disponible" && stock > 5);
+        return correspondRecherche && correspondFiltre;
+      });
+      if (!visibles.length) { liste.textContent = "Aucun produit ne correspond à cette recherche."; return; }
+      visibles.forEach(p => {
+        const ligne = document.createElement("div"); ligne.className = "tuile-pro";
+        const titre = document.createElement("strong");
+        titre.textContent = String(p.nom || p.Nom || p.name || "Produit sans nom");
+        const stock = stockDe(p);
+        const infos = document.createElement("p");
+        infos.textContent = "Vendeur : " + String(p.vendeur || p.vendeurId || "—") +
+          " · Prix : " + String(p.prix || p.Prix || "—") + " FCFA · Stock : " + stock +
+          " · Disponibilité : " + (p.disponible === false || stock === 0 ? "Indisponible" : "Disponible");
+        ligne.append(titre, infos); liste.appendChild(ligne);
+      });
+    };
+    recherche.addEventListener("input", actualiserListe);
+    filtre.addEventListener("change", actualiserListe);
+    zone.append(recherche, filtre, liste);
+    actualiserListe();
   } catch(e) { afficherErreurPro(zone, e); }
 }
 
