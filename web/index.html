@@ -2239,8 +2239,35 @@ async function chargerComptesAdminWeb() {
     profils.forEach(d => {
       const p=d.data(); const ligne=document.createElement("div"); ligne.className="tuile-pro";
       const titre=document.createElement("strong"); titre.textContent=String(p.nom || p.nomComplet || "Compte sans nom");
-      const infos=document.createElement("p"); infos.textContent=String(p.role || p.type || "Rôle inconnu")+" · "+String(p.email || "E-mail absent")+" · Validation : "+(p.valide===true?"Validé":"En attente");
-      ligne.append(titre,infos); zone.appendChild(ligne);
+      const roleCompte=String(p.role || p.type || "Rôle inconnu").toLowerCase();
+      const valide=p.valide===true;
+      const infos=document.createElement("p");
+      infos.textContent=roleCompte+" · "+String(p.email || "E-mail absent")+" · Validation : "+(valide?"Validé":"En attente");
+      ligne.append(titre,infos);
+      const validation=document.createElement("button");
+      validation.type="button";
+      validation.textContent=valide?"Retirer la validation":"Valider ce compte";
+      validation.style.background=valide?"#9b2525":"#08632e";
+      validation.addEventListener("click",async()=>{
+        const prochaineValeur=!valide;
+        const confirmation=prochaineValeur
+          ?"Confirmer la validation de ce compte "+roleCompte+" ?"
+          :"Confirmer le retrait de validation de ce compte "+roleCompte+" ?";
+        if(!window.confirm(confirmation)) return;
+        validation.disabled=true;
+        try {
+          await updateDoc(doc(db,"Comptes",d.id),{valide:prochaineValeur});
+          p.valide=prochaineValeur;
+          infos.textContent=roleCompte+" · "+String(p.email || "E-mail absent")+" · Validation : "+(prochaineValeur?"Validé":"En attente");
+          validation.textContent=prochaineValeur?"Retirer la validation":"Valider ce compte";
+          validation.style.background=prochaineValeur?"#9b2525":"#08632e";
+        } catch(erreur) {
+          afficherErreurPro(zone,erreur);
+          validation.disabled=false;
+        }
+      });
+      ligne.appendChild(validation);
+      zone.appendChild(ligne);
     });
   } catch(e) { afficherErreurPro(zone,e); }
 }
