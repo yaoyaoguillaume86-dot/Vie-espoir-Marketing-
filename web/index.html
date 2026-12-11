@@ -2165,6 +2165,25 @@ async function chargerMissionsLivreurWeb() {
     const resultat = await getDocs(query(collection(db, "MissionsLivraison"), where("livreurId", "==", auth.currentUser.uid)));
     zone.innerHTML = "";
     if (resultat.empty) { zone.textContent = "Aucune mission ne vous est attribuée."; return; }
+    const missions = resultat.docs;
+    const profil = await getDoc(doc(db,"Comptes",auth.currentUser.uid));
+    const dejaEnMission = profil.exists() && profil.data().enMission === true;
+    const missionsActives = missions.filter(d => ["Attribuée","Acceptée","Produits récupérés","En cours"].includes(String(d.data().statut || "Attribuée")));
+    const toutesPretes = missionsActives.length > 0 && missionsActives.every(d => String(d.data().statut || "") === "Produits récupérés");
+    if (!dejaEnMission && toutesPretes) {
+      const depart = document.createElement("button"); depart.type="button";
+      depart.textContent="🚚 Confirmer mon départ en livraison";
+      depart.addEventListener("click", async () => {
+        depart.disabled=true;
+        try {
+          const maintenant=Date.now(); const batch=writeBatch(db);
+          batch.update(doc(db,"Comptes",auth.currentUser.uid), {disponible:false,enMission:true,departLivraison:maintenant});
+          missionsActives.forEach(d => batch.update(doc(db,"MissionsLivraison",d.id), {statut:"En cours",departLivraison:maintenant,misAJour:maintenant}));
+          await batch.commit(); await chargerMissionsLivreurWeb();
+        } catch(e) { afficherErreurPro(zone,e); depart.disabled=false; }
+      });
+      zone.appendChild(depart);
+    }
     resultat.forEach(d => {
       const m = d.data(); const bloc = document.createElement("div"); bloc.className = "tuile-pro";
       const titre = document.createElement("strong"); titre.textContent = "Mission " + d.id;
