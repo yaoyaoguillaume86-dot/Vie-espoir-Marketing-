@@ -1,0 +1,64 @@
+CORRECTION DE SECURITE FIRESTORE — VENDEURS
+=============================================
+
+Objectif
+--------
+Empêcher un vendeur dont le compte est invalide ou dont l'abonnement est
+inactif/expiré de créer, modifier ou supprimer des produits, même s'il tente
+d'appeler directement Firebase en dehors du site PC.
+
+IMPORTANT
+---------
+Ce fichier est un complément à tes règles actuelles. Ne remplace pas toutes
+les règles Firestore par ce document. Fais une copie de sauvegarde des règles
+publiées avant modification.
+
+1) AJOUTER cette fonction dans le bloc service cloud.firestore, à côté des
+   fonctions estVendeur() et estLivreur() :
+
+    function vendeurActif() {
+      return estVendeur()
+        && donneesCompte(request.auth.uid).get('valide', false) == true
+        && donneesCompte(request.auth.uid).get('abonnementActif', false) == true
+        && dateAbonnementValide(donneesCompte(request.auth.uid));
+    }
+
+2) DANS match /Produits/{produitId}, remplacer uniquement les règles create,
+   update et delete actuelles par celles-ci. Conserver allow read: if true; :
+
+      allow create: if estAdmin()
+        || (
+          vendeurActif()
+          && request.resource.data.get('vendeurId', '') == request.auth.uid
+        );
+
+      allow update: if estAdmin()
+        || (
+          vendeurActif()
+          && resource.data.get('vendeurId', '') == request.auth.uid
+          && request.resource.data.get('vendeurId', '') == request.auth.uid
+        );
+
+      allow delete: if estAdmin()
+        || (
+          vendeurActif()
+          && resource.data.get('vendeurId', '') == request.auth.uid
+        );
+
+3) TESTS A EFFECTUER APRES PUBLICATION
+--------------------------------------
+- Administrateur : peut créer, modifier et supprimer les produits.
+- Vendeur validé avec abonnement actif et date future : peut gérer ses propres
+  produits uniquement.
+- Vendeur non validé : toute écriture produit doit être refusée.
+- Vendeur avec abonnement inactif ou expiré : toute écriture produit doit être
+  refusée.
+- Vendeur A : ne peut ni modifier ni supprimer les produits du vendeur B.
+- Client et livreur : ne peuvent pas créer, modifier ou supprimer de produits.
+
+Cette correction ne change pas les règles de lecture publique du catalogue.
+Elle ne modifie aucune collection Commandes, Comptes ou MissionsLivraison.
+
+Ne publie pas ce complément avant d'avoir vérifié que les comptes vendeurs
+utilisent bien les champs role/type, valide, abonnementActif et dateFinAbonnement
+avec les formats prévus par les règles actuelles.
