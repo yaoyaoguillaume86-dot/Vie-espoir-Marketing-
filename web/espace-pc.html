@@ -143,7 +143,7 @@ async function showUser(user){
   if(!["admin","administrateur","vendeur","seller","livreur","delivery","client"].includes(role))throw new Error("Rôle non reconnu. Demandez à l'administrateur de vérifier votre profil.");
   if((role==="vendeur"||role==="seller"||role==="livreur"||role==="delivery")&&profile.valide!==true)throw new Error("Votre compte professionnel n'est pas encore validé.");
   const expiration=timestampMillis(profile.dateFinAbonnement);
-  if((role==="vendeur"||role==="seller"||role==="livreur"||role==="delivery")&&(profile.abonnementActif!==true||(expiration>0&&expiration<Date.now())))throw new Error("Votre abonnement professionnel n'est pas actif ou est expiré.");
+  if((role==="vendeur"||role==="seller"||role==="livreur"||role==="delivery")&&(profile.abonnementActif!==true||expiration<=Date.now()))throw new Error("Votre abonnement professionnel n'est pas actif, sa date de fin est absente ou il est expiré.");
   $("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");
   $("welcome").textContent="Bonjour "+(profile.nom||user.email||"");
   $("roleLabel").textContent="Espace "+role+" · "+(user.email||"");
