@@ -390,6 +390,16 @@ button, .bouton { background:#08632e; border-radius:10px; }
   .grille-produits { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
   .grille-produits .produit img { height:190px; }
 }
+
+/* Espace professionnel — connexion et orientation par rôle */
+.espace-pro { margin:18px 0; padding:18px; border:1px solid #dce8df; border-radius:16px; background:#fff; box-shadow:0 3px 12px rgba(16,65,37,.07); }
+.espace-pro h2 { margin:0 0 8px; color:#1c3028; }
+.espace-pro .note-pro { color:#66736b; font-size:14px; }
+.espace-pro .grille-pro { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-top:14px; }
+.espace-pro .tuile-pro { padding:13px; border-radius:12px; background:#f1f6f1; border:1px solid #e0e9e1; }
+.espace-pro button { margin-top:8px; }
+.espace-pro [hidden] { display:none !important; }
+
 </style>
 </head>
 
@@ -407,6 +417,27 @@ button, .bouton { background:#08632e; border-radius:10px; }
 <p class="slogan">ENSEMBLE POUR UN MEILLEUR AVENIR</p>
 
 <main>
+
+<section class="espace-pro" id="espaceProfessionnel" aria-labelledby="titreEspacePro">
+  <h2 id="titreEspacePro">🔐 Espace professionnel</h2>
+  <p class="note-pro">Connexion réservée aux vendeurs, livreurs et administrateurs de VIE ESPOIR MARKETING.</p>
+  <div id="connexionProfessionnel">
+    <label for="emailProfessionnel">Adresse e-mail</label>
+    <input id="emailProfessionnel" type="email" autocomplete="username" placeholder="Votre adresse e-mail">
+    <label for="motDePasseProfessionnel">Mot de passe</label>
+    <input id="motDePasseProfessionnel" type="password" autocomplete="current-password" placeholder="Votre mot de passe">
+    <button type="button" id="connecterProfessionnel">Se connecter</button>
+  </div>
+  <p id="messageEspacePro" role="status" aria-live="polite"></p>
+  <div id="tableauBordPro" hidden>
+    <h3 id="bienvenuePro">Bienvenue</h3>
+    <p id="rolePro" class="note-pro"></p>
+    <div class="grille-pro" id="modulesPro"></div>
+    <p class="note-pro">Les fonctions de gestion seront activées après vérification des requêtes et autorisations Firestore correspondantes.</p>
+    <button type="button" id="deconnecterProfessionnel" style="background:#777">Se déconnecter</button>
+  </div>
+</section>
+
 
 <input
   id="recherche"
@@ -2051,6 +2082,106 @@ zone.addEventListener("focusin", arreterCarrouselWeb);
 zone.addEventListener("focusout", demarrerCarrouselWeb);
 zone.addEventListener("touchstart", arreterCarrouselWeb, { passive: true });
 zone.addEventListener("touchend", () => setTimeout(demarrerCarrouselWeb, 1800), { passive: true });
+
+
+/* ==============================================
+   CONNEXION ET ORIENTATION DES ESPACES PROFESSIONNELS
+   ============================================== */
+const zoneConnexionPro = document.getElementById("connexionProfessionnel");
+const zoneTableauPro = document.getElementById("tableauBordPro");
+const messageEspacePro = document.getElementById("messageEspacePro");
+const boutonConnexionPro = document.getElementById("connecterProfessionnel");
+const boutonDeconnexionPro = document.getElementById("deconnecterProfessionnel");
+
+function afficherEspaceSelonRole(role, compte = {}) {
+  const modules = {
+    admin: [
+      ["👥", "Gestion des vendeurs et livreurs"],
+      ["📦", "Suivi de toutes les commandes"],
+      ["💰", "Vue générale des finances"],
+      ["⚙️", "Administration"]
+    ],
+    vendeur: [
+      ["🛍️", "Mes produits"],
+      ["📊", "Mon stock et mes mouvements"],
+      ["📦", "Mes commandes"],
+      ["🚚", "Mes livreurs"],
+      ["💰", "Mes finances"]
+    ],
+    livreur: [
+      ["🧭", "Mes missions attribuées"],
+      ["📍", "Suivi des livraisons"],
+      ["💵", "Mes tarifs et abonnements"]
+    ]
+  };
+  const noms = {admin:"Administrateur", vendeur:"Vendeur", livreur:"Livreur"};
+  document.getElementById("bienvenuePro").textContent =
+    "Bienvenue " + String(compte.nom || compte.nomComplet || auth.currentUser?.email || "");
+  document.getElementById("rolePro").textContent = "Espace : " + (noms[role] || role.toUpperCase());
+  document.getElementById("modulesPro").innerHTML = (modules[role] || []).map(([icone, titre]) =>
+    '<div class="tuile-pro"><strong>' + icone + " " + titre + '</strong></div>'
+  ).join("");
+  zoneConnexionPro.hidden = true;
+  zoneTableauPro.hidden = false;
+}
+
+boutonConnexionPro.addEventListener("click", async () => {
+  const email = document.getElementById("emailProfessionnel").value.trim();
+  const motDePasse = document.getElementById("motDePasseProfessionnel").value;
+  if (!email || !motDePasse) {
+    messageEspacePro.textContent = "Saisissez votre adresse e-mail et votre mot de passe.";
+    return;
+  }
+  boutonConnexionPro.disabled = true;
+  messageEspacePro.textContent = "Vérification de votre compte...";
+  try {
+    const resultat = await signInWithEmailAndPassword(auth, email, motDePasse);
+    const utilisateur = resultat.user;
+    const UID_ADMIN_PRINCIPAL = "1kpZWN50IHhvz4y4OxS60MVjckx1";
+    let role = "";
+    let donneesCompte = {};
+    if (utilisateur.uid === UID_ADMIN_PRINCIPAL) {
+      role = "admin";
+    } else {
+      const documentCompte = await getDoc(doc(db, "Comptes", utilisateur.uid));
+      if (!documentCompte.exists()) throw new Error("Aucun profil professionnel n'est associé à ce compte.");
+      donneesCompte = documentCompte.data();
+      const valeurRole = String(donneesCompte.role || donneesCompte.type || "").toLowerCase();
+      if (["admin", "vendeur", "livreur"].includes(valeurRole)) role = valeurRole;
+    }
+    if (!role) throw new Error("Votre compte n'a pas de rôle professionnel reconnu.");
+    if (role === "vendeur" && donneesCompte.valide === false) {
+      throw new Error("Votre compte vendeur n'est pas encore validé par l'administrateur.");
+    }
+    if (role === "livreur" && (donneesCompte.valide !== true || donneesCompte.abonnementActif !== true)) {
+      throw new Error("Votre compte livreur doit être validé et son abonnement doit être actif.");
+    }
+    afficherEspaceSelonRole(role, donneesCompte);
+    messageEspacePro.textContent = "Connexion réussie.";
+  } catch (erreur) {
+    console.error("Connexion espace professionnel :", erreur);
+    messageEspacePro.textContent = "Connexion refusée : " + (erreur.message || "Vérifiez vos identifiants et votre rôle.");
+    if (auth.currentUser && !auth.currentUser.isAnonymous) {
+      try { await signOut(auth); } catch (_) {}
+    }
+  } finally {
+    boutonConnexionPro.disabled = false;
+  }
+});
+
+boutonDeconnexionPro.addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+    zoneTableauPro.hidden = true;
+    zoneConnexionPro.hidden = false;
+    document.getElementById("motDePasseProfessionnel").value = "";
+    messageEspacePro.textContent = "Vous êtes déconnecté.";
+    await assurerConnexion();
+  } catch (erreur) {
+    messageEspacePro.textContent = "Déconnexion impossible : " + (erreur.message || erreur);
+  }
+});
+
 
 // ==============================================
 // DEMARRAGE
