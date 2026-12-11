@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Espace professionnel — Vie Espoir Marketing</title>
+<style>
+:root{--green:#08632e;--dark:#183b2c;--bg:#f3f6f2;--line:#e1e9e2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Arial,sans-serif;color:#203329}
+header{background:var(--dark);color:white;padding:22px max(20px,calc((100% - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
+header h1{font-size:21px;margin:0}header p{margin:6px 0 0;color:#d8e8dc}
+main{max-width:1200px;margin:28px auto;padding:0 18px}
+.panel,.card{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 5px 20px #183b2c0b}
+.login{max-width:460px;margin:55px auto}.login h2{margin-top:0}
+label{display:block;font-weight:700;margin:14px 0 6px}input{width:100%;padding:13px;border:1px solid #cbd8ce;border-radius:9px;font-size:16px}
+button,.btn{border:0;border-radius:9px;padding:12px 17px;background:var(--green);color:white;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary{background:#64736a}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hidden{display:none!important}.muted{color:#69766e}.error{color:#b42318}.success{color:#087443}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+.stat strong{font-size:26px;display:block;color:var(--green);margin-top:8px}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}nav button{background:#e4eee6;color:var(--dark)}nav button.active{background:var(--green);color:white}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f4f8f4}
+.section{margin-top:18px}.section h2{margin-top:0}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:18px}}
+@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}.panel,.card{padding:15px}}
+</style>
+</head>
+<body>
+<header><div><h1>VIE ESPOIR MARKETING</h1><p>Espace sécurisé — ordinateur et mobile</p></div><a class="btn" href="pc.html">Retour à la boutique</a></header>
+<main>
+<section id="loginPanel" class="panel login">
+<h2>Connexion à votre espace</h2>
+<p class="muted">Connectez-vous avec votre compte Vie Espoir Marketing.</p>
+<form id="loginForm">
+<label for="email">Adresse e-mail</label><input id="email" type="email" autocomplete="username" required>
+<label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" required>
+<p id="loginMessage" role="status"></p><button id="loginButton" type="submit">Se connecter</button>
+</form>
+</section>
+<section id="dashboard" class="hidden">
+<div class="topline panel"><div><h2 id="welcome" style="margin:0">Mon espace</h2><p id="roleLabel" class="muted"></p></div><div class="actions"><button class="secondary" id="refreshButton">Actualiser</button><button id="logoutButton">Déconnexion</button></div></div>
+<div class="grid">
+<div class="card stat"><span>Produits visibles</span><strong id="productCount">—</strong></div>
+<div class="card stat"><span>Commandes</span><strong id="orderCount">—</strong></div>
+<div class="card stat"><span>En attente</span><strong id="pendingCount">—</strong></div>
+<div class="card stat"><span>Compte</span><strong id="accountState" style="font-size:18px">—</strong></div>
+</div>
+<nav id="tabs"></nav>
+<section id="content" class="panel section"><p class="muted">Chargement de vos données...</p></section>
+<p id="dataMessage" class="muted"></p>
+</section>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,collection,getDocs,query,where,limit} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyA95GWxmQKfdqPAkVURrLIDKQTvxnlIB24",authDomain:"vie-espoir-marketing.firebaseapp.com",projectId:"vie-espoir-marketing",storageBucket:"vie-espoir-marketing.firebasestorage.app",messagingSenderId:"241290142539",appId:"1:241290142539:web:7fa3f3b98b09ba46b8bece"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let profile=null,role="",dataset={products:[],orders:[],accounts:[]},activeTab="overview";
+const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=value=>Number(value||0).toLocaleString("fr-FR")+" F CFA";
+function normalizedRole(data){return String(data.role||data.type||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}
+function setMessage(message,isError=false){$("dataMessage").textContent=message||"";$("dataMessage").className=isError?"error":"muted";}
+async function readCollection(name,filterField=null,uid=null){
+ const ref=collection(db,name);const q=filterField&&uid?query(ref,where(filterField,"==",uid),limit(250)):query(ref,limit(250));
+ const snap=await getDocs(q);return snap.docs.map(d=>({id:d.id,...d.data()}));
+}
+async function loadData(){
+ setMessage("Lecture des données Firebase…");
+ const uid=auth.currentUser.uid;
+ const isAdmin=role==="admin"||role==="administrateur";
+ const isSeller=role==="vendeur"||role==="seller";
+ const isCourier=role==="livreur"||role==="delivery";
+ const isClient=role==="client";
+ try{
+  const [products,orders]=await Promise.all([
+   isAdmin?readCollection("Produits"):isSeller?readCollection("Produits","vendeurId",uid):[],
+   isAdmin?readCollection("Commandes"):isSeller?readCollection("Commandes","vendeurId",uid):isCourier?readCollection("Commandes","livreurId",uid):isClient?readCollection("Commandes","clientId",uid):[]
+  ]);
+  dataset.products=products;dataset.orders=orders;
+  dataset.accounts=isAdmin?await readCollection("Comptes"): [];
+  $("productCount").textContent=products.length;
+  $("orderCount").textContent=orders.length;
+  $("pendingCount").textContent=orders.filter(o=>/attente|nouveau|pending/i.test(String(o.statut||""))).length;
+  $("accountState").textContent=profile.valide===false?"À valider":profile.abonnementActif===false&&isSeller?"Abonnement inactif":"Actif";
+  buildTabs();renderTab();setMessage("Données actualisées. Les informations affichées proviennent de Firebase.");
+ }catch(error){
+  console.error(error);setMessage("Lecture refusée ou impossible. Vérifiez les règles Firestore et les champs d'accès. "+error.message,true);
+  $("content").innerHTML="<h2>Données indisponibles</h2><p>Votre connexion est reconnue, mais Firebase n'autorise pas encore la lecture de certaines données pour ce rôle. Les règles de sécurité doivent être vérifiées avant d'activer les opérations d'écriture.</p>";
+ }
+}
+function buildTabs(){
+ const tabs=role==="admin"||role==="administrateur"?[["overview","Vue générale"],["orders","Commandes"],["products","Produits"],["accounts","Comptes"]]:role==="vendeur"||role==="seller"?[["overview","Vue générale"],["orders","Mes commandes"],["products","Mes produits"]]:role==="livreur"||role==="delivery"?[["overview","Vue générale"],["orders","Mes livraisons"]]:[["overview","Vue générale"],["orders","Mes commandes"]];
+ $("tabs").innerHTML=tabs.map(([id,label])=>'<button data-tab="'+id+'" class="'+(activeTab===id?"active":"")+'">'+label+'</button>').join("");
+ $("tabs").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{activeTab=b.dataset.tab;buildTabs();renderTab()}));
+}
+function table(headers,rows){return '<div class="table-wrap"><table><thead><tr>'+headers.map(h=>"<th>"+h+"</th>").join("")+'</tr></thead><tbody>'+ (rows.length?rows.join(""):'<tr><td colspan="'+headers.length+'">Aucun élément pour le moment.</td></tr>')+'</tbody></table></div>'}
+function renderTab(){
+ const c=$("content");
+ if(activeTab==="products"){
+  c.innerHTML="<h2>Catalogue des produits</h2>"+table(["Produit","Catégorie","Prix","Stock"],dataset.products.map(p=>"<tr><td>"+escapeHtml(p.nom||p.name||"Sans nom")+"</td><td>"+escapeHtml(p.categorie||"—")+"</td><td>"+money(p.prix||p.price)+"</td><td>"+escapeHtml(p.stock??"—")+"</td></tr>"));
+ }else if(activeTab==="orders"){
+  c.innerHTML="<h2>Suivi des commandes et livraisons</h2>"+table(["Référence","Client","Téléphone","Montant","Paiement","Statut"],dataset.orders.map(o=>"<tr><td>"+escapeHtml(o.id)+"</td><td>"+escapeHtml(o.client||o.nomClient||"—")+"</td><td>"+escapeHtml(o.telephone||"—")+"</td><td>"+money(o.montant||o.total)+"</td><td>"+escapeHtml(o.paiement||"—")+"</td><td>"+escapeHtml(o.statut||"Nouveau")+"</td></tr>"));
+ }else if(activeTab==="accounts"){
+  c.innerHTML="<h2>Comptes de la plateforme</h2><p class='muted'>Vue réservée à l'administrateur connecté.</p>"+table(["Compte","E-mail","Téléphone","Rôle","Validation"],dataset.accounts.map(a=>"<tr><td>"+escapeHtml(a.nom||a.name||a.id)+"</td><td>"+escapeHtml(a.email||"—")+"</td><td>"+escapeHtml(a.telephone||"—")+"</td><td>"+escapeHtml(a.role||a.type||"—")+"</td><td>"+(a.valide===false?"À valider":"Validé / non précisé")+"</td></tr>"));
+ }else{
+  const admin=role==="admin"||role==="administrateur",seller=role==="vendeur"||role==="seller",courier=role==="livreur"||role==="delivery";
+  c.innerHTML="<h2>Bienvenue dans votre espace</h2><p>"+(admin?"Vous disposez de la vue administrateur sur les produits, commandes et comptes.":seller?"Retrouvez ici les produits et commandes rattachés à votre compte vendeur.":courier?"Consultez les commandes qui vous sont attribuées pour la livraison.":"Consultez l'historique de vos commandes.")+"</p><div class='grid'><div class='card'><span>Rôle</span><strong>"+escapeHtml(role)+"</strong></div><div class='card'><span>Nom du compte</span><strong style='font-size:17px'>"+escapeHtml(profile.nom||auth.currentUser.email||"Utilisateur")+"</strong></div></div><p class='muted'>Les modifications de commandes, de stock, les validations de vendeurs et les paiements seront activés après vérification des règles Firestore et des champs de référence utilisés par l'application Android. Cette page ne modifie pas encore les données sensibles.</p>";
+ }
+}
+async function showUser(user){
+ if(!user){profile=null;role="";$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");return}
+ try{
+  const snap=await getDoc(doc(db,"Comptes",user.uid));
+  if(!snap.exists())throw new Error("Aucun profil trouvé dans Comptes pour cet utilisateur.");
+  profile=snap.data();role=normalizedRole(profile);
+  if(!["admin","administrateur","vendeur","seller","livreur","delivery","client"].includes(role))throw new Error("Rôle non reconnu. Demandez à l'administrateur de vérifier votre profil.");
+  if(profile.valide===false)throw new Error("Votre compte n'est pas encore validé.");
+  if((role==="vendeur"||role==="seller")&&profile.abonnementActif===false)throw new Error("Votre abonnement vendeur n'est pas actif.");
+  $("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");
+  $("welcome").textContent="Bonjour "+(profile.nom||user.email||"");
+  $("roleLabel").textContent="Espace "+role+" · "+(user.email||"");
+  activeTab="overview";await loadData();
+ }catch(error){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");$("loginMessage").textContent=error.message;$("loginMessage").className="error";await signOut(auth).catch(()=>{});}
+}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMessage").textContent="Connexion…";$("loginMessage").className="muted";$("loginButton").disabled=true;try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(error){$("loginMessage").textContent="Connexion impossible : "+error.message;$("loginMessage").className="error"}finally{$("loginButton").disabled=false}});
+$("logoutButton").addEventListener("click",()=>signOut(auth));
+$("refreshButton").addEventListener("click",loadData);
+onAuthStateChanged(auth,showUser);
+</script>
+</body>
+</html>
