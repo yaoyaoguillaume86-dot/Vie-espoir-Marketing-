@@ -93,7 +93,7 @@ async function loadData(){
  }
 }
 function buildTabs(){
- const tabs=role==="admin"||role==="administrateur"?[["overview","Vue générale"],["orders","Commandes"],["products","Produits"],["accounts","Comptes"]]:role==="vendeur"||role==="seller"?[["overview","Vue générale"],["orders","Mes commandes"],["products","Mes produits"]]:role==="livreur"||role==="delivery"?[["overview","Vue générale"],["orders","Mes livraisons"]]:[["overview","Vue générale"],["orders","Mes commandes"]];
+ const tabs=role==="admin"||role==="administrateur"?[["overview","Vue générale"],["orders","Commandes"],["products","Produits"],["accounts","Comptes"]]:role==="vendeur"||role==="seller"?[["overview","Vue générale"],["orders","Mes commandes"],["products","Mes produits"]]:role==="livreur"||role==="delivery"?[["overview","Vue générale"],["orders","Mes livraisons"]]:[["overview","Vue générale"],["products","Boutique"],["orders","Mes commandes"]];
  $("tabs").innerHTML=tabs.map(([id,label])=>'<button data-tab="'+id+'" class="'+(activeTab===id?"active":"")+'">'+label+'</button>').join("");
  $("tabs").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{activeTab=b.dataset.tab;buildTabs();renderTab()}));
 }
@@ -112,7 +112,8 @@ function renderTab(){
    catch(error){console.error(error);setMessage("Modification refusée par Firebase : "+error.message,true);button.disabled=false}
   }));
  }else if(activeTab==="orders"){
-  c.innerHTML="<h2>Suivi des commandes et livraisons</h2>"+table(["Référence","Client","Téléphone","Montant","Paiement","Statut"],dataset.orders.map(o=>"<tr><td>"+escapeHtml(o.id)+"</td><td>"+escapeHtml(o.client||o.nomClient||"—")+"</td><td>"+escapeHtml(o.telephone||"—")+"</td><td>"+money(o.montant||o.total)+"</td><td>"+escapeHtml(o.paiement||"—")+"</td><td>"+escapeHtml(o.statut||"Nouveau")+"</td></tr>"));
+  const isCourier=role==="livreur"||role==="delivery";
+  c.innerHTML=isCourier?"<h2>Mes missions de livraison</h2><p class='muted'>Suivi des missions qui vous sont attribuées.</p>"+table(["Mission","Produit","Client","Téléphone","Adresse","Statut"],dataset.orders.map(o=>"<tr><td>"+escapeHtml(o.id)+"</td><td>"+escapeHtml(o.produit||"—")+"</td><td>"+escapeHtml(o.client||"—")+"</td><td>"+escapeHtml(o.telephoneClient||"—")+"</td><td>"+escapeHtml(o.adresse||"—")+"</td><td>"+escapeHtml(o.statut||"Attribuée")+"</td></tr>")):"<h2>Suivi des commandes</h2>"+table(["Référence","Client","Téléphone","Montant","Paiement","Statut"],dataset.orders.map(o=>"<tr><td>"+escapeHtml(o.id)+"</td><td>"+escapeHtml(o.client||o.nomClient||"—")+"</td><td>"+escapeHtml(o.telephone||"—")+"</td><td>"+money(o.montant||o.total)+"</td><td>"+escapeHtml(o.paiement||"—")+"</td><td>"+escapeHtml(o.statut||"Nouvelle")+"</td></tr>"));
  }else if(activeTab==="accounts"){
   c.innerHTML="<h2>Comptes de la plateforme</h2><p class='muted'>Vue réservée à l'administrateur connecté.</p>"+table(["Compte","E-mail","Téléphone","Rôle","Validation"],dataset.accounts.map(a=>"<tr><td>"+escapeHtml(a.nom||a.name||a.id)+"</td><td>"+escapeHtml(a.email||"—")+"</td><td>"+escapeHtml(a.telephone||"—")+"</td><td>"+escapeHtml(a.role||a.type||"—")+"</td><td>"+(a.valide===false?"À valider":"Validé / non précisé")+"</td></tr>"));
  }else{
