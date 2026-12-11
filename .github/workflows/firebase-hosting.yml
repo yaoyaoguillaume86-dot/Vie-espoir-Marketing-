@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - version-pc
   workflow_dispatch:
 
 permissions:
