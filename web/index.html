@@ -365,6 +365,30 @@ button:disabled {
 .avis-note { color:#66736a; font-size:13px; }
 .avis-vide { color:#707471; padding:14px 0; }
 @media(max-width:420px) { .avis-dialog { padding:13px; } }
+
+/* ACCUEIL WEB — alignement visuel avec l'accueil Android */
+body { background:#f7f6f2; color:#1c3028; }
+header { margin:12px 14px 0; padding:12px 14px; border-radius:18px; }
+.logo-boutique { flex-basis:58px; width:58px; height:58px; border-radius:16px; }
+header h1 { font-size:20px; letter-spacing:.1px; }
+.slogan { margin:13px 0; padding:0 10px; }
+#recherche { border-radius:14px; border:1px solid #e5e9e5; box-shadow:0 2px 8px rgba(28,48,40,.05); }
+.categories-boutique { margin:18px 0 16px; }
+.categories-boutique h2 { font-size:20px; font-weight:700; }
+.categorie-boutique { min-width:100px; border-radius:16px; padding:13px 14px; }
+.categorie-boutique.active { background:#1c3028; border-color:#1c3028; }
+.catalogue { background:#23483a; border-radius:20px; padding:12px; }
+.catalogue-titre { font-size:19px; }
+.produits { background:#eaf3ec; border-radius:14px; }
+.produit { border-radius:16px; border-color:#e4ece6; }
+.produit img { background:#f4f8f4; border-radius:12px; }
+button, .bouton { background:#08632e; border-radius:10px; }
+@media(min-width:700px) {
+  main { max-width:1180px; margin:0 auto; padding-left:24px; padding-right:24px; }
+  header { max-width:1132px; margin:18px auto 0; }
+  .grille-produits { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+  .grille-produits .produit img { height:190px; }
+}
 </style>
 </head>
 
@@ -386,6 +410,12 @@ button:disabled {
 <input
   id="recherche"
   placeholder="🔎 Rechercher un produit...">
+<section class="categories-boutique" aria-label="Explorer les catégories">
+  <h2>Explorer les catégories</h2>
+  <div id="categoriesBoutique" class="liste-categories"></div>
+  <select id="filtreCategorie" aria-label="Filtrer par catégorie" hidden><option value="">Toutes les catégories</option></select>
+</section>
+
 <section class="catalogue" aria-label="Nouveaux produits">
   <h2 class="catalogue-titre">✨ Nouveaux produits</h2>
   <p id="message">Chargement des produits...</p>
@@ -624,8 +654,8 @@ const analyticsReady = isSupported()
 const zone = document.getElementById("produits");
 const message = document.getElementById("message");
 const recherche = document.getElementById("recherche");
-const filtreCategorie = null;
-const categoriesBoutique = null;
+const filtreCategorie = document.getElementById("filtreCategorie");
+const categoriesBoutique = document.getElementById("categoriesBoutique");
 const zoneSectionsProduits = document.getElementById("sectionsProduits");
 
 const zonePanier =
@@ -783,8 +813,9 @@ const observateurConsultationsProduits =
 // ==============================================
 
 function afficherCategoriesBoutique() {
-  if (!categoriesBoutique) return;
+  if (!categoriesBoutique || !filtreCategorie) return;
   categoriesBoutique.replaceChildren();
+  filtreCategorie.replaceChildren(new Option("Toutes les catégories", ""));
 
   const ajouterCategorie = (nom, emoji, valeur) => {
     const boutonCategorie = document.createElement("button");
@@ -794,8 +825,8 @@ function afficherCategoriesBoutique() {
     boutonCategorie.textContent = emoji + " " + nom;
     boutonCategorie.addEventListener("click", () => {
       filtreCategorie.value = valeur;
-        afficherProduits();
-      afficherSectionsProduits();
+      afficherCategoriesBoutique();
+      afficherProduits();
       afficherSectionsProduits();
     });
     categoriesBoutique.appendChild(boutonCategorie);
@@ -807,6 +838,7 @@ function afficherCategoriesBoutique() {
   )].sort((a,b) => a.localeCompare(b, "fr"));
 
   categories.forEach(categorie => {
+    filtreCategorie.add(new Option(categorie, categorie));
     const emoji = categorie.toLowerCase().includes("sant") ? "🌿"
       : categorie.toLowerCase().includes("parfum") ? "🌸"
       : categorie.toLowerCase().includes("savon") ? "🧼"
@@ -932,8 +964,10 @@ function afficherProduits() {
   arreterCarrouselWeb();
   zone.replaceChildren();
   const terme = recherche.value.trim().toLowerCase();
+  const categorieChoisie = filtreCategorie ? filtreCategorie.value : "";
   const liste = produits.filter(p =>
-    !terme || p.nom.toLowerCase().includes(terme) || p.categorie.toLowerCase().includes(terme)
+    (!categorieChoisie || p.categorie === categorieChoisie) &&
+    (!terme || p.nom.toLowerCase().includes(terme) || p.categorie.toLowerCase().includes(terme))
   );
 
   if (!liste.length) {
@@ -1113,10 +1147,12 @@ function afficherSectionsProduits() {
   zoneSectionsProduits.replaceChildren();
 
   const terme = recherche.value.trim().toLowerCase();
+  const categorieChoisie = filtreCategorie ? filtreCategorie.value : "";
 
-  // Un seul catalogue. La recherche filtre par nom OU par catégorie.
+  // Le catalogue suit la catégorie sélectionnée et la recherche.
   const liste = produits.filter(p =>
-    !terme || p.nom.toLowerCase().includes(terme) || p.categorie.toLowerCase().includes(terme)
+    (!categorieChoisie || p.categorie === categorieChoisie) &&
+    (!terme || p.nom.toLowerCase().includes(terme) || p.categorie.toLowerCase().includes(terme))
   );
 
   if (!liste.length) {
