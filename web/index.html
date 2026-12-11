@@ -2390,8 +2390,28 @@ async function chargerCommandesVendeurWeb() {
       const titre = document.createElement("strong"); titre.textContent = "Commande " + documentCommande.id;
       const details = document.createElement("p");
       const produitsCommande = Array.isArray(c.produit) ? c.produit.map(x => typeof x === "string" ? x : (x.nom || x.name || "Article")).join(", ") : String(c.produit || "");
-      details.textContent = "Client : " + String(c.client || "—") + " · Montant : " + String(c.montant || "—") + " FCFA · État : " + String(c.statut || "Nouvelle") + " · Articles : " + produitsCommande;
-      ligne.append(titre, details); zone.appendChild(ligne);
+      details.textContent = "Client : " + String(c.client || "—") + " · Téléphone : " + String(c.telephone || "—") + " · Adresse : " + String(c.adresse || "—") + " · Montant : " + String(c.montant || "—") + " FCFA · État : " + String(c.statut || "Nouvelle") + " · Articles : " + produitsCommande;
+      ligne.append(titre, details);
+      if (!["Livrée","Annulée","Attribuée au livreur"].includes(String(c.statut || "Nouvelle"))) {
+        const choix=document.createElement("select");
+        ["Nouvelle","Confirmée","En préparation","En livraison","Livrée","Annulée"].forEach(etat => {
+          const option=document.createElement("option"); option.value=etat; option.textContent=etat; choix.appendChild(option);
+        });
+        choix.value=String(c.statut || "Nouvelle");
+        const changer=document.createElement("button"); changer.type="button"; changer.textContent="Mettre à jour le statut";
+        changer.addEventListener("click", async () => {
+          changer.disabled=true;
+          try {
+            await updateDoc(doc(db,"Commandes",documentCommande.id), {statut:choix.value});
+            c.statut=choix.value;
+            details.textContent="Client : "+String(c.client || "—")+" · Téléphone : "+String(c.telephone || "—")+" · Adresse : "+String(c.adresse || "—")+" · Montant : "+String(c.montant || "—")+" FCFA · État : "+c.statut+" · Articles : "+produitsCommande;
+            if (["Livrée","Annulée"].includes(c.statut)) { choix.remove(); changer.remove(); }
+          } catch(erreur) { afficherErreurPro(zone,erreur); }
+          finally { changer.disabled=false; }
+        });
+        ligne.append(choix,changer);
+      }
+      zone.appendChild(ligne);
     });
   } catch (e) { afficherErreurPro(zone, e); }
 }
