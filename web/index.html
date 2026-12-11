@@ -2297,6 +2297,33 @@ async function chargerProduitsVendeurWeb() {
       infos.textContent = "Prix : " + String(p.prix || p.Prix || "0") + " FCFA · Stock : " + String(p.stock ?? 0);
       const champ = document.createElement("input");
       champ.type = "number"; champ.min = "1"; champ.placeholder = "Quantité à ajouter";
+      const modifier = document.createElement("button");
+      modifier.type="button"; modifier.textContent="Modifier le produit";
+      modifier.addEventListener("click", async () => {
+        const nouveauNom=window.prompt("Nom du produit :",String(p.nom || p.Nom || p.name || ""));
+        if (nouveauNom === null) return;
+        const nouveauPrix=window.prompt("Prix en FCFA :",String(p.prix || p.Prix || ""));
+        if (nouveauPrix === null) return;
+        const prixNombre=Number(nouveauPrix);
+        if (!nouveauNom.trim() || !Number.isFinite(prixNombre) || prixNombre<=0) { window.alert("Nom ou prix invalide."); return; }
+        try {
+          await updateDoc(doc(db,"Produits",documentProduit.id), {
+            nom:nouveauNom.trim(), prix:String(prixNombre),
+            categorie:String(p.categorie || p.category || "Autres"),
+            description:String(p.description || "")
+          });
+          p.nom=nouveauNom.trim(); p.prix=String(prixNombre);
+          titre.textContent=p.nom; infos.textContent="Prix : "+p.prix+" FCFA · Stock : "+String(p.stock ?? 0);
+        } catch(erreur) { afficherErreurPro(zone,erreur); }
+      });
+      const supprimer = document.createElement("button");
+      supprimer.type="button"; supprimer.textContent="Supprimer le produit"; supprimer.style.background="#9b2525";
+      supprimer.addEventListener("click", async () => {
+        if (!window.confirm("Supprimer définitivement ce produit de votre boutique ?")) return;
+        supprimer.disabled=true;
+        try { await deleteDoc(doc(db,"Produits",documentProduit.id)); ligne.remove(); }
+        catch(erreur) { afficherErreurPro(zone,erreur); supprimer.disabled=false; }
+      });
       const bouton = document.createElement("button");
       bouton.type = "button"; bouton.textContent = "Ajouter au stock";
       bouton.addEventListener("click", async () => {
@@ -2311,7 +2338,7 @@ async function chargerProduitsVendeurWeb() {
         } catch (e) { afficherErreurPro(zone, e); }
         finally { bouton.disabled = false; }
       });
-      ligne.append(titre, infos, champ, bouton);
+      ligne.append(titre, infos, modifier, supprimer, champ, bouton);
       zone.appendChild(ligne);
     });
   } catch (e) { afficherErreurPro(zone, e); }
