@@ -1,0 +1,34 @@
+name: Validate PC website
+on:
+  push:
+    branches: [version-pc]
+    paths:
+      - "web/pc.html"
+      - "web/espace-pc.html"
+      - ".github/scripts/validate_pc.py"
+      - ".github/workflows/pc-validation.yml"
+  pull_request:
+    paths:
+      - "web/pc.html"
+      - "web/espace-pc.html"
+      - ".github/scripts/validate_pc.py"
+      - ".github/workflows/pc-validation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le projet
+        uses: actions/checkout@v4
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Vérifier les pages PC
+        run: python .github/scripts/validate_pc.py
