@@ -2550,12 +2550,33 @@ async function chargerLivraisonsVendeurWeb() {
     const resultat = await getDocs(query(collection(db,"MissionsLivraison"),where("vendeurId","==",auth.currentUser.uid)));
     zone.innerHTML = "";
     if (resultat.empty) { zone.textContent = "Aucune livraison attribuée pour le moment."; return; }
+    const recherche = document.createElement("input");
+    recherche.type = "search"; recherche.placeholder = "Rechercher un client, un livreur ou une adresse...";
+    recherche.setAttribute("aria-label", "Rechercher dans les livraisons du vendeur");
+    const filtre = document.createElement("select");
+    filtre.setAttribute("aria-label", "Filtrer les livraisons par statut");
+    [["tous","Tous les statuts"],["attribuee","Attribuée"],["acceptee","Acceptée"],["produits recuperes","Produits récupérés"],["en cours","En cours"],["livree","Livrée"],["annulee","Annulée"]].forEach(([valeur,libelle]) => {
+      const option=document.createElement("option"); option.value=valeur; option.textContent=libelle; filtre.appendChild(option);
+    });
+    const liste=document.createElement("div"), cartes=[];
+    const actualiser=()=>{
+      const terme=recherche.value.trim().toLocaleLowerCase("fr"), selection=filtre.value;
+      cartes.forEach(c=>{c.element.hidden=!!(terme && !c.texte.includes(terme)) || (selection!=="tous" && c.statut!==selection);});
+    };
+    recherche.addEventListener("input",actualiser); filtre.addEventListener("change",actualiser);
+    zone.append(recherche,filtre,liste);
     resultat.forEach(d => {
       const m=d.data(); const ligne=document.createElement("div"); ligne.className="tuile-pro";
       const titre=document.createElement("strong"); titre.textContent=String(m.produit || "Commande")+" · "+String(m.client || "Client");
       const infos=document.createElement("p"); infos.textContent="Livreur : "+String(m.livreurNom || "—")+" · Téléphone : "+String(m.livreurTelephone || "—")+" · Adresse : "+String(m.adresse || "—")+" · Statut : "+String(m.statut || "Attribuée");
-      ligne.append(titre,infos); zone.appendChild(ligne);
+      ligne.append(titre,infos);
+      const statut=normaliserStatutCommandeWeb(m.statut || "Attribuée");
+      const texte=[m.produit,m.client,m.livreurNom,m.livreurTelephone,m.adresse,m.commandeId,m.statut]
+        .map(v=>String(v ?? "")).join(" ").toLocaleLowerCase("fr");
+      cartes.push({element:ligne,texte,statut});
+      liste.appendChild(ligne);
     });
+    actualiser();
   } catch(e) { afficherErreurPro(zone,e); }
 }
 
