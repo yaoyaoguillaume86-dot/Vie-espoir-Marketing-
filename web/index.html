@@ -2398,25 +2398,53 @@ async function chargerCommandesAdminWeb() {
     const resultat = await getDocs(collection(db, "Commandes"));
     zone.innerHTML = "";
     if (resultat.empty) { zone.textContent = "Aucune commande enregistrée."; return; }
-    const commandesAdmin = resultat.docs.map(d => d.data());
+    const commandes = resultat.docs.map(d => ({id:d.id, ...d.data()}));
     const montantAdmin = c => montantCommandeWeb(c.montant ?? c.total ?? c.prixTotal ?? 0);
-    const totalAdminLivrees = commandesAdmin
-      .filter(c => normaliserStatutCommandeWeb(c.statut) === "livree")
+    const statutAdmin = c => normaliserStatutCommandeWeb(c.statut || "Nouvelle");
+    const totalAdminLivrees = commandes.filter(c => statutAdmin(c) === "livree")
       .reduce((somme,c) => somme + montantAdmin(c),0);
-    const totalAdminEnCours = commandesAdmin
-      .filter(c => !["livree","annulee"].includes(normaliserStatutCommandeWeb(c.statut)))
+    const totalAdminEnCours = commandes.filter(c => !["livree","annulee"].includes(statutAdmin(c)))
       .reduce((somme,c) => somme + montantAdmin(c),0);
     const resumeAdmin = document.createElement("div"); resumeAdmin.className="tuile-pro";
     const resumeTitre = document.createElement("strong"); resumeTitre.textContent="Résumé des montants bruts des commandes";
     const resumeInfos = document.createElement("p");
-    resumeInfos.textContent="Commandes livrées : "+totalAdminLivrees.toLocaleString("fr-FR")+" FCFA · Commandes non terminées : "+totalAdminEnCours.toLocaleString("fr-FR")+" FCFA · Total des commandes : "+commandesAdmin.length+". Montants bruts : commissions et autres frais non déduits.";
+    resumeInfos.textContent="Commandes livrées : "+totalAdminLivrees.toLocaleString("fr-FR")+" FCFA · Commandes non terminées : "+totalAdminEnCours.toLocaleString("fr-FR")+" FCFA · Total des commandes : "+commandes.length+". Montants bruts : commissions et autres frais non déduits.";
     resumeAdmin.append(resumeTitre,resumeInfos); zone.appendChild(resumeAdmin);
-    resultat.docs.forEach(d => {
-      const c=d.data(); const ligne=document.createElement("div"); ligne.className="tuile-pro";
-      const titre=document.createElement("strong"); titre.textContent="Commande "+d.id;
-      const infos=document.createElement("p"); infos.textContent="Client : "+String(c.client || "—")+" · Vendeur : "+String(c.vendeurId || "—")+" · Montant : "+String(c.montant || "—")+" FCFA · Statut : "+String(c.statut || "Nouvelle");
-      ligne.append(titre,infos); zone.appendChild(ligne);
+
+    const recherche = document.createElement("input");
+    recherche.type = "search"; recherche.placeholder = "Rechercher une commande, un client ou un vendeur...";
+    recherche.setAttribute("aria-label","Rechercher une commande");
+    const filtre = document.createElement("select");
+    filtre.setAttribute("aria-label","Filtrer les commandes par statut");
+    [["tous","Tous les statuts"],["nouvelle","Nouvelle"],["confirmee","Confirmée"],["en preparation","En préparation"],["en livraison","En livraison"],["attribuee au livreur","Attribuée au livreur"],["livree","Livrée"],["annulee","Annulée"]].forEach(([valeur,libelle]) => {
+      const option=document.createElement("option"); option.value=valeur; option.textContent=libelle; filtre.appendChild(option);
     });
+    const liste=document.createElement("div");
+    const actualiserListe=()=>{
+      liste.innerHTML="";
+      const terme=recherche.value.trim().toLocaleLowerCase("fr");
+      const selection=filtre.value;
+      const visibles=commandes.filter(c=>{
+        const texte=[c.id,c.client,c.vendeurId,c.telephone,c.adresse,c.montant,c.produit]
+          .map(v=>typeof v==="object" ? JSON.stringify(v) : String(v ?? ""))
+          .join(" ").toLocaleLowerCase("fr");
+        return (!terme || texte.includes(terme)) && (selection==="tous" || statutAdmin(c)===selection);
+      });
+      if(!visibles.length){liste.textContent="Aucune commande ne correspond à cette recherche.";return;}
+      visibles.forEach(c=>{
+        const ligne=document.createElement("div"); ligne.className="tuile-pro";
+        const titre=document.createElement("strong"); titre.textContent="Commande "+c.id;
+        const infos=document.createElement("p");
+        infos.textContent="Client : "+String(c.client || "—")+" · Téléphone : "+String(c.telephone || "—")+
+          " · Vendeur : "+String(c.vendeurId || "—")+" · Montant : "+String(c.montant ?? c.total ?? c.prixTotal ?? "—")+
+          " FCFA · Statut : "+String(c.statut || "Nouvelle")+" · Adresse : "+String(c.adresse || "—");
+        ligne.append(titre,infos); liste.appendChild(ligne);
+      });
+    };
+    recherche.addEventListener("input",actualiserListe);
+    filtre.addEventListener("change",actualiserListe);
+    zone.append(recherche,filtre,liste);
+    actualiserListe();
   } catch(e) { afficherErreurPro(zone,e); }
 }
 
