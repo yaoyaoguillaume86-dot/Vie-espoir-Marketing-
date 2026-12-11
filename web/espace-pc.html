@@ -53,7 +53,7 @@ nav{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}nav button{background:#e4e
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
-import {getFirestore,doc,getDoc,collection,getDocs,query,where,limit} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+import {getFirestore,doc,getDoc,collection,getDocs,query,where,limit,updateDoc} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyA95GWxmQKfdqPAkVURrLIDKQTvxnlIB24",authDomain:"vie-espoir-marketing.firebaseapp.com",projectId:"vie-espoir-marketing",storageBucket:"vie-espoir-marketing.firebasestorage.app",messagingSenderId:"241290142539",appId:"1:241290142539:web:7fa3f3b98b09ba46b8bece"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
@@ -75,7 +75,7 @@ async function loadData(){
  const isClient=role==="client";
  try{
   const [products,orders]=await Promise.all([
-   isAdmin?readCollection("Produits"):isSeller?readCollection("Produits","vendeurId",uid):[],
+   isAdmin?readCollection("Produits"):isSeller?readCollection("Produits","vendeurId",uid):readCollection("Produits"),
    isAdmin?readCollection("Commandes"):isSeller?readCollection("Commandes","vendeurId",uid):isCourier?readCollection("MissionsLivraison","livreurId",uid):isClient?readCollection("Commandes","clientId",uid):[]
   ]);
   dataset.products=products;dataset.orders=orders;
@@ -101,7 +101,16 @@ function table(headers,rows){return '<div class="table-wrap"><table><thead><tr>'
 function renderTab(){
  const c=$("content");
  if(activeTab==="products"){
-  c.innerHTML="<h2>Catalogue des produits</h2>"+table(["Produit","Catégorie","Prix","Stock"],dataset.products.map(p=>"<tr><td>"+escapeHtml(p.nom||p.name||"Sans nom")+"</td><td>"+escapeHtml(p.categorie||"—")+"</td><td>"+money(p.prix||p.price)+"</td><td>"+escapeHtml(p.stock??"—")+"</td></tr>"));
+  const canManage=role==="admin"||role==="administrateur"||role==="vendeur"||role==="seller";
+  c.innerHTML="<h2>Catalogue des produits</h2><p class='muted'>Les stocks sont lus dans la collection Produits. Les changements restent soumis aux règles de sécurité Firebase.</p>"+table(["Produit","Catégorie","Prix","Stock","Action"],dataset.products.map(p=>"<tr><td>"+escapeHtml(p.nom||p.name||"Sans nom")+"</td><td>"+escapeHtml(p.categorie||"—")+"</td><td>"+money(p.prix||p.price)+"</td><td>"+escapeHtml(p.stock??"—")+"</td><td>"+(canManage?"<input aria-label='Nouveau stock' type='number' min='0' step='1' value='"+escapeHtml(p.stock??0)+"' data-stock-value='"+escapeHtml(p.id)+"' style='width:90px;padding:8px;margin:0'><button data-save-stock='"+escapeHtml(p.id)+"' style='margin-left:6px;padding:8px'>Enregistrer</button>":"Lecture seule")+"</td></tr>"));
+  c.querySelectorAll("[data-save-stock]").forEach(button=>button.addEventListener("click",async()=>{
+   const id=button.dataset.saveStock,field=c.querySelector("[data-stock-value='"+CSS.escape(id)+"']");
+   const stock=Number(field?.value);
+   if(!Number.isInteger(stock)||stock<0){setMessage("Saisissez un stock entier positif ou nul.",true);return}
+   button.disabled=true;
+   try{await updateDoc(doc(db,"Produits",id),{stock});setMessage("Stock mis à jour.");await loadData()}
+   catch(error){console.error(error);setMessage("Modification refusée par Firebase : "+error.message,true);button.disabled=false}
+  }));
  }else if(activeTab==="orders"){
   c.innerHTML="<h2>Suivi des commandes et livraisons</h2>"+table(["Référence","Client","Téléphone","Montant","Paiement","Statut"],dataset.orders.map(o=>"<tr><td>"+escapeHtml(o.id)+"</td><td>"+escapeHtml(o.client||o.nomClient||"—")+"</td><td>"+escapeHtml(o.telephone||"—")+"</td><td>"+money(o.montant||o.total)+"</td><td>"+escapeHtml(o.paiement||"—")+"</td><td>"+escapeHtml(o.statut||"Nouveau")+"</td></tr>"));
  }else if(activeTab==="accounts"){
