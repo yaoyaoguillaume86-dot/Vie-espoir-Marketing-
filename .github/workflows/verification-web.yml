@@ -1,0 +1,74 @@
+name: Vérifier le JavaScript de la version PC
+
+on:
+  push:
+    branches:
+      - web-accueil-identique-android
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  check-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le projet
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Extraire le module JavaScript de la page web
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          html = Path("web/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script\b([^>]*)>([\s\S]*?)</script>', html, re.IGNORECASE)
+          modules = [code for attrs, code in scripts if re.search(r"type=['\"]module['\"]", attrs, re.IGNORECASE)]
+          if len(modules) != 1:
+              raise SystemExit(f"Un seul module JavaScript était attendu, trouvé : {len(modules)}")
+          code = modules[0]
+          Path("/tmp/vie-espoir-web-check.mjs").write_text(code, encoding="utf-8")
+
+          helpers = re.search(
+              r'(function montantCommandeWeb\(valeurBrute\) \{[\s\S]*?function normaliserStatutCommandeWeb\(statut\) \{[\s\S]*?\n\})',
+              code
+          )
+          if not helpers:
+              raise SystemExit("Les fonctions de calcul des montants et de normalisation des statuts sont introuvables.")
+          Path("/tmp/vie-espoir-web-helpers.mjs").write_text(
+              helpers.group(1) + "\nexport { montantCommandeWeb, normaliserStatutCommandeWeb };\n",
+              encoding="utf-8"
+          )
+          print("Module JavaScript et fonctions financières extraits.")
+          PY
+
+      - name: Vérifier la syntaxe JavaScript
+        run: node --check /tmp/vie-espoir-web-check.mjs
+
+      - name: Tester le calcul des montants et les statuts
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { montantCommandeWeb, normaliserStatutCommandeWeb } from '/tmp/vie-espoir-web-helpers.mjs';
+
+          assert.equal(montantCommandeWeb('20000'), 20000);
+          assert.equal(montantCommandeWeb(17500), 17500);
+          assert.equal(montantCommandeWeb('20 000 FCFA'), 20000);
+          assert.equal(montantCommandeWeb('0'), 0);
+          assert.equal(montantCommandeWeb('montant inconnu'), 0);
+
+          assert.equal(normaliserStatutCommandeWeb('Livrée'), 'livree');
+          assert.equal(normaliserStatutCommandeWeb('LIVREE'), 'livree');
+          assert.equal(normaliserStatutCommandeWeb('Annulée'), 'annulee');
+          assert.equal(normaliserStatutCommandeWeb('En livraison'), 'en livraison');
+
+          console.log('Tous les tests des montants et des statuts sont réussis.');
+          JS
