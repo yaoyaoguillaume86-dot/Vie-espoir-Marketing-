@@ -2207,6 +2207,11 @@ async function chargerMissionsLivreurWeb() {
               livreurNom:String(m.livreurNom || ""), dateLivraison:maintenant, misAJour:maintenant
             });
             await batch.commit();
+            const restantes = await getDocs(query(collection(db,"MissionsLivraison"),where("livreurId","==",auth.currentUser.uid)));
+            const encoreActives = restantes.docs.some(x => x.id !== d.id && ["Attribuée","Acceptée","Produits récupérés","En cours"].includes(String(x.data().statut || "")));
+            if (!encoreActives) {
+              await updateDoc(doc(db,"Comptes",auth.currentUser.uid), {disponible:true,enMission:false});
+            }
           } else {
             const prochain = statut === "Attribuée" ? "Acceptée" : "Produits récupérés";
             await updateDoc(doc(db,"MissionsLivraison",d.id), {statut:prochain,misAJour:maintenant});
