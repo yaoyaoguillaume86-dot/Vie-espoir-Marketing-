@@ -2146,8 +2146,9 @@ boutonConnexionPro.addEventListener("click", async () => {
       const documentCompte = await getDoc(doc(db, "Comptes", utilisateur.uid));
       if (!documentCompte.exists()) throw new Error("Aucun profil professionnel n'est associé à ce compte.");
       donneesCompte = documentCompte.data();
-      const valeurRole = String(donneesCompte.role || donneesCompte.type || "").toLowerCase();
-      if (["admin", "vendeur", "livreur"].includes(valeurRole)) role = valeurRole;
+      const rolesCompte = [donneesCompte.role, donneesCompte.type]
+        .map(valeur => String(valeur || "").toLowerCase());
+      role = ["admin", "vendeur", "livreur"].find(valeur => rolesCompte.includes(valeur)) || "";
     }
     if (!role) throw new Error("Votre compte n'a pas de rôle professionnel reconnu.");
     if (role === "vendeur" && donneesCompte.valide === false) {
