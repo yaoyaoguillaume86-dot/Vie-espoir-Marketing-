@@ -2147,10 +2147,12 @@ function afficherEspaceSelonRole(role, compte = {}) {
   } else {
     zone.innerHTML = `
       <div class="tuile-pro"><h3>👥 Comptes vendeurs et livreurs</h3><button type="button" id="actualiserComptesAdminPro">Actualiser les comptes</button><div id="listeComptesAdminPro"></div></div>
-      <div class="tuile-pro"><h3>📦 Toutes les commandes</h3><button type="button" id="actualiserCommandesAdminPro">Actualiser les commandes</button><div id="listeCommandesAdminPro"></div></div>`;
+      <div class="tuile-pro"><h3>📦 Toutes les commandes</h3><button type="button" id="actualiserCommandesAdminPro">Actualiser les commandes</button><div id="listeCommandesAdminPro"></div></div>
+      <div class="tuile-pro"><h3>🛍️ Catalogue et stocks</h3><button type="button" id="actualiserProduitsAdminPro">Actualiser le catalogue</button><div id="listeProduitsAdminPro"></div></div>`;
     document.getElementById("actualiserComptesAdminPro").addEventListener("click", chargerComptesAdminWeb);
     document.getElementById("actualiserCommandesAdminPro").addEventListener("click", chargerCommandesAdminWeb);
-    chargerComptesAdminWeb(); chargerCommandesAdminWeb();
+    document.getElementById("actualiserProduitsAdminPro").addEventListener("click", chargerProduitsAdminWeb);
+    chargerComptesAdminWeb(); chargerCommandesAdminWeb(); chargerProduitsAdminWeb();
   }
   zoneConnexionPro.hidden = true;
   zoneTableauPro.hidden = false;
@@ -2225,6 +2227,35 @@ async function chargerMissionsLivreurWeb() {
       bloc.appendChild(bouton); zone.appendChild(bloc);
     });
   } catch(e) { afficherErreurPro(zone,e); }
+}
+
+async function chargerProduitsAdminWeb() {
+  const zone = document.getElementById("listeProduitsAdminPro");
+  if (!zone) return;
+  zone.textContent = "Chargement du catalogue...";
+  try {
+    const resultat = await getDocs(collection(db, "Produits"));
+    zone.innerHTML = "";
+    if (resultat.empty) { zone.textContent = "Aucun produit enregistré."; return; }
+    const produits = resultat.docs.map(d => ({id:d.id, ...d.data()}));
+    const stockTotal = produits.reduce((s, p) => s + Math.max(0, Number(p.stock) || 0), 0);
+    const ruptures = produits.filter(p => (Number(p.stock) || 0) <= 0).length;
+    const faibles = produits.filter(p => (Number(p.stock) || 0) > 0 && (Number(p.stock) || 0) <= 5).length;
+    const resume = document.createElement("p");
+    resume.textContent = produits.length + " produits · " + stockTotal + " unités en stock · " + ruptures + " rupture(s) · " + faibles + " stock(s) faible(s) (5 unités ou moins).";
+    zone.appendChild(resume);
+    produits.forEach(p => {
+      const ligne = document.createElement("div"); ligne.className = "tuile-pro";
+      const titre = document.createElement("strong");
+      titre.textContent = String(p.nom || p.Nom || p.name || "Produit sans nom");
+      const stock = Math.max(0, Number(p.stock) || 0);
+      const infos = document.createElement("p");
+      infos.textContent = "Vendeur : " + String(p.vendeur || p.vendeurId || "—") +
+        " · Prix : " + String(p.prix || p.Prix || "—") + " FCFA · Stock : " + stock +
+        " · Disponibilité : " + (p.disponible === false || stock === 0 ? "Indisponible" : "Disponible");
+      ligne.append(titre, infos); zone.appendChild(ligne);
+    });
+  } catch(e) { afficherErreurPro(zone, e); }
 }
 
 async function chargerComptesAdminWeb() {
