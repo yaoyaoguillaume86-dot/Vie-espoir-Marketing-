@@ -80,3 +80,42 @@ STATUT
 ------
 Document d'audit uniquement. Aucun changement aux règles Firebase publiées.
 Aucun déploiement. Aucune modification de la branche main ni du code Android.
+
+
+FLUX MÉTIER À PRÉSERVER
+----------------------
+Le flux communiqué pour les missions est :
+Attribuée -> Acceptée -> Produits récupérés -> En cours -> Livrée.
+
+Les champs temporels attendus dans ce flux sont notamment :
+- departLivraison lors du démarrage de la livraison ;
+- dateLivraison lors de la confirmation de livraison.
+
+Les règles doivent empêcher de sauter des étapes ou de revenir à un statut
+antérieur, sauf intervention administrative explicitement autorisée.
+
+CONTRÔLES À CONSERVER DANS LES AUTRES COLLECTIONS
+-------------------------------------------------
+L'audit ne doit pas affaiblir les contrôles déjà prévus :
+- Comptes : un utilisateur ne modifie pas ses champs protégés (rôle,
+  validation, abonnement et privilèges).
+- Produits : le vendeur ne gère que ses propres produits ; l'administrateur
+  conserve la gestion complète.
+- Commandes : le client, le vendeur propriétaire, le livreur affecté et
+  l'administrateur ne voient/modifient que les opérations autorisées à leur rôle.
+- PaiementsAbonnement : les demandes sont soumises par le compte concerné ;
+  leur validation reste réservée à l'administrateur.
+- TarifsLivreur : un livreur ne modifie que ses propres tarifs ; le vendeur
+  ne consulte que les tarifs nécessaires à l'attribution.
+- NotificationsAdmin : la lecture reste réservée à l'administrateur ;
+  la création est limitée aux événements autorisés.
+- PropositionsProduits et AvisClients : conserver les règles spécifiques
+  de propriété, validation et modération déjà présentes.
+- Compte : conserver l'accès administrateur uniquement.
+- Le refus général final doit rester en place.
+
+AUCUNE MODIFICATION DES RÈGLES EN PRODUCTION
+--------------------------------------------
+Ce document formalise l'audit à partir des règles complètes déjà communiquées
+dans la conversation. Il ne remplace pas le fichier complet des règles et
+n'a pas été publié dans Firebase Console.
