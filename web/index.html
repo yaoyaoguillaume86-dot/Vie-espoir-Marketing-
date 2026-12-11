@@ -2392,7 +2392,33 @@ async function chargerProduitsVendeurWeb() {
         } catch (e) { afficherErreurPro(zone, e); }
         finally { bouton.disabled = false; }
       });
-      ligne.append(titre, infos, modifier, supprimer, champ, bouton);
+      const corrigerStock = document.createElement("button");
+      corrigerStock.type = "button";
+      corrigerStock.textContent = "Corriger le stock";
+      corrigerStock.addEventListener("click", async () => {
+        const saisie = window.prompt("Saisissez le stock réellement disponible :", String(p.stock ?? 0));
+        if (saisie === null) return;
+        const stockCorrige = Number(saisie);
+        if (!Number.isInteger(stockCorrige) || stockCorrige < 0) {
+          window.alert("Le stock doit être un nombre entier positif ou égal à zéro.");
+          return;
+        }
+        corrigerStock.disabled = true;
+        try {
+          await updateDoc(doc(db, "Produits", documentProduit.id), {
+            stock: stockCorrige,
+            actif: stockCorrige > 0,
+            disponible: stockCorrige > 0
+          });
+          p.stock = stockCorrige;
+          infos.textContent = "Prix : " + String(p.prix || p.Prix || "0") + " FCFA · Stock : " + stockCorrige;
+        } catch (erreur) {
+          afficherErreurPro(zone, erreur);
+        } finally {
+          corrigerStock.disabled = false;
+        }
+      });
+      ligne.append(titre, infos, modifier, supprimer, champ, bouton, corrigerStock);
       zone.appendChild(ligne);
     });
   } catch (e) { afficherErreurPro(zone, e); }
