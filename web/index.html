@@ -2131,9 +2131,16 @@ function afficherEspaceSelonRole(role, compte = {}) {
     chargerProduitsVendeurWeb();
     chargerCommandesVendeurWeb();
   } else if (role === "livreur") {
-    zone.innerHTML = '<div class="tuile-pro"><h3>🚚 Mes missions</h3><p>Le chargement et la mise à jour sécurisée des missions seront activés après validation des transitions autorisées par les règles Firestore.</p></div>';
+    zone.innerHTML = '<div class="tuile-pro"><h3>🚚 Mes missions de livraison</h3><button type="button" id="actualiserMissionsPro">Actualiser mes missions</button><div id="listeMissionsPro"></div></div>';
+    document.getElementById("actualiserMissionsPro").addEventListener("click", chargerMissionsLivreurWeb);
+    chargerMissionsLivreurWeb();
   } else {
-    zone.innerHTML = '<div class="tuile-pro"><h3>Administration</h3><p>Les outils d’administration seront activés après vérification des accès et des données.</p></div>';
+    zone.innerHTML = `
+      <div class="tuile-pro"><h3>👥 Comptes vendeurs et livreurs</h3><button type="button" id="actualiserComptesAdminPro">Actualiser les comptes</button><div id="listeComptesAdminPro"></div></div>
+      <div class="tuile-pro"><h3>📦 Toutes les commandes</h3><button type="button" id="actualiserCommandesAdminPro">Actualiser les commandes</button><div id="listeCommandesAdminPro"></div></div>`;
+    document.getElementById("actualiserComptesAdminPro").addEventListener("click", chargerComptesAdminWeb);
+    document.getElementById("actualiserCommandesAdminPro").addEventListener("click", chargerCommandesAdminWeb);
+    chargerComptesAdminWeb(); chargerCommandesAdminWeb();
   }
   zoneConnexionPro.hidden = true;
   zoneTableauPro.hidden = false;
@@ -2141,6 +2148,59 @@ function afficherEspaceSelonRole(role, compte = {}) {
 
 function afficherErreurPro(zone, erreur) {
   zone.textContent = "Impossible de charger les données : " + (erreur?.message || erreur);
+}
+
+async function chargerMissionsLivreurWeb() {
+  const zone = document.getElementById("listeMissionsPro");
+  if (!zone || !auth.currentUser) return;
+  zone.textContent = "Chargement de vos missions...";
+  try {
+    const resultat = await getDocs(query(collection(db, "MissionsLivraison"), where("livreurId", "==", auth.currentUser.uid)));
+    zone.innerHTML = "";
+    if (resultat.empty) { zone.textContent = "Aucune mission ne vous est attribuée."; return; }
+    resultat.forEach(d => {
+      const m = d.data(); const bloc = document.createElement("div"); bloc.className = "tuile-pro";
+      const titre = document.createElement("strong"); titre.textContent = "Mission " + d.id;
+      const details = document.createElement("p");
+      details.textContent = "Commande : " + String(m.commandeId || m.commande || "—") + " · Client : " + String(m.client || "—") + " · Adresse : " + String(m.adresse || "—") + " · Statut : " + String(m.statut || "Attribuée");
+      bloc.append(titre, details); zone.appendChild(bloc);
+    });
+  } catch(e) { afficherErreurPro(zone,e); }
+}
+
+async function chargerComptesAdminWeb() {
+  const zone = document.getElementById("listeComptesAdminPro");
+  if (!zone) return;
+  zone.textContent = "Chargement des comptes...";
+  try {
+    const resultat = await getDocs(collection(db, "Comptes"));
+    zone.innerHTML = "";
+    const profils = resultat.docs.filter(d => ["vendeur","livreur"].includes(String(d.data().role || d.data().type || "").toLowerCase()));
+    if (!profils.length) { zone.textContent = "Aucun compte vendeur ou livreur trouvé."; return; }
+    profils.forEach(d => {
+      const p=d.data(); const ligne=document.createElement("div"); ligne.className="tuile-pro";
+      const titre=document.createElement("strong"); titre.textContent=String(p.nom || p.nomComplet || "Compte sans nom");
+      const infos=document.createElement("p"); infos.textContent=String(p.role || p.type || "Rôle inconnu")+" · "+String(p.email || "E-mail absent")+" · Validation : "+(p.valide===true?"Validé":"En attente");
+      ligne.append(titre,infos); zone.appendChild(ligne);
+    });
+  } catch(e) { afficherErreurPro(zone,e); }
+}
+
+async function chargerCommandesAdminWeb() {
+  const zone = document.getElementById("listeCommandesAdminPro");
+  if (!zone) return;
+  zone.textContent = "Chargement des commandes...";
+  try {
+    const resultat = await getDocs(collection(db, "Commandes"));
+    zone.innerHTML = "";
+    if (resultat.empty) { zone.textContent = "Aucune commande enregistrée."; return; }
+    resultat.docs.forEach(d => {
+      const c=d.data(); const ligne=document.createElement("div"); ligne.className="tuile-pro";
+      const titre=document.createElement("strong"); titre.textContent="Commande "+d.id;
+      const infos=document.createElement("p"); infos.textContent="Client : "+String(c.client || "—")+" · Vendeur : "+String(c.vendeurId || "—")+" · Montant : "+String(c.montant || "—")+" FCFA · Statut : "+String(c.statut || "Nouvelle");
+      ligne.append(titre,infos); zone.appendChild(ligne);
+    });
+  } catch(e) { afficherErreurPro(zone,e); }
 }
 
 async function chargerProduitsVendeurWeb() {
