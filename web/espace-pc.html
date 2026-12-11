@@ -56,11 +56,18 @@ import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "htt
 import {getFirestore,doc,getDoc,collection,getDocs,query,where,limit,updateDoc} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyA95GWxmQKfdqPAkVURrLIDKQTvxnlIB24",authDomain:"vie-espoir-marketing.firebaseapp.com",projectId:"vie-espoir-marketing",storageBucket:"vie-espoir-marketing.firebasestorage.app",messagingSenderId:"241290142539",appId:"1:241290142539:web:7fa3f3b98b09ba46b8bece"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const ADMIN_UID="1kpZWN50IHhvz4y4OxS60MVjckx1";
 const $=id=>document.getElementById(id);
 let profile=null,role="",dataset={products:[],orders:[],accounts:[]},activeTab="overview";
 const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=value=>Number(value||0).toLocaleString("fr-FR")+" F CFA";
 function normalizedRole(data){return String(data.role||data.type||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}
+function timestampMillis(value){
+ if(value&&typeof value.toMillis==="function")return value.toMillis();
+ if(value&&typeof value.seconds==="number")return value.seconds*1000;
+ const n=Number(value||0);
+ return n>0&&n<1000000000000?n*1000:n;
+}
 function setMessage(message,isError=false){$("dataMessage").textContent=message||"";$("dataMessage").className=isError?"error":"muted";}
 async function readCollection(name,filterField=null,uid=null){
  const ref=collection(db,name);const q=filterField&&uid?query(ref,where(filterField,"==",uid),limit(250)):query(ref,limit(250));
@@ -83,7 +90,7 @@ async function loadData(){
   $("productCount").textContent=products.length;
   $("orderCount").textContent=orders.length;
   $("pendingCount").textContent=orders.filter(o=>/attente|nouveau|pending|attribu|accept/i.test(String(o.statut||""))).length;
-  const expiry=Number(profile.dateFinAbonnement||0);
+  const expiry=timestampMillis(profile.dateFinAbonnement);
   const subscriptionExpired=expiry>0&&expiry<Date.now();
   $("accountState").textContent=profile.valide===false?"À valider":(isSeller||isCourier)&&(profile.abonnementActif!==true||subscriptionExpired)?"Abonnement inactif":"Actif";
   buildTabs();renderTab();setMessage("Données actualisées depuis Firebase. Les missions des livreurs proviennent de MissionsLivraison.");
@@ -125,8 +132,14 @@ async function showUser(user){
  if(!user){profile=null;role="";$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");return}
  try{
   const snap=await getDoc(doc(db,"Comptes",user.uid));
-  if(!snap.exists())throw new Error("Aucun profil trouvé dans Comptes pour cet utilisateur.");
-  profile=snap.data();role=normalizedRole(profile);
+  if(!snap.exists()&&user.uid===ADMIN_UID){
+   // Même compte administrateur que celui autorisé par les règles Firestore.
+   profile={nom:"Administrateur",email:user.email||"",role:"admin",type:"ADMIN",valide:true};
+  }else{
+   if(!snap.exists())throw new Error("Aucun profil trouvé dans Comptes pour cet utilisateur.");
+   profile=snap.data();
+  }
+  role=user.uid===ADMIN_UID?"admin":normalizedRole(profile);
   if(!["admin","administrateur","vendeur","seller","livreur","delivery","client"].includes(role))throw new Error("Rôle non reconnu. Demandez à l'administrateur de vérifier votre profil.");
   if((role==="vendeur"||role==="seller"||role==="livreur"||role==="delivery")&&profile.valide!==true)throw new Error("Votre compte professionnel n'est pas encore validé.");
   const expiration=Number(profile.dateFinAbonnement||0);
