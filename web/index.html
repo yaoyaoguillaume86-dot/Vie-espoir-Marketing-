@@ -2300,9 +2300,9 @@ async function chargerCommandesAdminWeb() {
       .filter(c => !["livree","annulee"].includes(normaliserStatutCommandeWeb(c.statut)))
       .reduce((somme,c) => somme + montantAdmin(c),0);
     const resumeAdmin = document.createElement("div"); resumeAdmin.className="tuile-pro";
-    const resumeTitre = document.createElement("strong"); resumeTitre.textContent="Résumé financier des commandes";
+    const resumeTitre = document.createElement("strong"); resumeTitre.textContent="Résumé des montants bruts des commandes";
     const resumeInfos = document.createElement("p");
-    resumeInfos.textContent="Commandes livrées : "+totalAdminLivrees.toLocaleString("fr-FR")+" FCFA · Commandes non terminées : "+totalAdminEnCours.toLocaleString("fr-FR")+" FCFA · Total des commandes : "+commandesAdmin.length;
+    resumeInfos.textContent="Commandes livrées : "+totalAdminLivrees.toLocaleString("fr-FR")+" FCFA · Commandes non terminées : "+totalAdminEnCours.toLocaleString("fr-FR")+" FCFA · Total des commandes : "+commandesAdmin.length+". Montants bruts : commissions et autres frais non déduits.";
     resumeAdmin.append(resumeTitre,resumeInfos); zone.appendChild(resumeAdmin);
     resultat.docs.forEach(d => {
       const c=d.data(); const ligne=document.createElement("div"); ligne.className="tuile-pro";
@@ -2495,9 +2495,9 @@ async function chargerCommandesVendeurWeb() {
       .reduce((somme,c) => somme + montantCommande(c),0);
     const resume = document.createElement("div");
     resume.className = "tuile-pro";
-    resume.innerHTML = "<strong>Résumé des ventes (commandes enregistrées)</strong>";
+    resume.innerHTML = "<strong>Résumé des montants bruts des ventes</strong>";
     const resumeDetails = document.createElement("p");
-    resumeDetails.textContent = "Montant des commandes livrées : " + totalLivrees.toLocaleString("fr-FR") + " FCFA · Montant des commandes non terminées : " + totalEnCours.toLocaleString("fr-FR") + " FCFA · Nombre de commandes : " + commandesVendeur.length;
+    resumeDetails.textContent = "Montant des commandes livrées : " + totalLivrees.toLocaleString("fr-FR") + " FCFA · Montant des commandes non terminées : " + totalEnCours.toLocaleString("fr-FR") + " FCFA · Nombre de commandes : " + commandesVendeur.length + ". Montants bruts : commissions et autres frais non déduits.";
     resume.appendChild(resumeDetails);
     zone.appendChild(resume);
     resultat.forEach(documentCommande => {
