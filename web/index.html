@@ -2272,6 +2272,17 @@ async function chargerComptesAdminWeb() {
   } catch(e) { afficherErreurPro(zone,e); }
 }
 
+function montantCommandeWeb(valeurBrute) {
+  if (typeof valeurBrute === "number") return Number.isFinite(valeurBrute) ? valeurBrute : 0;
+  const chiffres = String(valeurBrute ?? "").replace(/[^0-9-]/g, "");
+  const valeur = Number(chiffres);
+  return Number.isFinite(valeur) ? valeur : 0;
+}
+
+function normaliserStatutCommandeWeb(statut) {
+  return String(statut || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+}
+
 async function chargerCommandesAdminWeb() {
   const zone = document.getElementById("listeCommandesAdminPro");
   if (!zone) return;
@@ -2281,16 +2292,12 @@ async function chargerCommandesAdminWeb() {
     zone.innerHTML = "";
     if (resultat.empty) { zone.textContent = "Aucune commande enregistrée."; return; }
     const commandesAdmin = resultat.docs.map(d => d.data());
-    const montantAdmin = c => {
-      const brut = c.montant ?? c.total ?? c.prixTotal ?? 0;
-      const valeur = Number(String(brut).replace(/[^0-9,.-]/g,"").replace(",","."));
-      return Number.isFinite(valeur) ? valeur : 0;
-    };
+    const montantAdmin = c => montantCommandeWeb(c.montant ?? c.total ?? c.prixTotal ?? 0);
     const totalAdminLivrees = commandesAdmin
-      .filter(c => ["livrée","livree"].includes(String(c.statut || "").toLowerCase()))
+      .filter(c => normaliserStatutCommandeWeb(c.statut) === "livree")
       .reduce((somme,c) => somme + montantAdmin(c),0);
     const totalAdminEnCours = commandesAdmin
-      .filter(c => !["livrée","livree","annulée","annulee"].includes(String(c.statut || "").toLowerCase()))
+      .filter(c => !["livree","annulee"].includes(normaliserStatutCommandeWeb(c.statut)))
       .reduce((somme,c) => somme + montantAdmin(c),0);
     const resumeAdmin = document.createElement("div"); resumeAdmin.className="tuile-pro";
     const resumeTitre = document.createElement("strong"); resumeTitre.textContent="Résumé financier des commandes";
@@ -2453,13 +2460,9 @@ async function chargerCommandesVendeurWeb() {
     zone.innerHTML = "";
     if (resultat.empty) { zone.textContent = "Aucune commande pour le moment."; return; }
     const commandesVendeur = resultat.docs.map(d => d.data());
-    const montantCommande = c => {
-      const brut = c.montant ?? c.total ?? c.prixTotal ?? 0;
-      const valeur = Number(String(brut).replace(/[^0-9,.-]/g,"").replace(",","."));
-      return Number.isFinite(valeur) ? valeur : 0;
-    };
+    const montantCommande = c => montantCommandeWeb(c.montant ?? c.total ?? c.prixTotal ?? 0);
     const totalLivrees = commandesVendeur
-      .filter(c => String(c.statut || "").toLowerCase() === "livrée" || String(c.statut || "").toLowerCase() === "livree")
+      .filter(c => normaliserStatutCommandeWeb(c.statut) === "livree")
       .reduce((somme,c) => somme + montantCommande(c),0);
     const totalEnCours = commandesVendeur
       .filter(c => !["livrée","livree","annulée","annulee"].includes(String(c.statut || "").toLowerCase()))
