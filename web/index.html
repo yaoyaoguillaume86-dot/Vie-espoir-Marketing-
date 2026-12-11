@@ -2465,7 +2465,7 @@ async function chargerCommandesVendeurWeb() {
       .filter(c => normaliserStatutCommandeWeb(c.statut) === "livree")
       .reduce((somme,c) => somme + montantCommande(c),0);
     const totalEnCours = commandesVendeur
-      .filter(c => !["livrée","livree","annulée","annulee"].includes(String(c.statut || "").toLowerCase()))
+      .filter(c => !["livree","annulee"].includes(normaliserStatutCommandeWeb(c.statut)))
       .reduce((somme,c) => somme + montantCommande(c),0);
     const resume = document.createElement("div");
     resume.className = "tuile-pro";
