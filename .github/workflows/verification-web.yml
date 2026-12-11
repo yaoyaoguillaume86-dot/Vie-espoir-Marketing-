@@ -1,0 +1,42 @@
+name: Vérifier le JavaScript de la version PC
+
+on:
+  push:
+    branches:
+      - web-accueil-identique-android
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  check-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le projet
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Extraire le module JavaScript de la page web
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          html = Path("web/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script\\b([^>]*)>([\\s\\S]*?)</script>', html, re.IGNORECASE)
+          modules = [code for attrs, code in scripts if re.search(r'type=["\\']module["\\']', attrs, re.IGNORECASE)]
+          if len(modules) != 1:
+              raise SystemExit(f"Un seul module JavaScript était attendu, trouvé : {len(modules)}")
+          Path("/tmp/vie-espoir-web-check.mjs").write_text(modules[0], encoding="utf-8")
+          print("Module JavaScript extrait.")
+          PY
+
+      - name: Vérifier la syntaxe JavaScript
+        run: node --check /tmp/vie-espoir-web-check.mjs
