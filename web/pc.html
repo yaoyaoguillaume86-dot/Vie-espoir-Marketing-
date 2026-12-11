@@ -1,0 +1,2075 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Vie Espoir Marketing — Version ordinateur</title>
+<meta name="description" content="Découvrez les produits et nouveautés de la boutique Vie Espoir Marketing. Commandez en ligne en Côte d'Ivoire.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vie Espoir Marketing">
+<meta property="og:title" content="Vie Espoir Marketing — Boutique en ligne">
+<meta property="og:description" content="Découvrez nos produits et nouveautés sur la boutique Vie Espoir Marketing.">
+<meta property="og:url" content="https://vie-espoir-marketing.web.app/">
+<meta property="og:image" content="https://vie-espoir-marketing.web.app/logo-vie-espoir.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vie Espoir Marketing — Boutique en ligne">
+<meta name="twitter:description" content="Découvrez nos produits et nouveautés sur notre boutique en ligne.">
+<meta name="twitter:image" content="https://vie-espoir-marketing.web.app/logo-vie-espoir.webp">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f7f6f2;
+  color: #1c3028;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 14px 0;
+  padding: 12px 14px;
+  background: #fff;
+  color: #1c3028;
+  border: 1px solid #ebe7de;
+  border-radius: 18px;
+  box-shadow: 0 3px 12px rgba(28,48,40,.08);
+}
+
+.logo-boutique {
+  display: grid;
+  place-items: center;
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+  border-radius: 15px;
+  background: #f2efe7;
+  overflow: hidden;
+}
+.logo-boutique img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.identite-boutique { flex: 1; }
+header h1 {
+  margin: 0;
+  color: #1c3028;
+  font-size: 19px;
+  line-height: 1.2;
+}
+header p {
+  margin: 4px 0 0;
+  color: #707471;
+  font-size: 12px;
+}
+
+.slogan {
+  text-align: center;
+  color: #707471;
+  font-style: italic;
+  font-size: 13px;
+  margin: 13px 0;
+}
+
+main { padding: 12px 14px 18px; }
+
+input, select, textarea {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 16px;
+  margin: 7px 0 12px;
+  font-family: Arial, sans-serif;
+}
+
+.catalogue {
+  margin: 14px 0 18px;
+  padding: 12px;
+  background: #08632e;
+  border-radius: 18px;
+  box-shadow: 0 5px 18px rgba(16, 65, 37, .12);
+}
+
+.catalogue-titre {
+  margin: 0 0 10px;
+  color: #fff;
+  font-size: 20px;
+  letter-spacing: .2px;
+}
+
+.produits {
+  position: relative; display: block; overflow: hidden; padding: 9px;
+  background: #eaf3ec; border-radius: 13px; min-height: 360px;
+}
+.produits .produit { display:none; width:100%; min-height:340px; animation: apparitionProduit .65s ease both; }
+.produits .produit.active { display:block; }
+.produits .produit img, .produits .galerie-produit img:first-child {
+  height:clamp(230px,58vw,390px); object-fit:contain; background:#fff;
+}
+.produits .galerie-produit { display:block; }
+.produits .galerie-produit img:not(:first-child) { display:none; }
+.video-produit { display:block; width:100%; max-height:260px; margin:9px 0; border-radius:12px; background:#101510; object-fit:contain; }
+.grille-produits .video-produit { max-height:190px; }
+.commandes-carrousel { display:flex; align-items:center; justify-content:center; gap:14px; padding:10px 0 2px; }
+.commandes-carrousel button { width:38px; height:38px; padding:0; border-radius:50%; font-size:20px; line-height:1; }
+.points-carrousel { display:flex; justify-content:center; gap:6px; flex-wrap:wrap; }
+.points-carrousel button { width:8px; height:8px; min-width:8px; padding:0; border-radius:50%; background:#a9b9ae; font-size:0; }
+.points-carrousel button.active { background:#08632e; transform:scale(1.25); }
+@keyframes apparitionProduit { from {opacity:.35;transform:translateX(12px)} to {opacity:1;transform:translateX(0)} }
+
+.produit {
+  flex: 0 0 100%;
+  min-width: 0;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdfb 100%);
+  border: 1px solid #e4ece6;
+  border-radius: 16px;
+  padding: 9px;
+  box-shadow: 0 3px 12px rgba(16, 65, 37, .10);
+  scroll-snap-align: start;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.produit:focus-within {
+  outline: 2px solid #168447;
+  outline-offset: 2px;
+}
+
+.produit img {
+  display: block;
+  width: 100%;
+  height: 150px;
+  padding: 10px;
+  object-fit: contain;
+  object-position: center;
+  background: #f4f8f4;
+  border: 1px solid #edf2ed;
+  border-radius: 12px;
+}
+
+.galerie-produit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 7px;
+}
+.galerie-produit img {
+  display: block;
+  width: 100%;
+  height: 66px;
+  padding: 4px;
+  object-fit: contain;
+  background: #f4f8f4;
+  border: 1px solid #edf2ed;
+  border-radius: 8px;
+}
+.galerie-produit img:first-child {
+  grid-column: 1 / -1;
+  height: 135px;
+}
+
+.produit h3 {
+  font-size: 15px;
+  line-height: 1.4;
+  min-height: 42px;
+  overflow-wrap: anywhere;
+  margin: 8px 2px 5px;
+}
+
+@media (hover: hover) {
+  .produit:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 24px rgba(16, 65, 37, .15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .produits { scroll-behavior: auto; }
+  .produit { transition: none; }
+}
+
+.prix {
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.stock { color: #08632e; }
+.rupture { color: red; }
+
+button, .bouton {
+  background: #08632e;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  padding: 12px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+button:disabled {
+  background: #aaa;
+  cursor: not-allowed;
+}
+
+.panier, .commande {
+  margin-top: 25px;
+  background: white;
+  border-radius: 12px;
+  padding: 15px;
+  box-shadow: 0 2px 6px #ddd;
+}
+
+.panier-ligne {
+  padding: 10px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.actions button {
+  padding: 7px 12px;
+}
+
+.commande { display: none; }
+
+.commande h2 { color: #08632e; }
+
+.telecharger {
+  display: block;
+  text-align: center;
+  margin: 25px 10px;
+}
+
+.telecharger a {
+  display: inline-block;
+  text-decoration: none;
+}
+
+#message {
+  color: #555;
+}
+
+#messageCommande {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.info {
+  color: #555;
+  font-size: 14px;
+}
+
+.succes { color: #08632e; }
+.erreur { color: red; }
+
+/* CATEGORIES DYNAMIQUES — mêmes catégories que les produits de l'application */
+.categories-boutique {
+  margin: 18px 0 16px;
+}
+.categories-boutique h2 {
+  margin: 0 0 11px;
+  color: #1c3028;
+  font-size: 19px;
+}
+.liste-categories {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding: 3px 2px 10px;
+  scrollbar-width: none;
+}
+.liste-categories::-webkit-scrollbar { display: none; }
+.categorie-boutique {
+  flex: 0 0 auto;
+  min-width: 100px;
+  padding: 12px 14px;
+  border: 1px solid #ebe7de;
+  border-radius: 15px;
+  background: #fff;
+  color: #1c3028;
+  box-shadow: 0 3px 10px rgba(28,48,40,.07);
+  font-weight: 700;
+}
+.categorie-boutique.active {
+  background: #1c3028;
+  color: #fff;
+  border-color: #1c3028;
+}
+.catalogue {
+  margin: 14px 0 18px;
+  padding: 12px;
+  background: #23483a;
+  border-radius: 18px;
+  box-shadow: 0 5px 18px rgba(16,65,37,.12);
+}
+
+@media(max-width: 600px) {
+  .catalogue { padding: 10px; }
+  .produits { padding: 8px; min-height: 330px; }
+  .produits .produit { min-height: 310px; }
+  .produits .produit img { height: clamp(230px, 58vw, 390px); }
+}
+
+
+
+/* Liste visible sous la vitrine: défilement vertical de la page */
+.sections-produits { display:block; margin:18px 0 12px; overflow:visible; }
+.section-liste-produits { display:block; margin:0 0 22px; overflow:visible; }
+.section-liste-produits h2 { margin:0 0 5px; color:#1c3028; font-size:19px; }
+.section-liste-produits .sous-titre { margin:0 0 12px; color:#707471; font-size:13px; }
+.grille-produits {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start; gap:11px;
+}
+.grille-produits .produit { width:100%; min-width:0; }
+.grille-produits .produit img { height:clamp(130px,42vw,210px); }
+@media(max-width:380px) {
+  .grille-produits { gap:8px; }
+  .grille-produits .produit { padding:7px; }
+}
+
+
+/* AVIS CLIENTS */
+.avis-modal[hidden] { display:none !important; }
+.avis-modal { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; padding:14px; background:rgba(0,0,0,.62); }
+.avis-dialog { width:min(100%,650px); max-height:92vh; overflow:auto; background:#fff; border-radius:18px; padding:18px; box-shadow:0 15px 50px rgba(0,0,0,.28); }
+.avis-entete { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.avis-entete h2 { margin:0; color:#1c3028; font-size:21px; }
+.avis-fermer { background:#68756b; padding:8px 13px; }
+.avis-resume { margin:12px 0; padding:12px; border-radius:12px; background:#f2f7f3; }
+.avis-etoiles { color:#e4a500; letter-spacing:2px; font-size:18px; }
+.avis-ligne { padding:12px 0; border-bottom:1px solid #e8ece8; }
+.avis-ligne p { margin:6px 0; overflow-wrap:anywhere; }
+.avis-meta { color:#707471; font-size:12px; }
+.avis-admin-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.avis-admin-actions button { font-size:13px; padding:8px 10px; }
+.avis-admin-zone { margin:12px 0; padding:12px; border:1px solid #dce8df; border-radius:12px; background:#f8fbf8; }
+.avis-admin-zone[hidden] { display:none !important; }
+.avis-form { margin-top:15px; padding-top:12px; border-top:1px solid #e8ece8; }
+.avis-form label { display:block; font-weight:700; margin-top:8px; }
+.avis-form textarea { min-height:90px; }
+.avis-note { color:#66736a; font-size:13px; }
+.avis-vide { color:#707471; padding:14px 0; }
+@media(max-width:420px) { .avis-dialog { padding:13px; } }
+
+/* VERSION ORDINATEUR — présentation large, sans modifier la version mobile */
+body { background:#f3f6f2; }
+header { max-width:1420px; margin:22px auto 0; padding:18px 24px; border-radius:20px; }
+header h1 { font-size:25px; letter-spacing:.4px; }
+header p { font-size:14px; }
+.logo-boutique { flex-basis:70px; width:70px; height:70px; }
+.slogan { font-size:15px; margin:18px 0; }
+main { max-width:1420px; margin:0 auto; padding:18px 24px 36px; }
+#recherche { max-width:100%; padding:16px 20px; border-radius:12px; background:#fff; }
+.catalogue { padding:22px; margin:20px 0 26px; }
+.catalogue-titre { font-size:25px; }
+.produits { min-height:440px; padding:18px; }
+.produits .produit { min-height:400px; }
+.produits .produit img, .produits .galerie-produit img:first-child { height:390px; }
+.sections-produits { margin-top:28px; }
+.section-liste-produits { margin-bottom:32px; }
+.section-liste-produits h2 { font-size:23px; }
+.grille-produits { grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; }
+.grille-produits .produit { padding:14px; }
+.grille-produits .produit img { height:210px; }
+.produit h3 { font-size:17px; min-height:48px; }
+.prix { font-size:19px; }
+.panier, .commande { padding:24px; border-radius:18px; }
+.panier h2, .commande h2 { font-size:24px; }
+input, select, textarea { max-width:100%; }
+.telecharger { margin:20px auto 40px; }
+@media(max-width:1050px) {
+  header, main { margin-left:16px; margin-right:16px; }
+  .grille-produits { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:700px) {
+  header { margin:10px 10px 0; padding:10px; }
+  main { padding:10px; margin:0; }
+  .grille-produits { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .produits .produit img, .produits .galerie-produit img:first-child { height:clamp(230px,58vw,390px); }
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo-boutique"><img src="logo-vie-espoir.webp" alt="Logo officiel Vie Espoir Marketing"></div>
+  <div class="identite-boutique">
+    <h1>VIE ESPOIR<br>MARKETING</h1>
+    <p>Votre boutique en ligne · Version ordinateur</p>
+  </div>
+  <div class="logo-boutique"><img src="logo-vie-espoir.webp" alt="Logo officiel Vie Espoir Marketing"></div>
+</header>
+
+<p class="slogan">ENSEMBLE POUR UN MEILLEUR AVENIR</p>
+
+<main>
+
+<input
+  id="recherche"
+  placeholder="🔎 Rechercher un produit...">
+<section class="catalogue" aria-label="Nouveaux produits">
+  <h2 class="catalogue-titre">✨ Nouveaux produits</h2>
+  <p id="message">Chargement des produits...</p>
+  <div class="produits" id="produits"></div>
+</section>
+
+<section id="sectionsProduits" class="sections-produits" aria-label="Catalogue complet des produits">
+  <p class="info">Chargement du catalogue...</p>
+</section>
+
+<section class="panier">
+
+  <h2>🛒 Mon panier</h2>
+
+  <div id="articlesPanier">
+    Votre panier est vide.
+  </div>
+
+  <h3 id="total">Total : 0 F CFA</h3>
+
+  <button id="ouvrirCommande" disabled>
+    Commander
+  </button>
+
+</section>
+
+<section class="commande" id="formulaireCommande">
+
+  <h2>📦 Informations de livraison</h2>
+
+  <p class="info">
+    Pas besoin de créer un compte.
+    Remplissez simplement les informations ci-dessous.
+  </p>
+
+  <form id="formCommande">
+
+    <label>Nom complet</label>
+    <input
+      id="nomClient"
+      type="text"
+      placeholder="Votre nom complet"
+      required
+      maxlength="100">
+
+    <label>Numéro de téléphone</label>
+    <input
+      id="telephone"
+      type="tel"
+      placeholder="Exemple : 0700000000"
+      required
+      maxlength="20">
+
+    <label>Adresse de livraison</label>
+    <textarea
+      id="adresse"
+      placeholder="Ville, quartier, repère..."
+      required
+      maxlength="500"
+      rows="3"></textarea>
+
+    <label>Mode de paiement</label>
+
+    <select id="paiement" required>
+      <option value="">Choisir un paiement</option>
+      <option value="Paiement à la livraison">
+        Paiement à la livraison
+      </option>
+      <option value="Mobile Money">
+        Mobile Money
+      </option>
+    </select>
+
+    <button type="submit" id="validerCommande">
+      ✅ Confirmer ma commande
+    </button>
+
+    <button
+      type="button"
+      id="annulerCommande"
+      style="background:#777; margin-top:10px;">
+      Retour au panier
+    </button>
+
+  </form>
+
+  <p id="messageCommande"></p>
+
+</section>
+
+
+<section id="modalAvis" class="avis-modal" hidden aria-modal="true" role="dialog" aria-labelledby="avisTitre">
+  <div class="avis-dialog">
+    <div class="avis-entete">
+      <h2 id="avisTitre">Avis clients</h2>
+      <button type="button" id="fermerAvis" class="avis-fermer" aria-label="Fermer">✕</button>
+    </div>
+    <div id="avisVideoProduit"></div>
+    <div id="avisResume" class="avis-resume">Chargement des avis...</div>
+    <div id="listeAvis"></div>
+
+    <div class="avis-admin-zone">
+      <strong>Administration des avis</strong>
+      <p id="avisAdminEtat" class="avis-note">Connectez-vous avec votre compte administrateur pour modérer les avis.</p>
+      <div id="avisAdminConnexion">
+        <label for="avisAdminEmail">E-mail administrateur</label>
+        <input id="avisAdminEmail" type="email" autocomplete="username" placeholder="Adresse e-mail">
+        <label for="avisAdminMotDePasse">Mot de passe</label>
+        <input id="avisAdminMotDePasse" type="password" autocomplete="current-password" placeholder="Mot de passe">
+        <button type="button" id="avisAdminConnexionBtn">Se connecter comme administrateur</button>
+      </div>
+      <div id="avisAdminActif" hidden>
+        <span class="succes">Mode modération activé.</span>
+        <button type="button" id="avisAdminDeconnexion" style="background:#777">Déconnexion administrateur</button>
+      </div>
+    </div>
+
+    <form id="formAvis" class="avis-form">
+      <h3>Donnez votre avis sur ce produit</h3>
+      <label for="avisNom">Votre nom (facultatif)</label>
+      <input id="avisNom" type="text" maxlength="80" placeholder="Votre nom">
+      <label for="avisNote">Votre note</label>
+      <select id="avisNote" required>
+        <option value="5">★★★★★ — Excellent</option>
+        <option value="4">★★★★☆ — Très bien</option>
+        <option value="3">★★★☆☆ — Bien</option>
+        <option value="2">★★☆☆☆ — Moyen</option>
+        <option value="1">★☆☆☆☆ — Décevant</option>
+      </select>
+      <label for="avisCommentaire">Votre commentaire</label>
+      <textarea id="avisCommentaire" maxlength="1000" required placeholder="Partagez votre expérience (1000 caractères maximum)"></textarea>
+      <p class="avis-note">Votre avis sera publié après son enregistrement. Évitez de partager des informations personnelles.</p>
+      <button type="submit" id="envoyerAvis">Publier mon avis</button>
+      <p id="avisMessage" role="status"></p>
+    </form>
+  </div>
+</section>
+</main>
+
+<div class="telecharger">
+  <a class="bouton"
+     href="https://github.com/yaoyaoguillaume86-dot/Vie-espoir-Marketing-/releases/latest/download/app-debug.apk"
+     download="Vie-Espoir-Marketing.apk">
+    📲 Télécharger la nouvelle application
+  </a>
+</div>
+
+<script type="module">
+
+// ==============================================
+// IMPORTATION FIREBASE
+// ==============================================
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+
+import {
+  getAnalytics,
+  isSupported,
+  logEvent
+} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-analytics.js";
+
+import {
+  getFirestore,
+  collection,
+  getDocs,
+  getDoc,
+  addDoc,
+  doc,
+  writeBatch,
+  serverTimestamp,
+  query,
+  where,
+  updateDoc,
+  deleteDoc
+}
+from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+
+import {
+  getAuth,
+  signInAnonymously,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut
+}
+from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+
+// ==============================================
+// CONFIGURATION FIREBASE
+// ==============================================
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA95GWxmQKfdqPAkVURrLIDKQTvxnlIB24",
+  authDomain: "vie-espoir-marketing.firebaseapp.com",
+  projectId: "vie-espoir-marketing",
+  storageBucket: "vie-espoir-marketing.firebasestorage.app",
+  messagingSenderId: "241290142539",
+  appId: "1:241290142539:web:7fa3f3b98b09ba46b8bece",
+  measurementId: "G-VZ4M38T8TV"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+// ==============================================
+// STATISTIQUES DE VISITE (GOOGLE ANALYTICS 4)
+// ==============================================
+
+let analytics = null;
+
+const analyticsReady = isSupported()
+  .then(supported => {
+    if (!supported || !firebaseConfig.measurementId) return null;
+
+    analytics = getAnalytics(app);
+
+    // Une visite est comptabilisée à chaque ouverture de la boutique.
+    logEvent(analytics, "page_view", {
+      page_title: document.title,
+      page_location: window.location.href,
+      page_path: window.location.pathname
+    });
+
+    return analytics;
+  })
+  .catch(erreur => {
+    console.warn("Statistiques Analytics indisponibles sur ce navigateur :", erreur);
+    return null;
+  });
+
+// ==============================================
+// ELEMENTS HTML
+// ==============================================
+
+const zone = document.getElementById("produits");
+const message = document.getElementById("message");
+const recherche = document.getElementById("recherche");
+const filtreCategorie = null;
+const categoriesBoutique = null;
+const zoneSectionsProduits = document.getElementById("sectionsProduits");
+
+const zonePanier =
+  document.getElementById("articlesPanier");
+
+const totalZone =
+  document.getElementById("total");
+
+const boutonCommander =
+  document.getElementById("ouvrirCommande");
+
+const formulaire =
+  document.getElementById("formulaireCommande");
+
+const formCommande =
+  document.getElementById("formCommande");
+
+const messageCommande =
+  document.getElementById("messageCommande");
+
+const boutonValider =
+  document.getElementById("validerCommande");
+
+const modalAvis = document.getElementById("modalAvis");
+const avisTitre = document.getElementById("avisTitre");
+const avisVideoProduit = document.getElementById("avisVideoProduit");
+const avisResume = document.getElementById("avisResume");
+const listeAvis = document.getElementById("listeAvis");
+const formAvis = document.getElementById("formAvis");
+const avisMessage = document.getElementById("avisMessage");
+const boutonEnvoyerAvis = document.getElementById("envoyerAvis");
+const avisAdminConnexion = document.getElementById("avisAdminConnexion");
+const avisAdminActif = document.getElementById("avisAdminActif");
+const avisAdminEtat = document.getElementById("avisAdminEtat");
+
+let produitAvisActuel = null;
+let administrateurAvis = false;
+
+let produits = [];
+let panier = [];
+let commandeEnCours = false;
+
+// ==============================================
+// CONNEXION ANONYME FIREBASE
+// ==============================================
+
+let connexionEnCours = null;
+
+async function assurerConnexion() {
+
+  if (auth.currentUser) {
+    return auth.currentUser;
+  }
+
+  if (connexionEnCours) {
+    return connexionEnCours;
+  }
+
+  connexionEnCours = (async () => {
+
+    const utilisateurActuel = await new Promise(
+      (resolve, reject) => {
+
+        let unsubscribe = () => {};
+
+        unsubscribe = onAuthStateChanged(
+          auth,
+          utilisateur => {
+            unsubscribe();
+            resolve(utilisateur);
+          },
+          erreur => {
+            unsubscribe();
+            reject(erreur);
+          }
+        );
+
+      }
+    );
+
+    if (utilisateurActuel) {
+      return utilisateurActuel;
+    }
+
+    const resultat = await signInAnonymously(auth);
+
+    return resultat.user;
+
+  })();
+
+  try {
+    return await connexionEnCours;
+  } finally {
+    connexionEnCours = null;
+  }
+
+}
+
+// ==============================================
+// SUIVI DES VISITES ET DES CONSULTATIONS PRODUITS
+// Les identifiants sont anonymes ; aucune donnée personnelle n'est envoyée.
+// ==============================================
+
+function obtenirSessionStatistiques() {
+  let sessionId = sessionStorage.getItem("vem_stats_session_id");
+  if (!sessionId) {
+    sessionId = (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : "session-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    sessionStorage.setItem("vem_stats_session_id", sessionId);
+  }
+  return sessionId;
+}
+
+async function enregistrerStatistiqueBoutique(type, details = {}) {
+  try {
+    const utilisateur = await assurerConnexion();
+    const sessionId = obtenirSessionStatistiques();
+    const cle = "vem_stats_" + type + "_" + (details.productId || "boutique");
+    if (sessionStorage.getItem(cle)) return;
+
+    await addDoc(collection(db, "StatistiquesVisites"), {
+      type,
+      visitorId: utilisateur.uid,
+      sessionId,
+      pagePath: window.location.pathname,
+      pageTitle: document.title,
+      productId: details.productId || "",
+      productName: details.productName || "",
+      createdAt: serverTimestamp()
+    });
+    sessionStorage.setItem(cle, "1");
+  } catch (erreur) {
+    console.warn("Enregistrement des statistiques impossible :", erreur);
+  }
+}
+
+const observateurConsultationsProduits =
+  typeof IntersectionObserver !== "undefined"
+    ? new IntersectionObserver(entrees => {
+        entrees.forEach(entree => {
+          if (!entree.isIntersecting || entree.intersectionRatio < 0.55) return;
+          const carte = entree.target;
+          observateurConsultationsProduits.unobserve(carte);
+          enregistrerStatistiqueBoutique("product_view", {
+            productId: carte.dataset.productId || "",
+            productName: carte.dataset.productName || ""
+          });
+        });
+      }, { threshold: [0.55] })
+    : null;
+
+// ==============================================
+// CATEGORIES AUTOMATIQUES DEPUIS LES PRODUITS FIRESTORE
+// ==============================================
+
+function afficherCategoriesBoutique() {
+  if (!categoriesBoutique) return;
+  categoriesBoutique.replaceChildren();
+
+  const ajouterCategorie = (nom, emoji, valeur) => {
+    const boutonCategorie = document.createElement("button");
+    boutonCategorie.type = "button";
+    boutonCategorie.className = "categorie-boutique" +
+      (filtreCategorie.value === valeur ? " active" : "");
+    boutonCategorie.textContent = emoji + " " + nom;
+    boutonCategorie.addEventListener("click", () => {
+      filtreCategorie.value = valeur;
+        afficherProduits();
+      afficherSectionsProduits();
+      afficherSectionsProduits();
+    });
+    categoriesBoutique.appendChild(boutonCategorie);
+  };
+
+  ajouterCategorie("Tous", "🛍️", "");
+  const categories = [...new Set(
+    produits.map(p => (p.categorie || "").trim()).filter(Boolean)
+  )].sort((a,b) => a.localeCompare(b, "fr"));
+
+  categories.forEach(categorie => {
+    const emoji = categorie.toLowerCase().includes("sant") ? "🌿"
+      : categorie.toLowerCase().includes("parfum") ? "🌸"
+      : categorie.toLowerCase().includes("savon") ? "🧼"
+      : categorie.toLowerCase().includes("cosm") ? "💄"
+      : categorie.toLowerCase().includes("boisson") ? "☕" : "🛍️";
+    ajouterCategorie(categorie, emoji, categorie);
+  });
+}
+
+// ==============================================
+// AFFICHAGE DES PRODUITS
+// ==============================================
+
+let indexCarrouselProduit = 0;
+let minuterieCarrouselProduit = null;
+
+function arreterCarrouselWeb() {
+  if (minuterieCarrouselProduit) clearInterval(minuterieCarrouselProduit);
+  minuterieCarrouselProduit = null;
+}
+
+function afficherDiapositiveProduit(index) {
+  const cartes = [...zone.querySelectorAll(".produit")];
+  if (!cartes.length) return;
+  indexCarrouselProduit = (index + cartes.length) % cartes.length;
+  cartes.forEach((carte, i) => {
+    carte.classList.toggle("active", i === indexCarrouselProduit);
+    carte.setAttribute("aria-hidden", i === indexCarrouselProduit ? "false" : "true");
+  });
+  zone.querySelectorAll(".points-carrousel button").forEach((point, i) => {
+    point.classList.toggle("active", i === indexCarrouselProduit);
+    point.setAttribute("aria-current", i === indexCarrouselProduit ? "true" : "false");
+  });
+}
+
+function demarrerCarrouselWeb() {
+  arreterCarrouselWeb();
+  if (zone.querySelectorAll(".produit").length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  minuterieCarrouselProduit = setInterval(() => afficherDiapositiveProduit(indexCarrouselProduit + 1), 4500);
+}
+
+function creerLecteurVideo(produit, compact = false) {
+  const url = String(produit.videoUrl || "").trim();
+  if (!/^https:\/\//i.test(url)) return null;
+  const video = document.createElement("video");
+  video.className = "video-produit";
+  video.src = url;
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = "metadata";
+  video.setAttribute("aria-label", "Vidéo de présentation : " + produit.nom);
+  if (compact) video.style.maxHeight = "190px";
+  video.addEventListener("error", () => {
+    video.replaceWith(Object.assign(document.createElement("p"), {
+      className: "info",
+      textContent: "La vidéo de ce produit est momentanément indisponible."
+    }));
+  }, { once: true });
+  return video;
+}
+
+async function partagerProduitBoutique(produit) {
+  const url = new URL(window.location.pathname, window.location.origin);
+  url.searchParams.set("produit", produit.id);
+  const lien = url.toString();
+  const prix = Number(produit.prix) > 0
+    ? Number(produit.prix).toLocaleString("fr-FR") + " F CFA"
+    : "Prix à confirmer";
+  const texte = produit.nom + " — " + prix +
+    "\nDécouvrez ce produit sur VIE ESPOIR MARKETING : " + lien;
+
+  // Sur les téléphones compatibles, joindre réellement la photo au partage.
+  // Si le serveur photo refuse l'accès cross-origin, le partage du lien reste disponible.
+  try {
+    const photo = Array.isArray(produit.images)
+      ? produit.images.find(image => typeof image === "string" && /^https:\/\//i.test(image))
+      : null;
+
+    if (photo && navigator.share && navigator.canShare && window.File) {
+      try {
+        const reponse = await fetch(photo, { mode: "cors" });
+        if (!reponse.ok) throw new Error("Photo indisponible");
+        const blob = await reponse.blob();
+        if (!blob.type.startsWith("image/")) throw new Error("Fichier non reconnu comme image");
+        const extension = blob.type.includes("png") ? "png" : "jpg";
+        const fichier = new File([blob], "vie-espoir-" + produit.id + "." + extension, {
+          type: blob.type
+        });
+        if (navigator.canShare({ files: [fichier] })) {
+          await navigator.share({
+            title: produit.nom + " | Vie Espoir Marketing",
+            text: texte,
+            files: [fichier]
+          });
+          return;
+        }
+      } catch (erreurPhoto) {
+        if (erreurPhoto && erreurPhoto.name === "AbortError") return;
+        console.warn("Partage photo impossible, bascule vers le lien :", erreurPhoto);
+      }
+    }
+
+    if (navigator.share) {
+      await navigator.share({
+        title: produit.nom + " | Vie Espoir Marketing",
+        text: texte,
+        url: lien
+      });
+    } else if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(texte);
+      alert("Lien du produit copié. Vous pouvez le coller sur WhatsApp ou Facebook.");
+    } else {
+      window.prompt("Copiez le lien du produit :", lien);
+    }
+  } catch (erreur) {
+    if (erreur && erreur.name !== "AbortError") {
+      window.prompt("Copiez le lien du produit :", lien);
+    }
+  }
+}
+
+function afficherProduits() {
+  arreterCarrouselWeb();
+  zone.replaceChildren();
+  const terme = recherche.value.trim().toLowerCase();
+  const liste = produits.filter(p =>
+    !terme || p.nom.toLowerCase().includes(terme) || p.categorie.toLowerCase().includes(terme)
+  );
+
+  if (!liste.length) {
+    zone.style.minHeight = "0";
+    message.textContent = "Aucun produit trouvé.";
+    return;
+  }
+  message.textContent = "";
+  zone.style.minHeight = "360px";
+
+  liste.forEach((produit, index) => {
+    const carte = document.createElement("article");
+    carte.className = "produit" + (index === 0 ? " active" : "");
+    carte.setAttribute("aria-hidden", index === 0 ? "false" : "true");
+
+    const galerie = document.createElement("div");
+    galerie.className = "galerie-produit";
+    galerie.setAttribute("aria-label", "Photo de " + produit.nom);
+    const photo = produit.images.find(url => typeof url === "string" && /^https:\/\//i.test(url));
+    if (photo) {
+      const image = document.createElement("img");
+      image.src = photo;
+      image.alt = produit.nom;
+      image.loading = index === 0 ? "eager" : "lazy";
+      image.decoding = "async";
+      image.addEventListener("error", () => { galerie.textContent = "📷 Photo du produit indisponible"; }, { once: true });
+      galerie.appendChild(image);
+    } else {
+      const imageVide = document.createElement("div");
+      imageVide.textContent = "📷 Photo à venir";
+      imageVide.style.cssText = "min-height:230px;display:grid;place-items:center;background:#fff;border-radius:12px;color:#68756b";
+      galerie.appendChild(imageVide);
+    }
+
+    const lecteurVideo = creerLecteurVideo(produit);
+    if (lecteurVideo) galerie.appendChild(lecteurVideo);
+
+    const nom = document.createElement("h3");
+    nom.textContent = produit.nom;
+    const description = document.createElement("p");
+    description.className = "info";
+    description.textContent = produit.description || produit.categorie || "Découvrez cet article dans notre boutique.";
+    description.style.lineHeight = "1.4";
+
+    const prix = document.createElement("p");
+    prix.className = "prix";
+    prix.textContent = produit.prix > 0 ? produit.prix.toLocaleString("fr-FR") + " F CFA" : "Prix à confirmer";
+    const stock = document.createElement("p");
+    stock.className = produit.stock > 0 ? "stock" : "rupture";
+    stock.textContent = produit.cataloguePresentation ? "Disponibilité à confirmer" :
+      (produit.stock > 0 ? "📦 Stock : " + produit.stock : "Indisponible");
+
+    const bouton = document.createElement("button");
+    bouton.textContent = "🛒 Ajouter au panier";
+    bouton.disabled = produit.cataloguePresentation || !produit.disponibiliteConfirmee || produit.stock <= 0 || !produit.vendeurId;
+    bouton.addEventListener("click", () => ajouterAuPanier(produit));
+
+    const actionsProduit = document.createElement("div");
+    actionsProduit.className = "actions";
+    const boutonAvis = document.createElement("button");
+    boutonAvis.type = "button";
+    boutonAvis.textContent = "⭐ Avis clients";
+    boutonAvis.style.background = "#52675a";
+    boutonAvis.addEventListener("click", () => ouvrirAvisProduit(produit));
+    const boutonPartager = document.createElement("button");
+    boutonPartager.type = "button";
+    boutonPartager.textContent = "↗ Partager";
+    boutonPartager.style.background = "#2874a6";
+    boutonPartager.addEventListener("click", () => partagerProduitBoutique(produit));
+    actionsProduit.append(bouton, boutonAvis, boutonPartager);
+    carte.append(galerie, nom, description, prix, stock, actionsProduit);
+    carte.id = "produit-" + produit.id;
+    zone.appendChild(carte);
+  });
+
+  if (liste.length > 1) {
+    const commandes = document.createElement("div");
+    commandes.className = "commandes-carrousel";
+    const precedent = document.createElement("button");
+    precedent.type = "button"; precedent.textContent = "‹";
+    precedent.setAttribute("aria-label", "Produit précédent");
+    precedent.addEventListener("click", () => { afficherDiapositiveProduit(indexCarrouselProduit - 1); demarrerCarrouselWeb(); });
+    const suivant = document.createElement("button");
+    suivant.type = "button"; suivant.textContent = "›";
+    suivant.setAttribute("aria-label", "Produit suivant");
+    suivant.addEventListener("click", () => { afficherDiapositiveProduit(indexCarrouselProduit + 1); demarrerCarrouselWeb(); });
+    const points = document.createElement("div");
+    points.className = "points-carrousel";
+    liste.forEach((produit, i) => {
+      const point = document.createElement("button");
+      point.type = "button"; point.setAttribute("aria-label", "Afficher " + produit.nom);
+      point.addEventListener("click", () => { afficherDiapositiveProduit(i); demarrerCarrouselWeb(); });
+      points.appendChild(point);
+    });
+    commandes.append(precedent, points, suivant);
+    zone.appendChild(commandes);
+  }
+  afficherDiapositiveProduit(0);
+  demarrerCarrouselWeb();
+}
+
+
+// ==============================================
+// CATALOGUE SOUS LE CARROUSEL - STYLE APPLICATION
+// ==============================================
+
+function creerCarteCatalogue(produit) {
+  const carte = document.createElement("article");
+  carte.className = "produit";
+  carte.dataset.productId = String(produit.id || "");
+  carte.dataset.productName = String(produit.nom || "");
+  if (observateurConsultationsProduits) {
+    observateurConsultationsProduits.observe(carte);
+  }
+
+  const image = document.createElement("img");
+  const photo = produit.images.find(url => typeof url === "string" && /^https:\/\//i.test(url));
+  if (photo) {
+    image.src = photo;
+    image.alt = produit.nom;
+    image.loading = "lazy";
+    image.decoding = "async";
+  } else {
+    image.alt = "Photo non disponible";
+    image.style.objectFit = "contain";
+  }
+
+  const lecteurVideo = creerLecteurVideo(produit, true);
+  if (lecteurVideo) carte.appendChild(lecteurVideo);
+
+  const nom = document.createElement("h3");
+  nom.textContent = produit.nom;
+
+  const description = document.createElement("p");
+  description.className = "info";
+  description.textContent = produit.description || produit.categorie || "Découvrez ce produit.";
+  description.style.lineHeight = "1.35";
+
+  const prix = document.createElement("p");
+  prix.className = "prix";
+  prix.textContent = produit.prix > 0
+    ? produit.prix.toLocaleString("fr-FR") + " F CFA"
+    : "Prix à confirmer";
+
+  const stock = document.createElement("p");
+  stock.className = produit.stock > 0 ? "stock" : "rupture";
+  stock.textContent = produit.cataloguePresentation
+    ? "Disponibilité à confirmer"
+    : (produit.stock > 0 ? "📦 Stock : " + produit.stock : "Indisponible");
+
+  const bouton = document.createElement("button");
+  bouton.textContent = "🛒 Ajouter au panier";
+  bouton.disabled = produit.cataloguePresentation ||
+    !produit.disponibiliteConfirmee || produit.stock <= 0 || !produit.vendeurId;
+  bouton.addEventListener("click", () => ajouterAuPanier(produit));
+
+  const boutonAvis = document.createElement("button");
+  boutonAvis.type = "button";
+  boutonAvis.textContent = "⭐ Avis";
+  boutonAvis.style.background = "#52675a";
+  boutonAvis.addEventListener("click", () => ouvrirAvisProduit(produit));
+
+  const actions = document.createElement("div");
+  actions.className = "actions";
+  const boutonPartager = document.createElement("button");
+  boutonPartager.type = "button";
+  boutonPartager.textContent = "↗ Partager";
+  boutonPartager.style.background = "#2874a6";
+  boutonPartager.addEventListener("click", () => partagerProduitBoutique(produit));
+  actions.append(bouton, boutonAvis, boutonPartager);
+  carte.append(image, nom, description, prix, stock, actions);
+  return carte;
+}
+
+function afficherSectionsProduits() {
+  if (!zoneSectionsProduits) return;
+  zoneSectionsProduits.replaceChildren();
+
+  const terme = recherche.value.trim().toLowerCase();
+
+  // Un seul catalogue. La recherche filtre par nom OU par catégorie.
+  const liste = produits.filter(p =>
+    !terme || p.nom.toLowerCase().includes(terme) || p.categorie.toLowerCase().includes(terme)
+  );
+
+  if (!liste.length) {
+    const vide = document.createElement("p");
+    vide.className = "sous-titre";
+    vide.textContent = "Aucun produit ne correspond à votre recherche.";
+    zoneSectionsProduits.appendChild(vide);
+    return;
+  }
+
+  const grille = document.createElement("div");
+  grille.className = "grille-produits";
+  liste.forEach(produit => grille.appendChild(creerCarteCatalogue(produit)));
+  zoneSectionsProduits.appendChild(grille);
+}
+
+// ==============================================
+// CHARGEMENT FIRESTORE
+// ==============================================
+
+async function chargerProduits() {
+
+  try {
+
+    const resultat = await getDocs(
+      collection(db, "Produits")
+    );
+
+    produits = resultat.docs.map(documentProduit => {
+
+      const p = documentProduit.data();
+
+      const images = Array.isArray(p.images)
+        ? p.images
+        : (p.image ? [p.image] : []);
+
+      return {
+
+        id: documentProduit.id,
+
+        nom: String(
+          p.nom ?? p.Nom ?? p.name ?? "Produit"
+        ),
+
+        prix: Number(
+          p.prix ?? p.Prix ?? 0
+        ),
+
+        stock: Math.max(
+          0,
+          Number(p.stock ?? 0) || 0
+        ),
+
+        categorie: String(p.categorie ?? p.category ?? ""),
+        description: String(p.description ?? p.Description ?? ""),
+        cataloguePresentation: p.cataloguePresentation === true,
+        disponibiliteConfirmee: p.cataloguePresentation === true
+          ? p.disponibiliteConfirmee === true
+          : (p.disponibiliteConfirmee !== false),
+
+        images,
+
+        videoUrl: String(p.videoUrl ?? p.video ?? p.urlVideo ?? ""),
+
+        vendeurId: String(p.vendeurId ?? ""),
+
+        vendeur: String(p.vendeur ?? "")
+
+      };
+
+    });
+
+    afficherCategoriesBoutique();
+    afficherProduits();
+    afficherSectionsProduits();
+
+    const produitPartage = new URLSearchParams(window.location.search).get("produit");
+    if (produitPartage) {
+      const produitCible = produits.find(p => p.id === produitPartage);
+      if (produitCible) {
+        recherche.value = "";
+        afficherProduits();
+        setTimeout(() => {
+          const carteCible = document.getElementById("produit-" + produitPartage);
+          if (carteCible) {
+            carteCible.scrollIntoView({ behavior: "smooth", block: "center" });
+            carteCible.style.outline = "3px solid #08632e";
+          }
+        }, 300);
+      }
+    }
+
+  } catch (erreur) {
+
+    console.error("Erreur Firebase :", erreur);
+
+    message.textContent =
+      "Impossible de charger les produits. " +
+      "Vérifiez la connexion et les règles Firestore.";
+
+  }
+
+}
+
+// ==============================================
+// AVIS CLIENTS ET MODERATION ADMINISTRATEUR
+// ==============================================
+
+const UID_ADMIN_PRINCIPAL = "1kpZWN50IHhvz4y4OxS60MVjckx1";
+
+async function verifierDroitsAdminAvis() {
+  const utilisateur = auth.currentUser;
+  if (!utilisateur || utilisateur.isAnonymous) return false;
+  if (utilisateur.uid === UID_ADMIN_PRINCIPAL) return true;
+
+  try {
+    const compte = await getDoc(doc(db, "Comptes", utilisateur.uid));
+    if (!compte.exists()) return false;
+    const donnees = compte.data();
+    return ["admin", "ADMIN"].includes(String(donnees.role || "")) ||
+      ["admin", "ADMIN"].includes(String(donnees.type || ""));
+  } catch (erreur) {
+    console.warn("Vérification administrateur impossible :", erreur);
+    return false;
+  }
+}
+
+function afficherEtoiles(note) {
+  const valeur = Math.max(0, Math.min(5, Number(note) || 0));
+  return "★".repeat(valeur) + "☆".repeat(5 - valeur);
+}
+
+function dateAvisLisible(date) {
+  try {
+    if (date && typeof date.toDate === "function") {
+      return date.toDate().toLocaleDateString("fr-FR");
+    }
+    if (date instanceof Date) return date.toLocaleDateString("fr-FR");
+  } catch (_) {}
+  return "Date non précisée";
+}
+
+function afficherEtatAdminAvis() {
+  avisAdminConnexion.hidden = administrateurAvis;
+  avisAdminActif.hidden = !administrateurAvis;
+  avisAdminEtat.textContent = administrateurAvis
+    ? "Vous êtes connecté avec un compte administrateur."
+    : "La modération est réservée au compte administrateur.";
+}
+
+async function ouvrirAvisProduit(produit) {
+  produitAvisActuel = produit;
+  avisTitre.textContent = "Avis : " + produit.nom;
+  avisMessage.textContent = "";
+  formAvis.reset();
+  avisVideoProduit.replaceChildren();
+
+  if (produit.videoUrl && /^https:\/\//i.test(produit.videoUrl)) {
+    const video = document.createElement("video");
+    video.src = produit.videoUrl;
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    video.style.cssText = "width:100%;max-height:240px;border-radius:12px;margin:12px 0";
+    avisVideoProduit.appendChild(video);
+  }
+
+  modalAvis.hidden = false;
+  document.body.style.overflow = "hidden";
+  administrateurAvis = await verifierDroitsAdminAvis();
+  afficherEtatAdminAvis();
+  await chargerAvisProduit(produit.id);
+}
+
+function fermerAvisProduit() {
+  modalAvis.hidden = true;
+  document.body.style.overflow = "";
+  avisVideoProduit.querySelectorAll("video").forEach(video => video.pause());
+  produitAvisActuel = null;
+}
+
+async function chargerAvisProduit(produitId) {
+  avisResume.textContent = "Chargement des avis...";
+  listeAvis.replaceChildren();
+
+  try {
+    administrateurAvis = await verifierDroitsAdminAvis();
+    afficherEtatAdminAvis();
+
+    const contraintes = [where("produitId", "==", produitId)];
+    // Firestore Rules ne filtrent pas les résultats : les visiteurs
+    // doivent explicitement demander uniquement les avis visibles.
+    if (!administrateurAvis) contraintes.push(where("visible", "==", true));
+
+    const resultat = await getDocs(
+      query(collection(db, "AvisClients"), ...contraintes)
+    );
+
+    const avis = resultat.docs.map(d => ({ id: d.id, ...d.data() }));
+    avis.sort((a, b) => {
+      const ta = a.dateCreation && a.dateCreation.toMillis ? a.dateCreation.toMillis() : 0;
+      const tb = b.dateCreation && b.dateCreation.toMillis ? b.dateCreation.toMillis() : 0;
+      return tb - ta;
+    });
+
+    const avisVisibles = avis.filter(a => a.visible === true);
+    const moyenne = avisVisibles.length
+      ? avisVisibles.reduce((s, a) => s + Number(a.note || 0), 0) / avisVisibles.length
+      : 0;
+
+    avisResume.replaceChildren();
+    const ligneMoyenne = document.createElement("div");
+    ligneMoyenne.className = "avis-etoiles";
+    ligneMoyenne.textContent = avisVisibles.length
+      ? afficherEtoiles(Math.round(moyenne)) + "  " + moyenne.toFixed(1).replace(".", ",") + "/5"
+      : "☆☆☆☆☆  Pas encore de note";
+    const nombre = document.createElement("p");
+    nombre.className = "avis-note";
+    nombre.textContent = avisVisibles.length + " avis publié(s)";
+    avisResume.append(ligneMoyenne, nombre);
+
+    if (!avis.length) {
+      const vide = document.createElement("p");
+      vide.className = "avis-vide";
+      vide.textContent = "Aucun avis pour le moment. Soyez le premier à donner votre avis !";
+      listeAvis.appendChild(vide);
+      return;
+    }
+
+    avis.forEach(item => {
+      const ligne = document.createElement("article");
+      ligne.className = "avis-ligne";
+
+      const auteur = document.createElement("strong");
+      auteur.textContent = item.clientNom || "Client";
+      const etoiles = document.createElement("div");
+      etoiles.className = "avis-etoiles";
+      etoiles.textContent = afficherEtoiles(item.note);
+      const date = document.createElement("div");
+      date.className = "avis-meta";
+      date.textContent = dateAvisLisible(item.dateCreation);
+      const commentaire = document.createElement("p");
+      commentaire.textContent = item.commentaire || "";
+
+      ligne.append(auteur, etoiles, date, commentaire);
+
+      if (item.reponseAdmin) {
+        const reponse = document.createElement("p");
+        reponse.style.cssText = "padding:9px;background:#f2f7f3;border-left:3px solid #08632e;border-radius:5px";
+        const libelle = document.createElement("strong");
+        libelle.textContent = "Réponse de la boutique : ";
+        reponse.append(libelle, document.createTextNode(String(item.reponseAdmin)));
+        ligne.appendChild(reponse);
+      }
+
+      if (administrateurAvis) {
+        const actions = document.createElement("div");
+        actions.className = "avis-admin-actions";
+
+        const visibilite = document.createElement("button");
+        visibilite.type = "button";
+        visibilite.textContent = item.visible === true ? "Masquer cet avis" : "Afficher cet avis";
+        visibilite.style.background = "#52675a";
+        visibilite.addEventListener("click", async () => {
+          try {
+            await updateDoc(doc(db, "AvisClients", item.id), { visible: item.visible !== true });
+            await chargerAvisProduit(produitId);
+          } catch (erreur) {
+            alert("Impossible de modifier la visibilité : " + (erreur.message || erreur));
+          }
+        });
+
+        const repondre = document.createElement("button");
+        repondre.type = "button";
+        repondre.textContent = "Répondre";
+        repondre.style.background = "#08632e";
+        repondre.addEventListener("click", async () => {
+          const texte = prompt("Votre réponse à cet avis :", item.reponseAdmin || "");
+          if (texte === null) return;
+          try {
+            await updateDoc(doc(db, "AvisClients", item.id), { reponseAdmin: texte.trim() });
+            await chargerAvisProduit(produitId);
+          } catch (erreur) {
+            alert("Impossible d'envoyer la réponse : " + (erreur.message || erreur));
+          }
+        });
+
+        const supprimer = document.createElement("button");
+        supprimer.type = "button";
+        supprimer.textContent = "Supprimer";
+        supprimer.style.background = "#a52a2a";
+        supprimer.addEventListener("click", async () => {
+          if (!confirm("Supprimer définitivement cet avis ?")) return;
+          try {
+            await deleteDoc(doc(db, "AvisClients", item.id));
+            await chargerAvisProduit(produitId);
+          } catch (erreur) {
+            alert("Impossible de supprimer cet avis : " + (erreur.message || erreur));
+          }
+        });
+
+        actions.append(visibilite, repondre, supprimer);
+        ligne.appendChild(actions);
+      }
+
+      if (administrateurAvis && item.visible !== true) {
+        ligne.style.opacity = ".65";
+        const masque = document.createElement("p");
+        masque.className = "avis-meta";
+        masque.textContent = "Avis masqué — visible uniquement par l'administration et son auteur.";
+        ligne.appendChild(masque);
+      }
+
+      listeAvis.appendChild(ligne);
+    });
+  } catch (erreur) {
+    console.error("Chargement des avis impossible :", erreur);
+    avisResume.textContent = "Impossible de charger les avis. Vérifiez les règles Firestore.";
+    const diagnostic = document.createElement("p");
+    diagnostic.className = "erreur";
+    diagnostic.textContent = erreur.code === "permission-denied"
+      ? "Accès refusé par les règles Firestore."
+      : (erreur.message || "Erreur inconnue.");
+    listeAvis.appendChild(diagnostic);
+  }
+}
+
+formAvis.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!produitAvisActuel) return;
+
+  const commentaire = document.getElementById("avisCommentaire").value.trim();
+  const clientNom = document.getElementById("avisNom").value.trim();
+  const note = Number(document.getElementById("avisNote").value);
+
+  if (!commentaire || commentaire.length > 1000 || !Number.isInteger(note) || note < 1 || note > 5) {
+    avisMessage.textContent = "Vérifiez votre note et votre commentaire.";
+    avisMessage.className = "erreur";
+    return;
+  }
+
+  boutonEnvoyerAvis.disabled = true;
+  avisMessage.textContent = "Enregistrement de votre avis...";
+  avisMessage.className = "";
+
+  try {
+    const utilisateur = await assurerConnexion();
+    await addDoc(collection(db, "AvisClients"), {
+      produitId: produitAvisActuel.id,
+      clientId: utilisateur.uid,
+      clientNom: clientNom,
+      note: note,
+      commentaire: commentaire,
+      dateCreation: serverTimestamp(),
+      visible: true,
+      reponseAdmin: ""
+    });
+    formAvis.reset();
+    avisMessage.textContent = "Merci ! Votre avis a été publié.";
+    avisMessage.className = "succes";
+    await chargerAvisProduit(produitAvisActuel.id);
+  } catch (erreur) {
+    console.error("Publication de l'avis impossible :", erreur);
+    avisMessage.textContent = "Impossible de publier l'avis : " +
+      (erreur.code === "permission-denied"
+        ? "accès refusé par Firebase. Vérifiez que les règles publiées sont bien actives."
+        : (erreur.message || "erreur inconnue."));
+    avisMessage.className = "erreur";
+  } finally {
+    boutonEnvoyerAvis.disabled = false;
+  }
+});
+
+document.getElementById("fermerAvis").addEventListener("click", fermerAvisProduit);
+modalAvis.addEventListener("click", event => {
+  if (event.target === modalAvis) fermerAvisProduit();
+});
+
+document.getElementById("avisAdminConnexionBtn").addEventListener("click", async () => {
+  const email = document.getElementById("avisAdminEmail").value.trim();
+  const motDePasse = document.getElementById("avisAdminMotDePasse").value;
+  if (!email || !motDePasse) {
+    avisAdminEtat.textContent = "Saisissez l'e-mail et le mot de passe de l'administrateur.";
+    return;
+  }
+  const bouton = document.getElementById("avisAdminConnexionBtn");
+  bouton.disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, email, motDePasse);
+    administrateurAvis = await verifierDroitsAdminAvis();
+    if (!administrateurAvis) {
+      await signOut(auth);
+      throw new Error("Ce compte ne possède pas les droits administrateur.");
+    }
+    afficherEtatAdminAvis();
+    if (produitAvisActuel) await chargerAvisProduit(produitAvisActuel.id);
+  } catch (erreur) {
+    avisAdminEtat.textContent = "Connexion refusée : " + (erreur.message || erreur);
+  } finally {
+    bouton.disabled = false;
+  }
+});
+
+document.getElementById("avisAdminDeconnexion").addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+    administrateurAvis = false;
+    afficherEtatAdminAvis();
+    if (produitAvisActuel) await chargerAvisProduit(produitAvisActuel.id);
+  } catch (erreur) {
+    avisAdminEtat.textContent = "Déconnexion impossible : " + (erreur.message || erreur);
+  }
+});
+
+// ==============================================
+// AJOUT AU PANIER
+// ==============================================
+
+function ajouterAuPanier(produit) {
+
+  const article = panier.find(
+    p => p.id === produit.id
+  );
+
+  if (article) {
+
+    if (article.quantite >= produit.stock) {
+      alert("Stock insuffisant.");
+      return;
+    }
+
+    article.quantite++;
+
+  } else {
+
+    panier.push({
+
+      id: produit.id,
+      nom: produit.nom,
+      prix: produit.prix,
+      quantite: 1,
+      vendeurId: produit.vendeurId
+
+    });
+
+  }
+
+  afficherPanier();
+
+}
+
+// ==============================================
+// AFFICHAGE DU PANIER
+// ==============================================
+
+function afficherPanier() {
+
+  zonePanier.replaceChildren();
+
+  let total = 0;
+
+  if (panier.length === 0) {
+
+    zonePanier.textContent = "Votre panier est vide.";
+
+  }
+
+  panier.forEach(article => {
+
+    const ligne = document.createElement("div");
+    ligne.className = "panier-ligne";
+
+    const montant =
+      article.prix * article.quantite;
+
+    total += montant;
+
+    const texte = document.createElement("p");
+
+    texte.textContent =
+      article.nom + " × " + article.quantite +
+      " — " + montant.toLocaleString("fr-FR") +
+      " F CFA";
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const moins = document.createElement("button");
+    moins.textContent = "−";
+
+    moins.addEventListener("click", () => {
+
+      article.quantite--;
+
+      if (article.quantite <= 0) {
+        panier = panier.filter(
+          p => p.id !== article.id
+        );
+      }
+
+      afficherPanier();
+
+    });
+
+    const plus = document.createElement("button");
+    plus.textContent = "+";
+
+    plus.addEventListener("click", () => {
+
+      const produit = produits.find(
+        p => p.id === article.id
+      );
+
+      if (!produit || article.quantite >= produit.stock) {
+        alert("Stock insuffisant.");
+        return;
+      }
+
+      article.quantite++;
+      afficherPanier();
+
+    });
+
+    actions.append(moins, plus);
+
+    ligne.append(texte, actions);
+
+    zonePanier.appendChild(ligne);
+
+  });
+
+  totalZone.textContent =
+    "Total : " + total.toLocaleString("fr-FR") +
+    " F CFA";
+
+  boutonCommander.disabled =
+    panier.length === 0;
+
+}
+
+// ==============================================
+// OUVERTURE DU FORMULAIRE
+// ==============================================
+
+boutonCommander.addEventListener("click", () => {
+
+  if (panier.length === 0) {
+    alert("Votre panier est vide.");
+    return;
+  }
+
+  formulaire.style.display = "block";
+
+  formulaire.scrollIntoView({
+    behavior: "smooth"
+  });
+
+});
+
+// ==============================================
+// RETOUR AU PANIER
+// ==============================================
+
+document.getElementById("annulerCommande")
+.addEventListener("click", () => {
+
+  formulaire.style.display = "none";
+
+});
+
+// ==============================================
+// VALIDATION DE LA COMMANDE
+// ==============================================
+
+formCommande.addEventListener("submit", async (event) => {
+
+  event.preventDefault();
+
+  if (commandeEnCours) return;
+
+  if (panier.length === 0) {
+    alert("Votre panier est vide.");
+    return;
+  }
+
+  const nomClient =
+    document.getElementById("nomClient")
+    .value.trim();
+
+  const telephone =
+    document.getElementById("telephone")
+    .value.trim();
+
+  const adresse =
+    document.getElementById("adresse")
+    .value.trim();
+
+  const paiement =
+    document.getElementById("paiement").value;
+
+  if (!nomClient || !telephone || !adresse || !paiement) {
+
+    alert("Veuillez remplir toutes les informations.");
+    return;
+
+  }
+
+  if (!/^[0-9+()\s.-]{8,20}$/.test(telephone)) {
+
+    alert("Veuillez vérifier votre numéro de téléphone.");
+
+    return;
+
+  }
+
+  if (panier.some(p => !p.vendeurId)) {
+
+    alert(
+      "Un produit ne possède pas d'identifiant vendeur."
+    );
+
+    return;
+
+  }
+
+  commandeEnCours = true;
+
+  boutonValider.disabled = true;
+
+  boutonCommander.disabled = true;
+
+  boutonValider.textContent =
+    "Enregistrement en cours...";
+
+  messageCommande.className = "";
+
+  messageCommande.textContent =
+    "Connexion sécurisée à Firebase...";
+
+  try {
+
+    // ------------------------------------------
+    // 1. CONNEXION ANONYME
+    // ------------------------------------------
+
+    const utilisateur = await assurerConnexion();
+
+    const clientId = utilisateur.uid;
+
+    // ------------------------------------------
+    // 2. VERIFICATION DES PRODUITS
+    // ------------------------------------------
+
+    messageCommande.textContent =
+      "Vérification des produits et des stocks...";
+
+    const panierVerifie = panier.map(article => ({
+      ...article
+    }));
+
+    for (const article of panierVerifie) {
+
+      const referenceProduit = doc(
+        db,
+        "Produits",
+        article.id
+      );
+
+      const resultat = await getDoc(referenceProduit);
+
+      if (!resultat.exists()) {
+
+        throw new Error(
+          "Le produit " + article.nom +
+          " n'existe plus dans la boutique."
+        );
+
+      }
+
+      const donnees = resultat.data();
+
+      if (
+        String(donnees.vendeurId ?? "") !== article.vendeurId
+      ) {
+
+        throw new Error(
+          "Identifiant vendeur incorrect pour " +
+          article.nom
+        );
+
+      }
+
+      const stockActuel = Number(
+        donnees.stock ?? 0
+      );
+
+      if (stockActuel < article.quantite) {
+
+        throw new Error(
+          "Stock insuffisant pour : " + article.nom
+        );
+
+      }
+
+      const prixActuel = Number(
+        donnees.prix ?? 0
+      );
+
+      if (prixActuel !== article.prix) {
+
+        throw new Error(
+          "Le prix de " + article.nom +
+          " a changé. Actualisez votre panier."
+        );
+
+      }
+
+    }
+
+    // ------------------------------------------
+    // 3. REGROUPEMENT PAR VENDEUR
+    // ------------------------------------------
+
+    const groupes = {};
+
+    panierVerifie.forEach(article => {
+
+      if (!groupes[article.vendeurId]) {
+        groupes[article.vendeurId] = [];
+      }
+
+      groupes[article.vendeurId].push(article);
+
+    });
+
+    // ------------------------------------------
+    // 4. CREATION D'UN BATCH FIRESTORE
+    // ------------------------------------------
+
+    messageCommande.textContent =
+      "Préparation de votre commande...";
+
+    const batch = writeBatch(db);
+
+    let nombreCommandes = 0;
+
+    for (const vendeurId of Object.keys(groupes)) {
+
+      const articles = groupes[vendeurId];
+
+      const montant = articles.reduce(
+        (somme, article) =>
+          somme + article.prix * article.quantite,
+        0
+      );
+
+      const listeProduits = articles.map(article => ({
+
+        produitId: article.id,
+
+        nom: article.nom,
+
+        prix: article.prix,
+
+        quantite: article.quantite,
+
+        sousTotal:
+          article.prix * article.quantite
+
+      }));
+
+      const nomsProduits = articles.map(article =>
+        article.nom + " x " + article.quantite
+      ).join(", ");
+
+      const referenceCommande =
+        doc(collection(db, "Commandes"));
+
+      batch.set(referenceCommande, {
+
+        id: referenceCommande.id,
+
+        clientId: clientId,
+
+        client: nomClient,
+
+        telephone: telephone,
+
+        adresse: adresse,
+
+        produit: nomsProduits,
+
+        produits: listeProduits,
+
+        montant: montant,
+
+        paiement: paiement,
+
+        statut: "Nouvelle",
+
+        vendeurId: vendeurId,
+
+        dateCommande: serverTimestamp()
+
+      });
+
+      nombreCommandes++;
+
+    }
+
+    // ------------------------------------------
+    // 5. ENREGISTREMENT ATOMIQUE
+    // ------------------------------------------
+
+    messageCommande.textContent =
+      "Envoi de votre commande vers Firebase...";
+
+    await batch.commit();
+
+    // ------------------------------------------
+    // 6. CONFIRMATION
+    // ------------------------------------------
+
+    panier = [];
+
+    afficherPanier();
+
+    formCommande.reset();
+
+    formulaire.style.display = "none";
+
+    messageCommande.className = "succes";
+
+    messageCommande.textContent =
+      "Commande enregistrée avec succès !";
+
+    alert(
+      "🎉 Félicitations ! Votre commande a été enregistrée avec succès.\n\n" +
+      "Nombre de commandes créées : " +
+      nombreCommandes
+    );
+
+  } catch (erreur) {
+
+    console.error(
+      "ERREUR COMMANDE FIREBASE :",
+      erreur
+    );
+
+    let detail =
+      erreur.message || "Erreur inconnue";
+
+    if (erreur.code === "permission-denied") {
+
+      detail =
+        "Firebase a refusé l'enregistrement. " +
+        "Vérifiez les règles Firestore et l'authentification anonyme.";
+
+    }
+
+    messageCommande.className = "erreur";
+
+    messageCommande.textContent =
+      "❌ Échec de la commande : " + detail;
+
+    alert(
+      "La commande n'a pas été enregistrée.\n\n" +
+      detail
+    );
+
+  } finally {
+
+    commandeEnCours = false;
+
+    boutonValider.disabled = false;
+
+    boutonValider.textContent =
+      "✅ Confirmer ma commande";
+
+    boutonCommander.disabled =
+      panier.length === 0;
+
+  }
+
+});
+
+// ==============================================
+// RECHERCHE
+// ==============================================
+
+recherche.addEventListener("input", () => {
+  afficherProduits();
+  afficherSectionsProduits();
+});
+
+
+// Le carrousel s'arrête pendant une interaction avec l'utilisateur.
+zone.addEventListener("pointerenter", arreterCarrouselWeb);
+zone.addEventListener("pointerleave", demarrerCarrouselWeb);
+zone.addEventListener("focusin", arreterCarrouselWeb);
+zone.addEventListener("focusout", demarrerCarrouselWeb);
+zone.addEventListener("touchstart", arreterCarrouselWeb, { passive: true });
+zone.addEventListener("touchend", () => setTimeout(demarrerCarrouselWeb, 1800), { passive: true });
+
+// ==============================================
+// DEMARRAGE
+// ==============================================
+
+enregistrerStatistiqueBoutique("page_view");
+
+afficherPanier();
+
+chargerProduits();
+
+</script>
+
+</body>
+</html>
