@@ -116,9 +116,10 @@ input, select, textarea {
   height:clamp(230px,58vw,390px); object-fit:contain; background:#fff;
 }
 .produits .galerie-produit { display:block; }
+.produits .video-produit, .grille-produits .video-produit { display:none !important; }
 .produits .galerie-produit img:not(:first-child) { display:none; }
 .video-produit { display:block; width:100%; max-height:260px; margin:9px 0; border-radius:12px; background:#101510; object-fit:contain; }
-.grille-produits .video-produit { max-height:190px; }
+.grille-produits .video-produit { display:none !important; }
 .commandes-carrousel { display:flex; align-items:center; justify-content:center; gap:14px; padding:10px 0 2px; }
 .commandes-carrousel button { width:38px; height:38px; padding:0; border-radius:50%; font-size:20px; line-height:1; }
 .points-carrousel { display:flex; justify-content:center; gap:6px; flex-wrap:wrap; }
@@ -1002,9 +1003,6 @@ function afficherProduits() {
       galerie.appendChild(imageVide);
     }
 
-    const lecteurVideo = creerLecteurVideo(produit);
-    if (lecteurVideo) galerie.appendChild(lecteurVideo);
-
     const nom = document.createElement("h3");
     nom.textContent = produit.nom;
     const description = document.createElement("p");
@@ -1090,13 +1088,12 @@ function creerCarteCatalogue(produit) {
     image.alt = produit.nom;
     image.loading = "lazy";
     image.decoding = "async";
+    image.style.cursor = "zoom-in";
+    image.addEventListener("click", () => ouvrirAvisProduit(produit));
   } else {
     image.alt = "Photo non disponible";
     image.style.objectFit = "contain";
   }
-
-  const lecteurVideo = creerLecteurVideo(produit, true);
-  if (lecteurVideo) carte.appendChild(lecteurVideo);
 
   const nom = document.createElement("h3");
   nom.textContent = produit.nom;
