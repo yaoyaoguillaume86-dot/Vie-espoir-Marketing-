@@ -2735,54 +2735,79 @@ async function chargerCommandesVendeurWeb() {
     const resultat = await getDocs(query(collection(db, "Commandes"), where("vendeurId", "==", auth.currentUser.uid)));
     zone.innerHTML = "";
     if (resultat.empty) { zone.textContent = "Aucune commande pour le moment."; return; }
-    const commandesVendeur = resultat.docs.map(d => d.data());
+    const commandesVendeur = resultat.docs.map(d => ({id:d.id, data:d.data()}));
     const montantCommande = c => montantCommandeWeb(c.montant ?? c.total ?? c.prixTotal ?? 0);
-    const totalLivrees = commandesVendeur
-      .filter(c => normaliserStatutCommandeWeb(c.statut) === "livree")
-      .reduce((somme,c) => somme + montantCommande(c),0);
-    const totalEnCours = commandesVendeur
-      .filter(c => !["livree","annulee"].includes(normaliserStatutCommandeWeb(c.statut)))
-      .reduce((somme,c) => somme + montantCommande(c),0);
-    const nombreLivrees = commandesVendeur.filter(c => normaliserStatutCommandeWeb(c.statut) === "livree").length;
-    const nombreAnnulees = commandesVendeur.filter(c => normaliserStatutCommandeWeb(c.statut) === "annulee").length;
+    const statutCommande = c => normaliserStatutCommandeWeb(c.statut || "Nouvelle");
+    const totalLivrees = commandesVendeur.filter(x => statutCommande(x.data) === "livree").reduce((s,c) => s + montantCommande(c.data),0);
+    const totalEnCours = commandesVendeur.filter(x => !["livree","annulee"].includes(statutCommande(x.data))).reduce((s,c) => s + montantCommande(c.data),0);
+    const nombreLivrees = commandesVendeur.filter(x => statutCommande(x.data) === "livree").length;
+    const nombreAnnulees = commandesVendeur.filter(x => statutCommande(x.data) === "annulee").length;
     const nombreEnCours = commandesVendeur.length - nombreLivrees - nombreAnnulees;
-    const resume = document.createElement("div");
-    resume.className = "tuile-pro";
-    const resumeTitre = document.createElement("strong");
-    resumeTitre.textContent = "Résumé de votre activité commerciale";
+    const resume = document.createElement("div"); resume.className = "tuile-pro";
+    const resumeTitre = document.createElement("strong"); resumeTitre.textContent = "Résumé de votre activité commerciale";
     const resumeDetails = document.createElement("p");
     resumeDetails.textContent = "Ventes livrées : " + nombreLivrees + " (" + totalLivrees.toLocaleString("fr-FR") + " FCFA) · Commandes en cours : " + nombreEnCours + " (" + totalEnCours.toLocaleString("fr-FR") + " FCFA) · Commandes annulées : " + nombreAnnulees + " · Total : " + commandesVendeur.length + " commande(s). Montants bruts : commissions et autres frais non déduits.";
-    resume.append(resumeTitre, resumeDetails);
-    zone.appendChild(resume);
-    resultat.forEach(documentCommande => {
-      const c = documentCommande.data();
+    resume.append(resumeTitre, resumeDetails); zone.appendChild(resume);
+
+    const recherche = document.createElement("input");
+    recherche.type = "search"; recherche.placeholder = "Rechercher par numéro, client, téléphone ou adresse...";
+    recherche.setAttribute("aria-label", "Rechercher dans mes commandes");
+    const filtre = document.createElement("select");
+    filtre.setAttribute("aria-label", "Filtrer mes commandes par statut");
+    [["tous","Tous les statuts"],["nouvelle","Nouvelle"],["confirmee","Confirmée"],["en preparation","En préparation"],["en livraison","En livraison"],["attribuee au livreur","Attribuée au livreur"],["livree","Livrée"],["annulee","Annulée"]].forEach(([v,l]) => {
+      const option = document.createElement("option"); option.value = v; option.textContent = l; filtre.appendChild(option);
+    });
+    const liste = document.createElement("div");
+    const cartes = [];
+    const actualiserListe = () => {
+      const terme = recherche.value.trim().toLocaleLowerCase("fr");
+      const selection = filtre.value;
+      cartes.forEach(carte => {
+        const visible = (!terme || carte.texte().includes(terme)) &&
+          (selection === "tous" || statutCommande(carte.data.statut) === selection);
+        carte.element.hidden = !visible;
+      });
+      const visibles = cartes.filter(carte => !carte.element.hidden).length;
+      let vide = liste.querySelector("[data-vide-commandes]");
+      if (!vide) { vide = document.createElement("p"); vide.dataset.videCommandes = "true"; vide.textContent = "Aucune commande ne correspond à cette recherche."; liste.appendChild(vide); }
+      vide.hidden = visibles > 0;
+    };
+    commandesVendeur.forEach(item => {
+      const c = item.data;
       const ligne = document.createElement("div"); ligne.className = "tuile-pro";
-      const titre = document.createElement("strong"); titre.textContent = "Commande " + documentCommande.id;
+      const titre = document.createElement("strong"); titre.textContent = "Commande " + item.id;
       const details = document.createElement("p");
       const produitsCommande = Array.isArray(c.produit) ? c.produit.map(x => typeof x === "string" ? x : (x.nom || x.name || "Article")).join(", ") : String(c.produit || "");
-      details.textContent = "Client : " + String(c.client || "—") + " · Téléphone : " + String(c.telephone || "—") + " · Adresse : " + String(c.adresse || "—") + " · Montant : " + String(c.montant || "—") + " FCFA · État : " + String(c.statut || "Nouvelle") + " · Articles : " + produitsCommande;
-      ligne.append(titre, details);
-      if (!["Livrée","Annulée","Attribuée au livreur"].includes(String(c.statut || "Nouvelle"))) {
-        const choix=document.createElement("select");
+      const actualiserDetails = () => {
+        details.textContent = "Client : " + String(c.client || "—") + " · Téléphone : " + String(c.telephone || "—") + " · Adresse : " + String(c.adresse || "—") + " · Montant : " + String(c.montant ?? "—") + " FCFA · État : " + String(c.statut || "Nouvelle") + " · Articles : " + produitsCommande;
+      };
+      actualiserDetails(); ligne.append(titre, details);
+      if (!["livree","annulee","attribuee au livreur"].includes(statutCommande(c.statut))) {
+        const choix = document.createElement("select");
         ["Nouvelle","Confirmée","En préparation","En livraison","Livrée","Annulée"].forEach(etat => {
-          const option=document.createElement("option"); option.value=etat; option.textContent=etat; choix.appendChild(option);
+          const option = document.createElement("option"); option.value = etat; option.textContent = etat; choix.appendChild(option);
         });
-        choix.value=String(c.statut || "Nouvelle");
-        const changer=document.createElement("button"); changer.type="button"; changer.textContent="Mettre à jour le statut";
+        choix.value = String(c.statut || "Nouvelle");
+        const changer = document.createElement("button"); changer.type = "button"; changer.textContent = "Mettre à jour le statut";
         changer.addEventListener("click", async () => {
-          changer.disabled=true;
+          changer.disabled = true;
           try {
-            await updateDoc(doc(db,"Commandes",documentCommande.id), {statut:choix.value});
-            c.statut=choix.value;
-            details.textContent="Client : "+String(c.client || "—")+" · Téléphone : "+String(c.telephone || "—")+" · Adresse : "+String(c.adresse || "—")+" · Montant : "+String(c.montant || "—")+" FCFA · État : "+c.statut+" · Articles : "+produitsCommande;
-            if (["Livrée","Annulée"].includes(c.statut)) { choix.remove(); changer.remove(); }
+            await updateDoc(doc(db,"Commandes",item.id), {statut:choix.value});
+            c.statut = choix.value; actualiserDetails();
+            if (["livree","annulee"].includes(statutCommande(c.statut))) { choix.remove(); changer.remove(); }
+            actualiserListe();
           } catch(erreur) { afficherErreurPro(zone,erreur); }
-          finally { changer.disabled=false; }
+          finally { changer.disabled = false; }
         });
         ligne.append(choix,changer);
       }
-      zone.appendChild(ligne);
+      liste.appendChild(ligne);
+      cartes.push({element:ligne,data:c,texte:() => [item.id,c.client,c.telephone,c.adresse,c.produit,c.montant,c.statut].map(v => typeof v === "object" ? JSON.stringify(v) : String(v ?? "")).join(" ").toLocaleLowerCase("fr")});
     });
+    recherche.addEventListener("input", actualiserListe);
+    filtre.addEventListener("change", actualiserListe);
+    zone.append(recherche, filtre, liste);
+    actualiserListe();
   } catch (e) { afficherErreurPro(zone, e); }
 }
 
