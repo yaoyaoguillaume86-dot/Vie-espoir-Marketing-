@@ -30,8 +30,8 @@ jobs:
           from pathlib import Path
 
           html = Path("web/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r'<script\\b([^>]*)>([\\s\\S]*?)</script>', html, re.IGNORECASE)
-          modules = [code for attrs, code in scripts if re.search(r'type=["\\']module["\\']', attrs, re.IGNORECASE)]
+          scripts = re.findall(r'<script\b([^>]*)>([\s\S]*?)</script>', html, re.IGNORECASE)
+          modules = [code for attrs, code in scripts if re.search(r"type=['\"]module['\"]", attrs, re.IGNORECASE)]
           if len(modules) != 1:
               raise SystemExit(f"Un seul module JavaScript était attendu, trouvé : {len(modules)}")
           Path("/tmp/vie-espoir-web-check.mjs").write_text(modules[0], encoding="utf-8")
