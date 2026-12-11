@@ -2191,6 +2191,28 @@ async function chargerMissionsLivreurWeb() {
       });
       zone.appendChild(depart);
     }
+    const rechercheMissions = document.createElement("input");
+    rechercheMissions.type = "search";
+    rechercheMissions.placeholder = "Rechercher une mission, un client ou une adresse...";
+    rechercheMissions.setAttribute("aria-label", "Rechercher dans mes missions");
+    const filtreMissions = document.createElement("select");
+    filtreMissions.setAttribute("aria-label", "Filtrer mes missions par statut");
+    [["tous","Toutes les missions"],["attribuee","Attribuée"],["acceptee","Acceptée"],["produits recuperes","Produits récupérés"],["en cours","En cours"],["livree","Livrée"]].forEach(([valeur,libelle]) => {
+      const option = document.createElement("option"); option.value = valeur; option.textContent = libelle; filtreMissions.appendChild(option);
+    });
+    const listeMissions = document.createElement("div");
+    const cartesMissions = [];
+    zone.append(rechercheMissions, filtreMissions, listeMissions);
+    const actualiserMissions = () => {
+      const terme = rechercheMissions.value.trim().toLocaleLowerCase("fr");
+      const selection = filtreMissions.value;
+      cartesMissions.forEach(carte => {
+        const visible = (!terme || carte.texte.includes(terme)) && (selection === "tous" || carte.statut === selection);
+        carte.element.hidden = !visible;
+      });
+    };
+    rechercheMissions.addEventListener("input", actualiserMissions);
+    filtreMissions.addEventListener("change", actualiserMissions);
     resultat.forEach(d => {
       const m = d.data(); const bloc = document.createElement("div"); bloc.className = "tuile-pro";
       const titre = document.createElement("strong"); titre.textContent = "Mission " + d.id;
@@ -2226,8 +2248,13 @@ async function chargerMissionsLivreurWeb() {
           await chargerMissionsLivreurWeb();
         } catch (erreur) { afficherErreurPro(zone,erreur); bouton.disabled = false; }
       });
-      bloc.appendChild(bouton); zone.appendChild(bloc);
+      bloc.appendChild(bouton);
+      const texteRecherche = [d.id,m.commandeId,m.produit,m.client,m.telephoneClient,m.adresse,statut]
+        .map(v => String(v ?? "")).join(" ").toLocaleLowerCase("fr");
+      cartesMissions.push({element:bloc,texte:texteRecherche,statut:normaliserStatutCommandeWeb(statut)});
+      listeMissions.appendChild(bloc);
     });
+    actualiserMissions();
   } catch(e) { afficherErreurPro(zone,e); }
 }
 
