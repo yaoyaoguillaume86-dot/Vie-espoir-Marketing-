@@ -2148,11 +2148,13 @@ function afficherEspaceSelonRole(role, compte = {}) {
     zone.innerHTML = `
       <div class="tuile-pro"><h3>👥 Comptes vendeurs et livreurs</h3><button type="button" id="actualiserComptesAdminPro">Actualiser les comptes</button><div id="listeComptesAdminPro"></div></div>
       <div class="tuile-pro"><h3>📦 Toutes les commandes</h3><button type="button" id="actualiserCommandesAdminPro">Actualiser les commandes</button><div id="listeCommandesAdminPro"></div></div>
+      <div class="tuile-pro"><h3>🚚 Suivi global des livraisons</h3><button type="button" id="actualiserLivraisonsAdminPro">Actualiser les livraisons</button><div id="listeLivraisonsAdminPro"></div></div>
       <div class="tuile-pro"><h3>🛍️ Catalogue et stocks</h3><button type="button" id="actualiserProduitsAdminPro">Actualiser le catalogue</button><div id="listeProduitsAdminPro"></div></div>`;
     document.getElementById("actualiserComptesAdminPro").addEventListener("click", chargerComptesAdminWeb);
     document.getElementById("actualiserCommandesAdminPro").addEventListener("click", chargerCommandesAdminWeb);
+    document.getElementById("actualiserLivraisonsAdminPro").addEventListener("click", chargerLivraisonsAdminWeb);
     document.getElementById("actualiserProduitsAdminPro").addEventListener("click", chargerProduitsAdminWeb);
-    chargerComptesAdminWeb(); chargerCommandesAdminWeb(); chargerProduitsAdminWeb();
+    chargerComptesAdminWeb(); chargerCommandesAdminWeb(); chargerLivraisonsAdminWeb(); chargerProduitsAdminWeb();
   }
   zoneConnexionPro.hidden = true;
   zoneTableauPro.hidden = false;
@@ -2446,6 +2448,71 @@ async function chargerCommandesAdminWeb() {
     zone.append(recherche,filtre,liste);
     actualiserListe();
   } catch(e) { afficherErreurPro(zone,e); }
+}
+
+async function chargerLivraisonsAdminWeb() {
+  const zone = document.getElementById("listeLivraisonsAdminPro");
+  if (!zone) return;
+  zone.textContent = "Chargement de toutes les livraisons...";
+  try {
+    const resultat = await getDocs(collection(db, "MissionsLivraison"));
+    zone.innerHTML = "";
+    if (resultat.empty) { zone.textContent = "Aucune mission de livraison enregistrée."; return; }
+    const missions = resultat.docs.map(d => ({id:d.id, ...d.data()}));
+    const normaliser = m => normaliserStatutCommandeWeb(m.statut || "Attribuée");
+    const compte = statut => missions.filter(m => normaliser(m) === statut).length;
+    const resume = document.createElement("div");
+    resume.className = "tuile-pro";
+    const titreResume = document.createElement("strong");
+    titreResume.textContent = "État général des livraisons";
+    const detailsResume = document.createElement("p");
+    const actives = missions.filter(m => !["livree","annulee"].includes(normaliser(m))).length;
+    detailsResume.textContent = missions.length + " mission(s) au total · " + actives + " en cours ou à traiter · " +
+      compte("livree") + " livrée(s) · " + compte("annulee") + " annulée(s).";
+    resume.append(titreResume, detailsResume);
+    const recherche = document.createElement("input");
+    recherche.type = "search";
+    recherche.placeholder = "Rechercher une mission, commande, client, livreur ou adresse...";
+    recherche.setAttribute("aria-label", "Rechercher une livraison");
+    const filtre = document.createElement("select");
+    filtre.setAttribute("aria-label", "Filtrer les livraisons par statut");
+    [["tous","Tous les statuts"],["attribuee","Attribuée"],["acceptee","Acceptée"],["produits recuperes","Produits récupérés"],["en cours","En cours"],["livree","Livrée"],["annulee","Annulée"]].forEach(([valeur,libelle]) => {
+      const option = document.createElement("option");
+      option.value = valeur; option.textContent = libelle; filtre.appendChild(option);
+    });
+    const liste = document.createElement("div");
+    const actualiser = () => {
+      liste.innerHTML = "";
+      const terme = recherche.value.trim().toLocaleLowerCase("fr");
+      const selection = filtre.value;
+      const visibles = missions.filter(m => {
+        const texte = [m.id,m.commandeId,m.produit,m.client,m.telephoneClient,m.adresse,m.livreurId,m.livreurNom,m.livreurTelephone,m.vendeurId,m.statut]
+          .map(v => typeof v === "object" ? JSON.stringify(v) : String(v ?? ""))
+          .join(" ").toLocaleLowerCase("fr");
+        return (!terme || texte.includes(terme)) && (selection === "tous" || normaliser(m) === selection);
+      });
+      if (!visibles.length) { liste.textContent = "Aucune livraison ne correspond à cette recherche."; return; }
+      visibles.forEach(m => {
+        const ligne = document.createElement("div"); ligne.className = "tuile-pro";
+        const titre = document.createElement("strong");
+        titre.textContent = "Mission " + m.id + " · Commande " + String(m.commandeId || "—");
+        const infos = document.createElement("p");
+        infos.textContent = "Client : " + String(m.client || "—") +
+          " · Téléphone : " + String(m.telephoneClient || "—") +
+          " · Produit : " + String(m.produit || "—") +
+          " · Livreur : " + String(m.livreurNom || m.livreurId || "Non attribué") +
+          " · Téléphone livreur : " + String(m.livreurTelephone || "—") +
+          " · Vendeur : " + String(m.vendeurId || "—") +
+          " · Adresse : " + String(m.adresse || "—") +
+          " · Statut : " + String(m.statut || "Attribuée");
+        ligne.append(titre, infos); liste.appendChild(ligne);
+      });
+    };
+    recherche.addEventListener("input", actualiser);
+    filtre.addEventListener("change", actualiser);
+    zone.append(resume, recherche, filtre, liste);
+    actualiser();
+  } catch (e) { afficherErreurPro(zone, e); }
 }
 
 async function chargerLivraisonsVendeurWeb() {
