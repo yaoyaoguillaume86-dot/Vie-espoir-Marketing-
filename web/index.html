@@ -2296,42 +2296,86 @@ async function chargerComptesAdminWeb() {
   zone.textContent = "Chargement des comptes...";
   try {
     const resultat = await getDocs(collection(db, "Comptes"));
+    const profils = resultat.docs
+      .map(d => ({id:d.id, ...d.data()}))
+      .filter(p => ["vendeur","livreur"].includes(String(p.role || p.type || "").toLowerCase()));
     zone.innerHTML = "";
-    const profils = resultat.docs.filter(d => ["vendeur","livreur"].includes(String(d.data().role || d.data().type || "").toLowerCase()));
     if (!profils.length) { zone.textContent = "Aucun compte vendeur ou livreur trouvé."; return; }
-    profils.forEach(d => {
-      const p=d.data(); const ligne=document.createElement("div"); ligne.className="tuile-pro";
-      const titre=document.createElement("strong"); titre.textContent=String(p.nom || p.nomComplet || "Compte sans nom");
-      const roleCompte=String(p.role || p.type || "Rôle inconnu").toLowerCase();
-      const valide=p.valide===true;
-      const infos=document.createElement("p");
-      infos.textContent=roleCompte+" · "+String(p.email || "E-mail absent")+" · Validation : "+(valide?"Validé":"En attente");
-      ligne.append(titre,infos);
-      const validation=document.createElement("button");
-      validation.type="button";
-      validation.textContent=valide?"Retirer la validation":"Valider ce compte";
-      validation.style.background=valide?"#9b2525":"#08632e";
-      validation.addEventListener("click",async()=>{
-        const prochaineValeur=!valide;
-        const confirmation=prochaineValeur
-          ?"Confirmer la validation de ce compte "+roleCompte+" ?"
-          :"Confirmer le retrait de validation de ce compte "+roleCompte+" ?";
-        if(!window.confirm(confirmation)) return;
-        validation.disabled=true;
-        try {
-          await updateDoc(doc(db,"Comptes",d.id),{valide:prochaineValeur});
-          p.valide=prochaineValeur;
-          infos.textContent=roleCompte+" · "+String(p.email || "E-mail absent")+" · Validation : "+(prochaineValeur?"Validé":"En attente");
-          validation.textContent=prochaineValeur?"Retirer la validation":"Valider ce compte";
-          validation.style.background=prochaineValeur?"#9b2525":"#08632e";
-        } catch(erreur) {
-          afficherErreurPro(zone,erreur);
-          validation.disabled=false;
-        }
-      });
-      ligne.appendChild(validation);
-      zone.appendChild(ligne);
+
+    const recherche = document.createElement("input");
+    recherche.type = "search";
+    recherche.placeholder = "Rechercher par nom, e-mail ou téléphone...";
+    recherche.setAttribute("aria-label", "Rechercher un compte professionnel");
+    const filtre = document.createElement("select");
+    filtre.setAttribute("aria-label", "Filtrer les comptes professionnels");
+    [["tous","Tous les comptes"],["vendeur","Vendeurs"],["livreur","Livreurs"],["attente","En attente de validation"],["valide","Comptes validés"]].forEach(([valeur,libelle]) => {
+      const option = document.createElement("option"); option.value=valeur; option.textContent=libelle; filtre.appendChild(option);
     });
+    const liste = document.createElement("div");
+    const actualiserListe = () => {
+      liste.innerHTML = "";
+      const terme = recherche.value.trim().toLocaleLowerCase("fr");
+      const selection = filtre.value;
+      const visibles = profils.filter(p => {
+        const role = String(p.role || p.type || "").toLowerCase();
+        const valide = p.valide === true;
+        const texte = [p.nom,p.nomComplet,p.email,p.telephone,p.whatsapp].map(v => String(v || "")).join(" ").toLocaleLowerCase("fr");
+        const rechercheOK = !terme || texte.includes(terme);
+        const filtreOK = selection === "tous" ||
+          selection === role ||
+          (selection === "valide" && valide) ||
+          (selection === "attente" && !valide);
+        return rechercheOK && filtreOK;
+      });
+      if (!visibles.length) { liste.textContent = "Aucun compte ne correspond à cette recherche."; return; }
+      visibles.forEach(p => {
+        const ligne = document.createElement("div"); ligne.className = "tuile-pro";
+        const titre = document.createElement("strong");
+        titre.textContent = String(p.nom || p.nomComplet || "Compte sans nom");
+        const roleCompte = String(p.role || p.type || "Rôle inconnu").toLowerCase();
+        let valide = p.valide === true;
+        const infos = document.createElement("p");
+        const actualiserInfos = () => {
+          infos.textContent = roleCompte + " · " + String(p.email || "E-mail absent") +
+            " · Téléphone : " + String(p.telephone || p.whatsapp || "—") +
+            " · Validation : " + (valide ? "Validé" : "En attente");
+        };
+        actualiserInfos();
+        ligne.append(titre,infos);
+        const validation = document.createElement("button");
+        validation.type = "button";
+        const actualiserBouton = () => {
+          validation.textContent = valide ? "Retirer la validation" : "Valider ce compte";
+          validation.style.background = valide ? "#9b2525" : "#08632e";
+        };
+        actualiserBouton();
+        validation.addEventListener("click", async () => {
+          const prochaineValeur = !valide;
+          const confirmation = prochaineValeur
+            ? "Confirmer la validation de ce compte " + roleCompte + " ?"
+            : "Confirmer le retrait de validation de ce compte " + roleCompte + " ?";
+          if (!window.confirm(confirmation)) return;
+          validation.disabled = true;
+          try {
+            await updateDoc(doc(db,"Comptes",p.id),{valide:prochaineValeur});
+            valide = prochaineValeur;
+            p.valide = prochaineValeur;
+            actualiserInfos();
+            actualiserBouton();
+          } catch(erreur) {
+            afficherErreurPro(zone,erreur);
+          } finally {
+            validation.disabled = false;
+          }
+        });
+        ligne.appendChild(validation);
+        liste.appendChild(ligne);
+      });
+    };
+    recherche.addEventListener("input",actualiserListe);
+    filtre.addEventListener("change",actualiserListe);
+    zone.append(recherche,filtre,liste);
+    actualiserListe();
   } catch(e) { afficherErreurPro(zone,e); }
 }
 
