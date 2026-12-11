@@ -1,0 +1,82 @@
+AUDIT DE SECURITE — LIVREURS ET MISSIONS
+==========================================
+
+Branche de travail : version-pc
+Date : 11 décembre 2026
+
+PORTÉE
+------
+Cet audit est préparatoire. Il ne publie aucune règle Firebase et ne modifie
+pas les permissions actuellement actives. Le fichier complet des règles
+Firestore n'est pas présent à la racine du dépôt sous le nom firestore.rules ;
+les règles examinées proviennent du texte communiqué dans la conversation.
+
+CONSTATS SUR LE MODÈLE ACTUEL
+----------------------------
+1. La fonction estLivreur() vérifie seulement que le compte possède le rôle
+   livreur (champ role ou type). Elle ne prouve pas que le compte est validé
+   ni que l'abonnement est en cours.
+
+2. La fonction livreurActif(uid), utilisée pour proposer/attribuer un livreur,
+   vérifie davantage : compte existant, rôle livreur, validation, abonnement
+   actif, date d'abonnement future, disponibilité et absence de mission.
+
+3. Les règles de MissionsLivraison permettent au livreur affecté de consulter
+   sa mission et de faire évoluer son statut. Comme certaines vérifications
+   reposent sur estLivreur() plutôt que sur l'état de l'abonnement, un livreur
+   dont l'abonnement expire peut encore conserver certains droits sur une
+   mission déjà attribuée.
+
+4. Ce comportement peut être intentionnel et utile : une livraison déjà
+   acceptée ne doit pas devenir impossible à terminer uniquement parce que
+   l'abonnement expire pendant le trajet.
+
+RECOMMANDATION DE CONCEPTION
+----------------------------
+Ne pas remplacer estLivreur() partout par livreurActif() : cela pourrait
+bloquer la finalisation d'une mission en cours.
+
+Séparer les contrôles en trois niveaux :
+- livreurCompteValide(uid) : compte existant, rôle livreur et compte validé ;
+- livreurAbonnementValide(uid) : livreurCompteValide + abonnement actif +
+  date de fin future ;
+- livreurDisponiblePourNouvelleMission(uid) : livreurAbonnementValide +
+  disponible == true + enMission != true.
+
+Politique recommandée :
+- Un abonnement expiré interdit la disponibilité et l'attribution de nouvelles
+  missions, ainsi que la modification des tarifs si ces tarifs sont réservés
+  aux livreurs abonnés.
+- Un livreur déjà affecté peut continuer à lire sa mission et à effectuer
+  uniquement les transitions nécessaires pour terminer cette mission.
+- Le livreur ne doit jamais pouvoir modifier livreurId, commandeId, vendeurId,
+  montant, identité du client ou autres champs d'affectation.
+- Les transitions de statut doivent rester limitées aux valeurs déjà prévues
+  par les règles et par l'application.
+- L'administrateur conserve ses droits de gestion.
+
+POINT BLOQUANT AVANT ÉCRITURE DES RÈGLES
+---------------------------------------
+Il faut repartir du texte COMPLET et exact des règles actuellement publiées,
+notamment les blocs Comptes, TarifsLivreur et MissionsLivraison. Le dépôt ne
+contient pas le fichier firestore.rules à la racine, et ce document d'audit
+ne prétend donc pas être un patch prêt à coller.
+
+TESTS À EXÉCUTER AVANT PUBLICATION
+---------------------------------
+- Livreur validé, abonné, disponible : peut être proposé et recevoir une
+  nouvelle mission.
+- Livreur non validé ou abonnement expiré : ne peut pas recevoir de nouvelle
+  mission ni se déclarer disponible.
+- Livreur affecté à une mission avant expiration : peut terminer les étapes
+  autorisées de cette mission après expiration.
+- Livreur affecté : ne peut pas changer son identité d'affectation, son vendeur,
+  sa commande ou les données du client.
+- Livreur A : ne peut ni lire ni modifier les missions du livreur B.
+- Vendeur : ne peut attribuer une mission qu'à un livreur admissible.
+- Administrateur : conserve la gestion des missions.
+
+STATUT
+------
+Document d'audit uniquement. Aucun changement aux règles Firebase publiées.
+Aucun déploiement. Aucune modification de la branche main ni du code Android.
