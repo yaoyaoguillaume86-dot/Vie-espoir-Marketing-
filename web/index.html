@@ -2116,6 +2116,9 @@ function afficherEspaceSelonRole(role, compte = {}) {
           <input id="stockNouveauProduitPro" type="number" min="0" value="0" required>
           <label for="descriptionNouveauProduitPro">Description</label>
           <textarea id="descriptionNouveauProduitPro" maxlength="1500"></textarea>
+          <label for="photosNouveauProduitPro">Photos du produit (plusieurs possibles)</label>
+          <input id="photosNouveauProduitPro" type="file" accept="image/*" multiple>
+          <p class="note-pro">Les photos seront envoyées vers le même espace Cloudinary que l’application Android.</p>
           <button type="submit">Publier le produit</button>
         </form>
         <p id="messageProduitPro" role="status"></p>
@@ -2359,10 +2362,27 @@ async function enregistrerProduitVendeurWeb(e) {
   try {
     const profil = await getDoc(doc(db, "Comptes", utilisateur.uid));
     const compte = profil.exists() ? profil.data() : {};
+    const fichiers = Array.from(document.getElementById("photosNouveauProduitPro").files || []);
+    if (fichiers.length > 8) throw new Error("Vous pouvez ajouter au maximum 8 photos par produit.");
+    const images = [];
+    for (let index=0; index<fichiers.length; index++) {
+      const fichier=fichiers[index];
+      if (!fichier.type.startsWith("image/")) throw new Error("Sélectionnez uniquement des photos.");
+      if (fichier.size > 10*1024*1024) throw new Error("Chaque photo doit faire 10 Mo maximum.");
+      message.textContent = "Envoi de la photo " + (index+1) + "/" + fichiers.length + "...";
+      const donnees = new FormData();
+      donnees.append("file",fichier);
+      donnees.append("upload_preset","vie_espoir_products");
+      const reponse = await fetch("https://api.cloudinary.com/v1_1/wxpenkfy/image/upload",{method:"POST",body:donnees});
+      const resultat = await reponse.json();
+      if (!reponse.ok || !resultat.secure_url) throw new Error("Échec de l’envoi d’une photo : " + (resultat.error?.message || reponse.status));
+      images.push(resultat.secure_url);
+    }
+    message.textContent = "Enregistrement du produit...";
     const nouveau = await addDoc(collection(db, "Produits"), {
       nom, prix:String(prix), categorie:document.getElementById("categorieNouveauProduitPro").value.trim() || "Autres",
       stock, description:document.getElementById("descriptionNouveauProduitPro").value.trim(),
-      images:[], videoUrl:"", videoMiniature:"",
+      images, videoUrl:"", videoMiniature:"",
       vendeur:String(compte.nom || compte.nomComplet || utilisateur.email || "Vendeur"),
       entreprise:String(compte.entreprise || ""),
       vendeurId:utilisateur.uid, actif:stock>0, disponible:stock>0
