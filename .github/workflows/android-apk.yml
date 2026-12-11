@@ -23,6 +23,8 @@ jobs:
           java-version: "17"
       - name: Installer le SDK Android
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: Installer les composants Android nécessaires
         run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Installer Gradle 8.7
