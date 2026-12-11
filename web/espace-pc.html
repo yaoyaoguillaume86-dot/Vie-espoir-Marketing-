@@ -76,15 +76,17 @@ async function loadData(){
  try{
   const [products,orders]=await Promise.all([
    isAdmin?readCollection("Produits"):isSeller?readCollection("Produits","vendeurId",uid):[],
-   isAdmin?readCollection("Commandes"):isSeller?readCollection("Commandes","vendeurId",uid):isCourier?readCollection("Commandes","livreurId",uid):isClient?readCollection("Commandes","clientId",uid):[]
+   isAdmin?readCollection("Commandes"):isSeller?readCollection("Commandes","vendeurId",uid):isCourier?readCollection("MissionsLivraison","livreurId",uid):isClient?readCollection("Commandes","clientId",uid):[]
   ]);
   dataset.products=products;dataset.orders=orders;
   dataset.accounts=isAdmin?await readCollection("Comptes"): [];
   $("productCount").textContent=products.length;
   $("orderCount").textContent=orders.length;
-  $("pendingCount").textContent=orders.filter(o=>/attente|nouveau|pending/i.test(String(o.statut||""))).length;
-  $("accountState").textContent=profile.valide===false?"À valider":profile.abonnementActif===false&&isSeller?"Abonnement inactif":"Actif";
-  buildTabs();renderTab();setMessage("Données actualisées. Les informations affichées proviennent de Firebase.");
+  $("pendingCount").textContent=orders.filter(o=>/attente|nouveau|pending|attribu|accept/i.test(String(o.statut||""))).length;
+  const expiry=Number(profile.dateFinAbonnement||0);
+  const subscriptionExpired=expiry>0&&expiry<Date.now();
+  $("accountState").textContent=profile.valide===false?"À valider":(isSeller||isCourier)&&(profile.abonnementActif!==true||subscriptionExpired)?"Abonnement inactif":"Actif";
+  buildTabs();renderTab();setMessage("Données actualisées depuis Firebase. Les missions des livreurs proviennent de MissionsLivraison.");
  }catch(error){
   console.error(error);setMessage("Lecture refusée ou impossible. Vérifiez les règles Firestore et les champs d'accès. "+error.message,true);
   $("content").innerHTML="<h2>Données indisponibles</h2><p>Votre connexion est reconnue, mais Firebase n'autorise pas encore la lecture de certaines données pour ce rôle. Les règles de sécurité doivent être vérifiées avant d'activer les opérations d'écriture.</p>";
@@ -116,8 +118,9 @@ async function showUser(user){
   if(!snap.exists())throw new Error("Aucun profil trouvé dans Comptes pour cet utilisateur.");
   profile=snap.data();role=normalizedRole(profile);
   if(!["admin","administrateur","vendeur","seller","livreur","delivery","client"].includes(role))throw new Error("Rôle non reconnu. Demandez à l'administrateur de vérifier votre profil.");
-  if(profile.valide===false)throw new Error("Votre compte n'est pas encore validé.");
-  if((role==="vendeur"||role==="seller")&&profile.abonnementActif===false)throw new Error("Votre abonnement vendeur n'est pas actif.");
+  if((role==="vendeur"||role==="seller"||role==="livreur"||role==="delivery")&&profile.valide!==true)throw new Error("Votre compte professionnel n'est pas encore validé.");
+  const expiration=Number(profile.dateFinAbonnement||0);
+  if((role==="vendeur"||role==="seller"||role==="livreur"||role==="delivery")&&(profile.abonnementActif!==true||(expiration>0&&expiration<Date.now())))throw new Error("Votre abonnement professionnel n'est pas actif ou est expiré.");
   $("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");
   $("welcome").textContent="Bonjour "+(profile.nom||user.email||"");
   $("roleLabel").textContent="Espace "+role+" · "+(user.email||"");
