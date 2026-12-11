@@ -2125,11 +2125,18 @@ function afficherEspaceSelonRole(role, compte = {}) {
         <h3>📦 Mes commandes</h3>
         <button type="button" id="actualiserCommandesPro">Actualiser mes commandes</button>
         <div id="listeCommandesPro"></div>
+      </div>
+      <div class="tuile-pro">
+        <h3>🚚 Suivi de mes livraisons</h3>
+        <button type="button" id="actualiserLivraisonsVendeurPro">Actualiser mes livraisons</button>
+        <div id="listeLivraisonsVendeurPro"></div>
       </div>`;
     document.getElementById("formNouveauProduitPro").addEventListener("submit", enregistrerProduitVendeurWeb);
     document.getElementById("actualiserCommandesPro").addEventListener("click", chargerCommandesVendeurWeb);
+    document.getElementById("actualiserLivraisonsVendeurPro").addEventListener("click", chargerLivraisonsVendeurWeb);
     chargerProduitsVendeurWeb();
     chargerCommandesVendeurWeb();
+    chargerLivraisonsVendeurWeb();
   } else if (role === "livreur") {
     zone.innerHTML = '<div class="tuile-pro"><h3>🚚 Mes missions de livraison</h3><button type="button" id="actualiserMissionsPro">Actualiser mes missions</button><div id="listeMissionsPro"></div></div>';
     document.getElementById("actualiserMissionsPro").addEventListener("click", chargerMissionsLivreurWeb);
@@ -2162,8 +2169,33 @@ async function chargerMissionsLivreurWeb() {
       const m = d.data(); const bloc = document.createElement("div"); bloc.className = "tuile-pro";
       const titre = document.createElement("strong"); titre.textContent = "Mission " + d.id;
       const details = document.createElement("p");
-      details.textContent = "Commande : " + String(m.commandeId || m.commande || "—") + " · Client : " + String(m.client || "—") + " · Adresse : " + String(m.adresse || "—") + " · Statut : " + String(m.statut || "Attribuée");
-      bloc.append(titre, details); zone.appendChild(bloc);
+      const statut = String(m.statut || "Attribuée");
+      details.textContent = "Commande : " + String(m.commandeId || "—") + " · Produit : " + String(m.produit || "—") + " · Client : " + String(m.client || "—") + " · Téléphone : " + String(m.telephoneClient || "—") + " · Adresse : " + String(m.adresse || "—") + " · Statut : " + statut;
+      bloc.append(titre, details);
+      const bouton = document.createElement("button"); bouton.type = "button";
+      const transitions = {"Attribuée":"Accepter la mission","Acceptée":"Confirmer la prise des produits","En cours":"Confirmer la livraison"};
+      bouton.textContent = transitions[statut] || "Aucune action disponible";
+      bouton.disabled = !transitions[statut];
+      bouton.addEventListener("click", async () => {
+        bouton.disabled = true;
+        try {
+          const maintenant = Date.now();
+          if (statut === "En cours") {
+            const batch = writeBatch(db);
+            batch.update(doc(db,"MissionsLivraison",d.id), {statut:"Livrée",misAJour:maintenant,dateLivraison:maintenant});
+            if (m.commandeId) batch.update(doc(db,"Commandes",String(m.commandeId)), {
+              statut:"Livrée", livreurId:auth.currentUser.uid,
+              livreurNom:String(m.livreurNom || ""), dateLivraison:maintenant, misAJour:maintenant
+            });
+            await batch.commit();
+          } else {
+            const prochain = statut === "Attribuée" ? "Acceptée" : "Produits récupérés";
+            await updateDoc(doc(db,"MissionsLivraison",d.id), {statut:prochain,misAJour:maintenant});
+          }
+          await chargerMissionsLivreurWeb();
+        } catch (erreur) { afficherErreurPro(zone,erreur); bouton.disabled = false; }
+      });
+      bloc.appendChild(bouton); zone.appendChild(bloc);
     });
   } catch(e) { afficherErreurPro(zone,e); }
 }
@@ -2198,6 +2230,23 @@ async function chargerCommandesAdminWeb() {
       const c=d.data(); const ligne=document.createElement("div"); ligne.className="tuile-pro";
       const titre=document.createElement("strong"); titre.textContent="Commande "+d.id;
       const infos=document.createElement("p"); infos.textContent="Client : "+String(c.client || "—")+" · Vendeur : "+String(c.vendeurId || "—")+" · Montant : "+String(c.montant || "—")+" FCFA · Statut : "+String(c.statut || "Nouvelle");
+      ligne.append(titre,infos); zone.appendChild(ligne);
+    });
+  } catch(e) { afficherErreurPro(zone,e); }
+}
+
+async function chargerLivraisonsVendeurWeb() {
+  const zone = document.getElementById("listeLivraisonsVendeurPro");
+  if (!zone || !auth.currentUser) return;
+  zone.textContent = "Chargement de vos livraisons...";
+  try {
+    const resultat = await getDocs(query(collection(db,"MissionsLivraison"),where("vendeurId","==",auth.currentUser.uid)));
+    zone.innerHTML = "";
+    if (resultat.empty) { zone.textContent = "Aucune livraison attribuée pour le moment."; return; }
+    resultat.forEach(d => {
+      const m=d.data(); const ligne=document.createElement("div"); ligne.className="tuile-pro";
+      const titre=document.createElement("strong"); titre.textContent=String(m.produit || "Commande")+" · "+String(m.client || "Client");
+      const infos=document.createElement("p"); infos.textContent="Livreur : "+String(m.livreurNom || "—")+" · Téléphone : "+String(m.livreurTelephone || "—")+" · Adresse : "+String(m.adresse || "—")+" · Statut : "+String(m.statut || "Attribuée");
       ligne.append(titre,infos); zone.appendChild(ligne);
     });
   } catch(e) { afficherErreurPro(zone,e); }
