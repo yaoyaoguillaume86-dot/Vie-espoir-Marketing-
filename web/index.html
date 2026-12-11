@@ -1088,8 +1088,6 @@ function creerCarteCatalogue(produit) {
     image.alt = produit.nom;
     image.loading = "lazy";
     image.decoding = "async";
-    image.style.cursor = "zoom-in";
-    image.addEventListener("click", () => ouvrirAvisProduit(produit));
   } else {
     image.alt = "Photo non disponible";
     image.style.objectFit = "contain";
