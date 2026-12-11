@@ -2435,6 +2435,25 @@ async function chargerCommandesVendeurWeb() {
     const resultat = await getDocs(query(collection(db, "Commandes"), where("vendeurId", "==", auth.currentUser.uid)));
     zone.innerHTML = "";
     if (resultat.empty) { zone.textContent = "Aucune commande pour le moment."; return; }
+    const commandesVendeur = resultat.docs.map(d => d.data());
+    const montantCommande = c => {
+      const brut = c.montant ?? c.total ?? c.prixTotal ?? 0;
+      const valeur = Number(String(brut).replace(/[^0-9,.-]/g,"").replace(",","."));
+      return Number.isFinite(valeur) ? valeur : 0;
+    };
+    const totalLivrees = commandesVendeur
+      .filter(c => String(c.statut || "").toLowerCase() === "livrée" || String(c.statut || "").toLowerCase() === "livree")
+      .reduce((somme,c) => somme + montantCommande(c),0);
+    const totalEnCours = commandesVendeur
+      .filter(c => !["livrée","livree","annulée","annulee"].includes(String(c.statut || "").toLowerCase()))
+      .reduce((somme,c) => somme + montantCommande(c),0);
+    const resume = document.createElement("div");
+    resume.className = "tuile-pro";
+    resume.innerHTML = "<strong>Résumé des ventes (commandes enregistrées)</strong>";
+    const resumeDetails = document.createElement("p");
+    resumeDetails.textContent = "Montant des commandes livrées : " + totalLivrees.toLocaleString("fr-FR") + " FCFA · Montant des commandes non terminées : " + totalEnCours.toLocaleString("fr-FR") + " FCFA · Nombre de commandes : " + commandesVendeur.length;
+    resume.appendChild(resumeDetails);
+    zone.appendChild(resume);
     resultat.forEach(documentCommande => {
       const c = documentCommande.data();
       const ligne = document.createElement("div"); ligne.className = "tuile-pro";
