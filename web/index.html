@@ -433,7 +433,7 @@ button, .bouton { background:#08632e; border-radius:10px; }
     <h3 id="bienvenuePro">Bienvenue</h3>
     <p id="rolePro" class="note-pro"></p>
     <div class="grille-pro" id="modulesPro"></div>
-    <p class="note-pro">Les fonctions de gestion seront activées après vérification des requêtes et autorisations Firestore correspondantes.</p>
+    <div id="contenuFonctionsPro"></div>
     <button type="button" id="deconnecterProfessionnel" style="background:#777">Se déconnecter</button>
   </div>
 </section>
@@ -2094,35 +2094,146 @@ const boutonConnexionPro = document.getElementById("connecterProfessionnel");
 const boutonDeconnexionPro = document.getElementById("deconnecterProfessionnel");
 
 function afficherEspaceSelonRole(role, compte = {}) {
-  const modules = {
-    admin: [
-      ["👥", "Gestion des vendeurs et livreurs"],
-      ["📦", "Suivi de toutes les commandes"],
-      ["💰", "Vue générale des finances"],
-      ["⚙️", "Administration"]
-    ],
-    vendeur: [
-      ["🛍️", "Mes produits"],
-      ["📊", "Mon stock et mes mouvements"],
-      ["📦", "Mes commandes"],
-      ["🚚", "Mes livreurs"],
-      ["💰", "Mes finances"]
-    ],
-    livreur: [
-      ["🧭", "Mes missions attribuées"],
-      ["📍", "Suivi des livraisons"],
-      ["💵", "Mes tarifs et abonnements"]
-    ]
-  };
   const noms = {admin:"Administrateur", vendeur:"Vendeur", livreur:"Livreur"};
   document.getElementById("bienvenuePro").textContent =
     "Bienvenue " + String(compte.nom || compte.nomComplet || auth.currentUser?.email || "");
   document.getElementById("rolePro").textContent = "Espace : " + (noms[role] || role.toUpperCase());
-  document.getElementById("modulesPro").innerHTML = (modules[role] || []).map(([icone, titre]) =>
-    '<div class="tuile-pro"><strong>' + icone + " " + titre + '</strong></div>'
-  ).join("");
+  const zone = document.getElementById("contenuFonctionsPro");
+  zone.innerHTML = "";
+  if (role === "vendeur") {
+    zone.innerHTML = `
+      <div class="tuile-pro">
+        <h3>🛍️ Mes produits</h3>
+        <p>Ajoutez un produit et consultez uniquement votre catalogue.</p>
+        <form id="formNouveauProduitPro">
+          <label for="nomNouveauProduitPro">Nom du produit</label>
+          <input id="nomNouveauProduitPro" required maxlength="100" placeholder="Nom du produit">
+          <label for="prixNouveauProduitPro">Prix (FCFA)</label>
+          <input id="prixNouveauProduitPro" type="number" min="1" required>
+          <label for="categorieNouveauProduitPro">Catégorie</label>
+          <input id="categorieNouveauProduitPro" maxlength="80" placeholder="Autres">
+          <label for="stockNouveauProduitPro">Stock initial</label>
+          <input id="stockNouveauProduitPro" type="number" min="0" value="0" required>
+          <label for="descriptionNouveauProduitPro">Description</label>
+          <textarea id="descriptionNouveauProduitPro" maxlength="1500"></textarea>
+          <button type="submit">Publier le produit</button>
+        </form>
+        <p id="messageProduitPro" role="status"></p>
+        <div id="listeProduitsPro"></div>
+      </div>
+      <div class="tuile-pro">
+        <h3>📦 Mes commandes</h3>
+        <button type="button" id="actualiserCommandesPro">Actualiser mes commandes</button>
+        <div id="listeCommandesPro"></div>
+      </div>`;
+    document.getElementById("formNouveauProduitPro").addEventListener("submit", enregistrerProduitVendeurWeb);
+    document.getElementById("actualiserCommandesPro").addEventListener("click", chargerCommandesVendeurWeb);
+    chargerProduitsVendeurWeb();
+    chargerCommandesVendeurWeb();
+  } else if (role === "livreur") {
+    zone.innerHTML = '<div class="tuile-pro"><h3>🚚 Mes missions</h3><p>Le chargement et la mise à jour sécurisée des missions seront activés après validation des transitions autorisées par les règles Firestore.</p></div>';
+  } else {
+    zone.innerHTML = '<div class="tuile-pro"><h3>Administration</h3><p>Les outils d’administration seront activés après vérification des accès et des données.</p></div>';
+  }
   zoneConnexionPro.hidden = true;
   zoneTableauPro.hidden = false;
+}
+
+function afficherErreurPro(zone, erreur) {
+  zone.textContent = "Impossible de charger les données : " + (erreur?.message || erreur);
+}
+
+async function chargerProduitsVendeurWeb() {
+  const zone = document.getElementById("listeProduitsPro");
+  if (!zone || !auth.currentUser) return;
+  zone.textContent = "Chargement de vos produits...";
+  try {
+    const resultat = await getDocs(query(collection(db, "Produits"), where("vendeurId", "==", auth.currentUser.uid)));
+    zone.innerHTML = "";
+    if (resultat.empty) {
+      zone.textContent = "Vous n'avez pas encore de produit publié.";
+      return;
+    }
+    resultat.forEach(documentProduit => {
+      const p = documentProduit.data();
+      const ligne = document.createElement("div");
+      ligne.className = "tuile-pro";
+      const titre = document.createElement("strong");
+      titre.textContent = String(p.nom || p.Nom || p.name || "Produit sans nom");
+      const infos = document.createElement("p");
+      infos.textContent = "Prix : " + String(p.prix || p.Prix || "0") + " FCFA · Stock : " + String(p.stock ?? 0);
+      const champ = document.createElement("input");
+      champ.type = "number"; champ.min = "1"; champ.placeholder = "Quantité à ajouter";
+      const bouton = document.createElement("button");
+      bouton.type = "button"; bouton.textContent = "Ajouter au stock";
+      bouton.addEventListener("click", async () => {
+        const quantite = Number(champ.value);
+        if (!Number.isInteger(quantite) || quantite <= 0) { champ.setCustomValidity("Saisissez une quantité positive."); champ.reportValidity(); return; }
+        bouton.disabled = true;
+        try {
+          const nouveauStock = Number(p.stock || 0) + quantite;
+          await updateDoc(doc(db, "Produits", documentProduit.id), {stock:nouveauStock, actif:nouveauStock>0, disponible:nouveauStock>0});
+          p.stock = nouveauStock; infos.textContent = "Prix : " + String(p.prix || p.Prix || "0") + " FCFA · Stock : " + nouveauStock;
+          champ.value = "";
+        } catch (e) { afficherErreurPro(zone, e); }
+        finally { bouton.disabled = false; }
+      });
+      ligne.append(titre, infos, champ, bouton);
+      zone.appendChild(ligne);
+    });
+  } catch (e) { afficherErreurPro(zone, e); }
+}
+
+async function enregistrerProduitVendeurWeb(e) {
+  e.preventDefault();
+  const formulaire = e.currentTarget;
+  const bouton = formulaire.querySelector('button[type="submit"]');
+  const message = document.getElementById("messageProduitPro");
+  const utilisateur = auth.currentUser;
+  if (!utilisateur || utilisateur.isAnonymous) { message.textContent = "Reconnectez-vous avec votre compte vendeur."; return; }
+  const nom = document.getElementById("nomNouveauProduitPro").value.trim();
+  const prix = Number(document.getElementById("prixNouveauProduitPro").value);
+  const stock = Number(document.getElementById("stockNouveauProduitPro").value);
+  if (!nom || !Number.isFinite(prix) || prix <= 0 || !Number.isInteger(stock) || stock < 0) { message.textContent = "Vérifiez le nom, le prix et le stock."; return; }
+  bouton.disabled = true; message.textContent = "Publication du produit...";
+  try {
+    const profil = await getDoc(doc(db, "Comptes", utilisateur.uid));
+    const compte = profil.exists() ? profil.data() : {};
+    const nouveau = await addDoc(collection(db, "Produits"), {
+      nom, prix:String(prix), categorie:document.getElementById("categorieNouveauProduitPro").value.trim() || "Autres",
+      stock, description:document.getElementById("descriptionNouveauProduitPro").value.trim(),
+      images:[], videoUrl:"", videoMiniature:"",
+      vendeur:String(compte.nom || compte.nomComplet || utilisateur.email || "Vendeur"),
+      entreprise:String(compte.entreprise || ""),
+      vendeurId:utilisateur.uid, actif:stock>0, disponible:stock>0
+    });
+    await updateDoc(nouveau, {id:nouveau.id});
+    formulaire.reset();
+    document.getElementById("stockNouveauProduitPro").value = "0";
+    message.textContent = "Produit publié dans la boutique.";
+    await chargerProduitsVendeurWeb();
+  } catch (erreur) { message.textContent = "Publication impossible : " + (erreur.message || erreur); }
+  finally { bouton.disabled = false; }
+}
+
+async function chargerCommandesVendeurWeb() {
+  const zone = document.getElementById("listeCommandesPro");
+  if (!zone || !auth.currentUser) return;
+  zone.textContent = "Chargement de vos commandes...";
+  try {
+    const resultat = await getDocs(query(collection(db, "Commandes"), where("vendeurId", "==", auth.currentUser.uid)));
+    zone.innerHTML = "";
+    if (resultat.empty) { zone.textContent = "Aucune commande pour le moment."; return; }
+    resultat.forEach(documentCommande => {
+      const c = documentCommande.data();
+      const ligne = document.createElement("div"); ligne.className = "tuile-pro";
+      const titre = document.createElement("strong"); titre.textContent = "Commande " + documentCommande.id;
+      const details = document.createElement("p");
+      const produitsCommande = Array.isArray(c.produit) ? c.produit.map(x => typeof x === "string" ? x : (x.nom || x.name || "Article")).join(", ") : String(c.produit || "");
+      details.textContent = "Client : " + String(c.client || "—") + " · Montant : " + String(c.montant || "—") + " FCFA · État : " + String(c.statut || "Nouvelle") + " · Articles : " + produitsCommande;
+      ligne.append(titre, details); zone.appendChild(ligne);
+    });
+  } catch (e) { afficherErreurPro(zone, e); }
 }
 
 boutonConnexionPro.addEventListener("click", async () => {
