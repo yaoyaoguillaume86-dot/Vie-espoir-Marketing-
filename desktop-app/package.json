@@ -1,0 +1,45 @@
+{
+  "name": "vie-espoir-marketing-desktop",
+  "version": "1.0.0",
+  "description": "Application Windows de la boutique VIE ESPOIR MARKETING",
+  "main": "main.js",
+  "author": "VIE ESPOIR MARKETING",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.vieespoirmarketing.desktop",
+    "productName": "VIE ESPOIR MARKETING",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "artifactName": "VIE-ESPOIR-MARKETING-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "VIE ESPOIR MARKETING"
+    },
+    "portable": {
+      "artifactName": "VIE-ESPOIR-MARKETING-Portable-${version}.${ext}"
+    }
+  }
+}
