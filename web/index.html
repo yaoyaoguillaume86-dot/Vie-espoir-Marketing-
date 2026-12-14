@@ -618,6 +618,7 @@ import {
   addDoc,
   doc,
   writeBatch,
+  runTransaction,
   serverTimestamp,
   query,
   where,
@@ -1829,174 +1830,111 @@ formCommande.addEventListener("submit", async (event) => {
     const clientId = utilisateur.uid;
 
     // ------------------------------------------
-    // 2. VERIFICATION DES PRODUITS
+    // 2. VALIDATION ET COMMANDE ATOMIQUE
+    // Le stock est relu et décrémenté dans la même transaction
+    // que la création des commandes : évite les ventes en surstock.
     // ------------------------------------------
 
     messageCommande.textContent =
       "Vérification des produits et des stocks...";
 
-    const panierVerifie = panier.map(article => ({
-      ...article
-    }));
-
-    for (const article of panierVerifie) {
-
-      const referenceProduit = doc(
-        db,
-        "Produits",
-        article.id
-      );
-
-      const resultat = await getDoc(referenceProduit);
-
-      if (!resultat.exists()) {
-
-        throw new Error(
-          "Le produit " + article.nom +
-          " n'existe plus dans la boutique."
-        );
-
+    const articlesAgreges = new Map();
+    panier.forEach(article => {
+      const cle = String(article.id);
+      const existant = articlesAgreges.get(cle);
+      if (existant) {
+        existant.quantite += Number(article.quantite) || 0;
+      } else {
+        articlesAgreges.set(cle, { ...article, quantite: Number(article.quantite) || 0 });
       }
-
-      const donnees = resultat.data();
-
-      if (
-        String(donnees.vendeurId ?? "") !== article.vendeurId
-      ) {
-
-        throw new Error(
-          "Identifiant vendeur incorrect pour " +
-          article.nom
-        );
-
-      }
-
-      const stockActuel = Number(
-        donnees.stock ?? 0
-      );
-
-      if (stockActuel < article.quantite) {
-
-        throw new Error(
-          "Stock insuffisant pour : " + article.nom
-        );
-
-      }
-
-      const prixActuel = Number(
-        donnees.prix ?? 0
-      );
-
-      if (prixActuel !== article.prix) {
-
-        throw new Error(
-          "Le prix de " + article.nom +
-          " a changé. Actualisez votre panier."
-        );
-
-      }
-
-    }
-
-    // ------------------------------------------
-    // 3. REGROUPEMENT PAR VENDEUR
-    // ------------------------------------------
+    });
+    const panierVerifie = Array.from(articlesAgreges.values());
 
     const groupes = {};
-
     panierVerifie.forEach(article => {
-
-      if (!groupes[article.vendeurId]) {
-        groupes[article.vendeurId] = [];
-      }
-
+      if (!groupes[article.vendeurId]) groupes[article.vendeurId] = [];
       groupes[article.vendeurId].push(article);
-
     });
 
-    // ------------------------------------------
-    // 4. CREATION D'UN BATCH FIRESTORE
-    // ------------------------------------------
-
     messageCommande.textContent =
-      "Préparation de votre commande...";
+      "Vérification du stock et enregistrement des commandes...";
 
-    const batch = writeBatch(db);
+    const nombreCommandes = await runTransaction(db, async transaction => {
+      const produitsLus = [];
+      for (const article of panierVerifie) {
+        const referenceProduit = doc(db, "Produits", article.id);
+        const resultat = await transaction.get(referenceProduit);
 
-    let nombreCommandes = 0;
+        if (!resultat.exists()) {
+          throw new Error("Le produit " + article.nom + " n'existe plus dans la boutique.");
+        }
 
-    for (const vendeurId of Object.keys(groupes)) {
+        const donnees = resultat.data();
+        if (String(donnees.vendeurId ?? "") !== article.vendeurId) {
+          throw new Error("Identifiant vendeur incorrect pour " + article.nom);
+        }
 
-      const articles = groupes[vendeurId];
+        const stockActuel = Math.max(0, Number(donnees.stock ?? 0) || 0);
+        if (!Number.isInteger(article.quantite) || article.quantite <= 0 || stockActuel < article.quantite) {
+          throw new Error("Stock insuffisant pour : " + article.nom);
+        }
 
-      const montant = articles.reduce(
-        (somme, article) =>
-          somme + article.prix * article.quantite,
-        0
-      );
+        const prixActuel = Number(donnees.prix ?? donnees.Prix ?? 0);
+        if (prixActuel !== Number(article.prix)) {
+          throw new Error("Le prix de " + article.nom + " a changé. Actualisez votre panier.");
+        }
 
-      const listeProduits = articles.map(article => ({
+        produitsLus.push({
+          reference: referenceProduit,
+          stockRestant: stockActuel - article.quantite
+        });
+      }
 
-        produitId: article.id,
-
-        nom: article.nom,
-
-        prix: article.prix,
-
-        quantite: article.quantite,
-
-        sousTotal:
-          article.prix * article.quantite
-
-      }));
-
-      const nomsProduits = articles.map(article =>
-        article.nom + " x " + article.quantite
-      ).join(", ");
-
-      const referenceCommande =
-        doc(collection(db, "Commandes"));
-
-      batch.set(referenceCommande, {
-
-        id: referenceCommande.id,
-
-        clientId: clientId,
-
-        client: nomClient,
-
-        telephone: telephone,
-
-        adresse: adresse,
-
-        produit: nomsProduits,
-
-        produits: listeProduits,
-
-        montant: montant,
-
-        paiement: paiement,
-
-        statut: "Nouvelle",
-
-        vendeurId: vendeurId,
-
-        dateCommande: serverTimestamp()
-
+      // Toutes les lectures sont terminées avant les écritures Firestore.
+      produitsLus.forEach(produit => {
+        transaction.update(produit.reference, {
+          stock: produit.stockRestant,
+          actif: produit.stockRestant > 0,
+          disponible: produit.stockRestant > 0
+        });
       });
 
-      nombreCommandes++;
+      let totalCommandes = 0;
+      for (const vendeurId of Object.keys(groupes)) {
+        const articles = groupes[vendeurId];
+        const montant = articles.reduce(
+          (somme, article) => somme + Number(article.prix) * article.quantite, 0
+        );
+        const listeProduits = articles.map(article => ({
+          produitId: article.id,
+          nom: article.nom,
+          prix: Number(article.prix),
+          quantite: article.quantite,
+          sousTotal: Number(article.prix) * article.quantite
+        }));
+        const nomsProduits = articles.map(article =>
+          article.nom + " x " + article.quantite
+        ).join(", ");
+        const referenceCommande = doc(collection(db, "Commandes"));
 
-    }
-
-    // ------------------------------------------
-    // 5. ENREGISTREMENT ATOMIQUE
-    // ------------------------------------------
-
-    messageCommande.textContent =
-      "Envoi de votre commande vers Firebase...";
-
-    await batch.commit();
+        transaction.set(referenceCommande, {
+          id: referenceCommande.id,
+          clientId,
+          client: nomClient,
+          telephone,
+          adresse,
+          produit: nomsProduits,
+          produits: listeProduits,
+          montant,
+          paiement,
+          statut: "Nouvelle",
+          vendeurId,
+          dateCommande: serverTimestamp()
+        });
+        totalCommandes++;
+      }
+      return totalCommandes;
+    });
 
     // ------------------------------------------
     // 6. CONFIRMATION
