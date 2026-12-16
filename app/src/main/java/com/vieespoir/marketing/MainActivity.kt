@@ -5420,127 +5420,206 @@ private fun afficherAjouterProduit() {
     videoProduit = ""
     videoMiniatureProduit = ""
 
-    val root = layoutBase()
+    val root = layoutBase().apply {
+        setPadding(16, 12, 16, 28)
+        setBackgroundColor(Color.rgb(246, 247, 245))
+    }
 
-    root.addView(
-        titre("Ajouter un produit")
-    )
+    fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
-    // ====================================================
-    // NOM DU PRODUIT
-    // ====================================================
+    fun carteSection(titreSection: String, aide: String = ""): LinearLayout {
+        val carte = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(16))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), Color.rgb(230, 234, 230))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, dp(14)) }
+        }
+        carte.addView(TextView(this).apply {
+            text = titreSection
+            textSize = 17f
+            setTextColor(Color.rgb(31, 41, 35))
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, 0, 0, dp(4))
+        })
+        if (aide.isNotBlank()) carte.addView(TextView(this).apply {
+            text = aide
+            textSize = 12f
+            setTextColor(Color.rgb(112, 120, 114))
+            setPadding(0, 0, 0, dp(10))
+        })
+        return carte
+    }
 
+    fun champStyle(champ: EditText, libelle: String): LinearLayout {
+        val groupe = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, dp(12)) }
+        }
+        groupe.addView(TextView(this).apply {
+            text = libelle
+            textSize = 13f
+            setTextColor(Color.rgb(61, 70, 64))
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, 0, 0, dp(5))
+        })
+        champ.apply {
+            textSize = 15f
+            setTextColor(Color.rgb(32, 38, 34))
+            setHintTextColor(Color.rgb(145, 152, 147))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(248, 249, 248))
+                cornerRadius = dp(9).toFloat()
+                setStroke(dp(1), Color.rgb(220, 225, 221))
+            }
+            minHeight = dp(48)
+        }
+        groupe.addView(champ)
+        return groupe
+    }
+
+    fun boutonMedia(libelle: String, action: () -> Unit): Button {
+        return Button(this).apply {
+            text = libelle
+            textSize = 13f
+            isAllCaps = false
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(25, 105, 61))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = dp(9).toFloat()
+                setStroke(dp(1), Color.rgb(190, 213, 197))
+            }
+            setOnClickListener { action() }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(48)
+            ).apply { setMargins(0, 0, 0, dp(8)) }
+        }
+    }
+
+    // En-tête du formulaire, style boutique professionnelle
+    root.addView(TextView(this).apply {
+        text = "Ajouter un produit"
+        textSize = 24f
+        setTextColor(Color.rgb(25, 91, 53))
+        typeface = Typeface.DEFAULT_BOLD
+        setPadding(2, dp(8), 2, dp(3))
+    })
+    root.addView(TextView(this).apply {
+        text = "Renseignez les informations pour présenter votre produit dans la boutique."
+        textSize = 13f
+        setTextColor(Color.rgb(105, 114, 108))
+        setPadding(2, 0, 2, dp(16))
+    })
+
+    // Informations principales
     val champNom = EditText(this).apply {
-        hint = "Nom du produit"
-        inputType = InputType.TYPE_CLASS_TEXT
+        hint = "Ex. : Sac à main, Super7, parfum..."
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
     }
-
-    root.addView(champNom)
-
-    // ====================================================
-    // PRIX DU PRODUIT
-    // ====================================================
-
-    val champPrix = EditText(this).apply {
-        hint = "Prix en F CFA"
-        inputType = InputType.TYPE_CLASS_NUMBER
-    }
-
-    root.addView(champPrix)
-
-    // ====================================================
-    // CATEGORIE
-    // ====================================================
-
     val champCategorie = EditText(this).apply {
-        hint = "Catégorie du produit"
-        inputType = InputType.TYPE_CLASS_TEXT
+        hint = "Ex. : Beauté, Santé, Mode..."
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
     }
-
-    root.addView(champCategorie)
-
-    // ====================================================
-    // STOCK
-    // ====================================================
-
-    val champStock = EditText(this).apply {
-        hint = "Quantité en stock"
-        inputType = InputType.TYPE_CLASS_NUMBER
-    }
-
-    root.addView(champStock)
-
-    // ====================================================
-    // DESCRIPTION
-    // ====================================================
-
     val champDescription = EditText(this).apply {
-        hint = "Description du produit"
-        minLines = 3
-        inputType =
-            InputType.TYPE_CLASS_TEXT or
-            InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        hint = "Décrivez les caractéristiques et les avantages du produit"
+        minLines = 4
+        gravity = Gravity.TOP
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+    }
+    carteSection("Informations du produit", "Les champs marqués d’un * sont obligatoires.").also { carte ->
+        carte.addView(champStyle(champNom, "Nom du produit *"))
+        carte.addView(champStyle(champCategorie, "Catégorie *"))
+        carte.addView(champStyle(champDescription, "Description"))
+        root.addView(carte)
     }
 
-    root.addView(champDescription)
-
-    // INFORMATIONS COMMERCIALES COMPLEMENTAIRES
-    val champAncienPrix = EditText(this).apply {
-        hint = "Ancien prix (facultatif)"
+    // Prix et inventaire
+    val champPrix = EditText(this).apply {
+        hint = "0"
         inputType = InputType.TYPE_CLASS_NUMBER
     }
-    root.addView(champAncienPrix)
+    val champAncienPrix = EditText(this).apply {
+        hint = "Facultatif"
+        inputType = InputType.TYPE_CLASS_NUMBER
+    }
+    val champStock = EditText(this).apply {
+        hint = "0"
+        inputType = InputType.TYPE_CLASS_NUMBER
+    }
+    carteSection("Prix et stock", "Définissez votre prix de vente et la quantité disponible.").also { carte ->
+        carte.addView(champStyle(champPrix, "Prix de vente (FCFA) *"))
+        carte.addView(champStyle(champAncienPrix, "Ancien prix / prix barré (FCFA)"))
+        carte.addView(champStyle(champStock, "Quantité en stock *"))
+        root.addView(carte)
+    }
 
+    // Détails complémentaires
     val champMarque = EditText(this).apply {
-        hint = "Marque du produit (facultatif)"
+        hint = "Nom de la marque"
         inputType = InputType.TYPE_CLASS_TEXT
     }
-    root.addView(champMarque)
-
     val champReference = EditText(this).apply {
-        hint = "Référence / code produit (facultatif)"
+        hint = "Code ou référence interne"
         inputType = InputType.TYPE_CLASS_TEXT
     }
-    root.addView(champReference)
-
     val champTags = EditText(this).apply {
-        hint = "Mots-clés séparés par des virgules (facultatif)"
+        hint = "Ex. : soin, naturel, promotion"
         inputType = InputType.TYPE_CLASS_TEXT
     }
-    root.addView(champTags)
-
     val champVariantes = EditText(this).apply {
-        hint = "Variantes : taille, couleur, format (facultatif)"
+        hint = "Ex. : Rouge, Bleu, Taille M, Taille L"
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         minLines = 2
+        gravity = Gravity.TOP
     }
-    root.addView(champVariantes)
+    carteSection("Organisation et variantes", "Ces informations sont facultatives.").also { carte ->
+        carte.addView(champStyle(champMarque, "Marque"))
+        carte.addView(champStyle(champReference, "Référence / SKU"))
+        carte.addView(champStyle(champTags, "Mots-clés (séparés par des virgules)"))
+        carte.addView(champStyle(champVariantes, "Tailles, couleurs ou formats"))
+        root.addView(carte)
+    }
 
-    // PHOTOS ET VIDÉO DU PRODUIT
-    root.addView(titre("Photos et vidéo du produit"))
-    root.addView(boutonVert("📷 Prendre une photo") { ouvrirCamera() })
-    root.addView(boutonVert("🖼️ Choisir une ou plusieurs photos") { ouvrirGalerieMultiple() })
-    galeriePhotos = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
+    // Photos et vidéo dans une carte dédiée
+    carteSection("Médias du produit", "Ajoutez des photos nettes. La première photo servira d’image principale.").also { carte ->
+        galeriePhotos = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        carte.addView(boutonMedia("＋  Prendre une photo") { ouvrirCamera() })
+        carte.addView(boutonMedia("＋  Choisir plusieurs photos") { ouvrirGalerieMultiple() })
+        carte.addView(galeriePhotos)
+        carte.addView(boutonMedia("▶  Filmer le produit") { filmerProduit() })
+        carte.addView(boutonMedia("＋  Choisir une vidéo du téléphone") { choisirVideoProduit() })
+        mediaStatusView = TextView(this).apply {
+            text = "Aucun média sélectionné"
+            textSize = 12f
+            setTextColor(Color.rgb(105, 114, 108))
+            setPadding(0, dp(5), 0, dp(2))
+        }
+        carte.addView(mediaStatusView)
+        root.addView(carte)
     }
-    root.addView(galeriePhotos)
-    root.addView(boutonVert("🎥 Filmer le produit") { filmerProduit() })
-    root.addView(boutonVert("🎬 Choisir une vidéo du téléphone") { choisirVideoProduit() })
-    mediaStatusView = TextView(this).apply {
-        text = "Aucune photo ni vidéo sélectionnée"
-        textSize = 13f
-        setTextColor(TEXTE)
-        setPadding(8, 8, 8, 12)
-    }
-    root.addView(mediaStatusView)
 
     // ====================================================
     // BOUTON ENREGISTRER LE PRODUIT
     // ====================================================
 
     root.addView(
-        boutonVert("Enregistrer le produit") {
+        boutonVert("Publier le produit") {
 
             // ============================================
             // RECUPERATION DES INFORMATIONS
