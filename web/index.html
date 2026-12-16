@@ -1210,6 +1210,7 @@ async function chargerProduits() {
     produits = resultat.docs.map(documentProduit => {
 
       const p = documentProduit.data();
+      if (p.statut === "draft" || p.brouillon === true) return null;
 
       const images = Array.isArray(p.images)
         ? p.images
@@ -1249,7 +1250,7 @@ async function chargerProduits() {
 
       };
 
-    });
+    }).filter(Boolean);
 
     afficherCategoriesBoutique();
     afficherProduits();
@@ -2697,6 +2698,20 @@ async function enregistrerProduitVendeurWeb(e) {
   const prix = Number(document.getElementById("prixNouveauProduitPro").value);
   const stock = Number(document.getElementById("stockNouveauProduitPro").value);
   if (!nom || !Number.isFinite(prix) || prix <= 0 || !Number.isInteger(stock) || stock < 0) { message.textContent = "Vérifiez le nom, le prix et le stock."; return; }
+  const ancienPrixTexte = document.getElementById("ancienPrixNouveauProduitPro").value;
+  const ancienPrix = ancienPrixTexte === "" ? "" : Number(ancienPrixTexte);
+  if (ancienPrix !== "" && (!Number.isFinite(ancienPrix) || ancienPrix < prix)) { message.textContent = "L’ancien prix doit être supérieur ou égal au prix de vente."; return; }
+  const statutPublication = document.getElementById("statutNouveauProduitPro").value;
+  const variantes = [];
+  const texteVariantes = document.getElementById("variantesNouveauProduitPro").value.trim();
+  if (texteVariantes) {
+    for (const [index, ligne] of texteVariantes.split(/\\r?\\n/).entries()) {
+      const champs = ligne.split("|").map(x => x.trim());
+      const prixVariante = Number(champs[2]), stockVariante = Number(champs[3]);
+      if (champs.length < 4 || !Number.isFinite(prixVariante) || prixVariante <= 0 || !Number.isInteger(stockVariante) || stockVariante < 0) { message.textContent = "Variante invalide à la ligne " + (index + 1) + ". Format : Couleur | Taille | Prix | Stock | Référence."; return; }
+      variantes.push({id:"var-" + (index + 1), couleur:champs[0], taille:champs[1], prix:String(prixVariante), stock:stockVariante, sku:champs[4] || ""});
+    }
+  }
   bouton.disabled = true; message.textContent = "Publication du produit...";
   try {
     const profil = await getDoc(doc(db, "Comptes", utilisateur.uid));
@@ -2723,12 +2738,17 @@ async function enregistrerProduitVendeurWeb(e) {
     }
     message.textContent = "Enregistrement du produit...";
     const nouveau = await addDoc(collection(db, "Produits"), {
-      nom, prix:String(prix), categorie:document.getElementById("categorieNouveauProduitPro").value.trim() || "Autres",
+      nom, prix:String(prix), ancienPrix:ancienPrix === "" ? "" : String(ancienPrix),
+      marque:document.getElementById("marqueNouveauProduitPro").value.trim(),
+      sku:document.getElementById("skuNouveauProduitPro").value.trim(),
+      tags:document.getElementById("tagsNouveauProduitPro").value.split(",").map(x => x.trim()).filter(Boolean),
+      variantes, statut:statutPublication, brouillon:statutPublication === "draft",
+      categorie:document.getElementById("categorieNouveauProduitPro").value.trim() || "Autres",
       stock, description:document.getElementById("descriptionNouveauProduitPro").value.trim(),
       images, videoUrl:"", videoMiniature:"",
       vendeur:String(compte.nom || compte.nomComplet || utilisateur.email || "Vendeur"),
       entreprise:String(compte.entreprise || ""),
-      vendeurId:utilisateur.uid, actif:stock>0, disponible:stock>0
+      vendeurId:utilisateur.uid, actif:statutPublication === "active" && stock>0, disponible:statutPublication === "active" && stock>0
     });
     await updateDoc(nouveau, {id:nouveau.id});
     formulaire.reset();
