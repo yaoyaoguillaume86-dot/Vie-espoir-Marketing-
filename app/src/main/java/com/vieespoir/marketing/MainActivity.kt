@@ -8449,7 +8449,7 @@ private fun afficherMesProduitsVendeur() {
 
                 if (!produit.actif && produit.stock <= 0) {
                     toast("Ajoutez du stock avant la remise en vente")
-                    return@bouton
+                    return@boutonGestionProduit
                 }
 
                 produit.actif = !produit.actif
