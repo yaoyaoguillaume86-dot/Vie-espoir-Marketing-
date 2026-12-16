@@ -2108,18 +2108,30 @@ function afficherEspaceSelonRole(role, compte = {}) {
         <form id="formNouveauProduitPro">
           <label for="nomNouveauProduitPro">Nom du produit</label>
           <input id="nomNouveauProduitPro" required maxlength="100" placeholder="Nom du produit">
-          <label for="prixNouveauProduitPro">Prix (FCFA)</label>
+          <label for="prixNouveauProduitPro">Prix de vente (FCFA)</label>
           <input id="prixNouveauProduitPro" type="number" min="1" required>
+          <label for="ancienPrixNouveauProduitPro">Ancien prix / prix barré (facultatif)</label>
+          <input id="ancienPrixNouveauProduitPro" type="number" min="0">
+          <label for="marqueNouveauProduitPro">Marque</label>
+          <input id="marqueNouveauProduitPro" maxlength="80" placeholder="Nom de la marque">
+          <label for="skuNouveauProduitPro">Référence / SKU</label>
+          <input id="skuNouveauProduitPro" maxlength="60" placeholder="Référence interne">
+          <label for="tagsNouveauProduitPro">Mots-clés (séparés par des virgules)</label>
+          <input id="tagsNouveauProduitPro" maxlength="300" placeholder="beauté, soin, maison">
           <label for="categorieNouveauProduitPro">Catégorie</label>
           <input id="categorieNouveauProduitPro" maxlength="80" placeholder="Autres">
           <label for="stockNouveauProduitPro">Stock initial</label>
           <input id="stockNouveauProduitPro" type="number" min="0" value="0" required>
           <label for="descriptionNouveauProduitPro">Description</label>
           <textarea id="descriptionNouveauProduitPro" maxlength="1500"></textarea>
-          <label for="photosNouveauProduitPro">Photos du produit (plusieurs possibles)</label>
+          <label for="variantesNouveauProduitPro">Variantes (une par ligne : Couleur | Taille | Prix | Stock | Référence)</label>
+          <textarea id="variantesNouveauProduitPro" maxlength="2000" placeholder="Noir | M | 12000 | 5 | TSH-N-M"></textarea>
+          <label for="photosNouveauProduitPro">Photos du produit (8 maximum)</label>
           <input id="photosNouveauProduitPro" type="file" accept="image/*" multiple>
-          <p class="note-pro">Les photos seront envoyées vers le même espace Cloudinary que l’application Android.</p>
-          <button type="submit">Publier le produit</button>
+          <label for="statutNouveauProduitPro">Publication</label>
+          <select id="statutNouveauProduitPro"><option value="active">Publier dans la boutique</option><option value="draft">Enregistrer comme brouillon</option></select>
+          <p class="note-pro">Les brouillons restent invisibles aux clients. Les variantes peuvent avoir leur propre prix et stock.</p>
+          <button type="submit">Enregistrer le produit</button>
         </form>
         <p id="messageProduitPro" role="status"></p>
         <div id="listeProduitsPro"></div>
