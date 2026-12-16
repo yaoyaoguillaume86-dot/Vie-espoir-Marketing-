@@ -8297,6 +8297,27 @@ private fun afficherMesProduitsVendeur() {
         )
     }
 
+    fun boutonGestionProduit(libelle: String, action: () -> Unit): Button {
+        val bouton = Button(this).apply {
+            text = libelle
+            textSize = 12f
+            isAllCaps = false
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(25, 91, 53))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(241, 247, 242))
+                cornerRadius = 12f
+                setStroke(1, Color.rgb(205, 224, 209))
+            }
+            setOnClickListener { action() }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 5, 0, 5) }
+        }
+        return bouton
+    }
+
     for (produit in produitsVendeur) {
 
         val bloc = LinearLayout(this).apply {
@@ -8319,7 +8340,7 @@ private fun afficherMesProduitsVendeur() {
         }
 
         // Photo et informations existantes
-        ajouterCarteProduit(bloc, produit)
+        ajouterCarteProduit(bloc, produit, compact = true)
 
         bloc.addView(
             texte(produit.nom, 19f).apply {
@@ -8370,20 +8391,20 @@ private fun afficherMesProduitsVendeur() {
 
         // Modifier
         bloc.addView(
-            bouton("✏️ Modifier les informations") {
+            boutonGestionProduit("✏️ Modifier les informations") {
                 afficherModification(produit)
             }
         )
 
         // Gestion des photos
         bloc.addView(
-            bouton("📸 Ajouter une photo (URL)") {
+            boutonGestionProduit("📸 Ajouter une photo (URL)") {
                 ajouterPhotoURL(produit)
             }
         )
 
         bloc.addView(
-            bouton("🖼️ Retirer une photo") {
+            boutonGestionProduit("🖼️ Retirer une photo") {
                 retirerPhoto(produit)
             }
         )
@@ -8394,7 +8415,7 @@ private fun afficherMesProduitsVendeur() {
         }
 
         ligneStock.addView(
-            bouton("➖ Retirer stock") {
+            boutonGestionProduit("➖ Retirer stock") {
                 modifierStock(produit, false)
             },
             LinearLayout.LayoutParams(
@@ -8405,7 +8426,7 @@ private fun afficherMesProduitsVendeur() {
         )
 
         ligneStock.addView(
-            bouton("➕ Ajouter stock") {
+            boutonGestionProduit("➕ Ajouter stock") {
                 modifierStock(produit, true)
             },
             LinearLayout.LayoutParams(
@@ -8419,7 +8440,7 @@ private fun afficherMesProduitsVendeur() {
 
         // Visibilité boutique
         bloc.addView(
-            bouton(
+            boutonGestionProduit(
                 if (produit.actif)
                     "👁️ Masquer de la boutique"
                 else
@@ -8439,7 +8460,7 @@ private fun afficherMesProduitsVendeur() {
 
         // Suppression
         bloc.addView(
-            bouton("🗑️ Supprimer définitivement") {
+            boutonGestionProduit("🗑️ Supprimer définitivement") {
                 supprimerProduit(produit)
             }
         )
