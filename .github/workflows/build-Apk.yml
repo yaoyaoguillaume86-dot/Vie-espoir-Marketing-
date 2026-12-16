@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/catalogue-avance-assistant-ia
 
 permissions:
   contents: write
