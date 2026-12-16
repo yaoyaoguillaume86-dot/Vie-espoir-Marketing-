@@ -2753,7 +2753,7 @@ async function enregistrerProduitVendeurWeb(e) {
     await updateDoc(nouveau, {id:nouveau.id});
     formulaire.reset();
     document.getElementById("stockNouveauProduitPro").value = "0";
-    message.textContent = "Produit publié dans la boutique.";
+    message.textContent = statutPublication === "draft" ? "Brouillon enregistré. Il reste invisible aux clients." : "Produit publié dans la boutique.";
     await chargerProduitsVendeurWeb();
   } catch (erreur) { message.textContent = "Publication impossible : " + (erreur.message || erreur); }
   finally { bouton.disabled = false; }
