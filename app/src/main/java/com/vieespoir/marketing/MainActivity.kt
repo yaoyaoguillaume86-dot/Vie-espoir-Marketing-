@@ -5619,7 +5619,8 @@ private fun afficherAjouterProduit() {
     // ====================================================
 
     var publicationEnCours = false
-    val boutonPublier = boutonVert("Publier le produit") {
+    lateinit var boutonPublier: Button
+    boutonPublier = boutonVert("Publier le produit") {
 
             if (publicationEnCours) {
                 toast("Publication déjà en cours. Patientez.")
