@@ -2705,7 +2705,7 @@ async function enregistrerProduitVendeurWeb(e) {
   const variantes = [];
   const texteVariantes = document.getElementById("variantesNouveauProduitPro").value.trim();
   if (texteVariantes) {
-    for (const [index, ligne] of texteVariantes.split(/\\r?\\n/).entries()) {
+    for (const [index, ligne] of texteVariantes.split(/\r?\n/).entries()) {
       const champs = ligne.split("|").map(x => x.trim());
       const prixVariante = Number(champs[2]), stockVariante = Number(champs[3]);
       if (champs.length < 4 || !Number.isFinite(prixVariante) || prixVariante <= 0 || !Number.isInteger(stockVariante) || stockVariante < 0) { message.textContent = "Variante invalide à la ligne " + (index + 1) + ". Format : Couleur | Taille | Prix | Stock | Référence."; return; }
