@@ -2847,7 +2847,7 @@ private fun ajouterCarteProduit(
     produit: Produit,
     compact: Boolean = false,
     vitrine: Boolean = false,
-    afficherVideoCarte: Boolean = true
+    afficherVideoCarte: Boolean = false
 ) {
     val densite = resources.displayMetrics.density
 
