@@ -5618,8 +5618,13 @@ private fun afficherAjouterProduit() {
     // BOUTON ENREGISTRER LE PRODUIT
     // ====================================================
 
-    root.addView(
-        boutonVert("Publier le produit") {
+    var publicationEnCours = false
+    val boutonPublier = boutonVert("Publier le produit") {
+
+            if (publicationEnCours) {
+                toast("Publication déjà en cours. Patientez.")
+                return@boutonVert
+            }
 
             // ============================================
             // RECUPERATION DES INFORMATIONS
@@ -5736,10 +5741,17 @@ private fun afficherAjouterProduit() {
                 vendeurId = uidVendeur
             )
 
-            // Envoyer les photos puis enregistrer dans Firestore.
-            // Ne pas annoncer la réussite ni quitter le formulaire avant confirmation.
-            toast("Enregistrement du produit en cours...")
+            // Une seule publication à la fois : évite les doublons.
+            publicationEnCours = true
+            boutonPublier.isEnabled = false
+            boutonPublier.text = "Publication en cours..."
+            val dialoguePublication = android.app.ProgressDialog(this).apply {
+                setMessage("Préparation et enregistrement du produit...")
+                setCancelable(false)
+                show()
+            }
 
+            // Les transferts réseau se font en arrière-plan pour ne pas bloquer l'écran.
             Thread {
                 try {
                     val imagesEnLigne = mutableListOf<String>()
@@ -5787,6 +5799,10 @@ private fun afficherAjouterProduit() {
                     runOnUiThread {
                         db.collection("Produits").document(nouveauProduit.id).set(donnees)
                             .addOnSuccessListener {
+                                dialoguePublication.dismiss()
+                                publicationEnCours = false
+                                boutonPublier.isEnabled = true
+                                boutonPublier.text = "Publier le produit"
                                 nouveauProduit.images.clear()
                                 nouveauProduit.images.addAll(imagesEnLigne)
                                 nouveauProduit.videoUrl = videoEnLigne
@@ -5806,17 +5822,25 @@ private fun afficherAjouterProduit() {
                                 }
                             }
                             .addOnFailureListener { erreur ->
-                                toast("Enregistrement Firebase impossible : " + erreur.localizedMessage)
+                                dialoguePublication.dismiss()
+                                publicationEnCours = false
+                                boutonPublier.isEnabled = true
+                                boutonPublier.text = "Publier le produit"
+                                toast("Enregistrement Firebase impossible : " + (erreur.localizedMessage ?: "Erreur inconnue"))
                             }
                     }
                 } catch (erreur: Exception) {
                     runOnUiThread {
-                        toast("Échec de l'envoi : " + erreur.localizedMessage)
+                        dialoguePublication.dismiss()
+                        publicationEnCours = false
+                        boutonPublier.isEnabled = true
+                        boutonPublier.text = "Publier le produit"
+                        toast("Échec de l'envoi : " + (erreur.localizedMessage ?: "Erreur inconnue"))
                     }
                 }
             }.start()
         }
-    )
+    root.addView(boutonPublier)
 
     // ====================================================
     // AFFICHAGE DU FORMULAIRE
