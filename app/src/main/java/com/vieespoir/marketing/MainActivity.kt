@@ -5484,6 +5484,38 @@ private fun afficherAjouterProduit() {
 
     root.addView(champDescription)
 
+    // INFORMATIONS COMMERCIALES COMPLEMENTAIRES
+    val champAncienPrix = EditText(this).apply {
+        hint = "Ancien prix (facultatif)"
+        inputType = InputType.TYPE_CLASS_NUMBER
+    }
+    root.addView(champAncienPrix)
+
+    val champMarque = EditText(this).apply {
+        hint = "Marque du produit (facultatif)"
+        inputType = InputType.TYPE_CLASS_TEXT
+    }
+    root.addView(champMarque)
+
+    val champReference = EditText(this).apply {
+        hint = "Référence / code produit (facultatif)"
+        inputType = InputType.TYPE_CLASS_TEXT
+    }
+    root.addView(champReference)
+
+    val champTags = EditText(this).apply {
+        hint = "Mots-clés séparés par des virgules (facultatif)"
+        inputType = InputType.TYPE_CLASS_TEXT
+    }
+    root.addView(champTags)
+
+    val champVariantes = EditText(this).apply {
+        hint = "Variantes : taille, couleur, format (facultatif)"
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        minLines = 2
+    }
+    root.addView(champVariantes)
+
     // PHOTOS ET VIDÉO DU PRODUIT
     root.addView(titre("Photos et vidéo du produit"))
     root.addView(boutonVert("📷 Prendre une photo") { ouvrirCamera() })
@@ -5531,6 +5563,19 @@ private fun afficherAjouterProduit() {
 
             val descriptionProduit =
                 champDescription.text.toString().trim()
+            val ancienPrixTexte = champAncienPrix.text.toString().trim()
+            val ancienPrix = ancienPrixTexte.toLongOrNull()
+            val marqueProduit = champMarque.text.toString().trim()
+            val referenceProduit = champReference.text.toString().trim()
+            val tagsProduit = champTags.text.toString().split(",")
+                .map { it.trim() }.filter { it.isNotEmpty() }
+            val variantesProduit = champVariantes.text.toString().split(",")
+                .map { it.trim() }.filter { it.isNotEmpty() }
+
+            if (ancienPrixTexte.isNotEmpty() && (ancienPrix == null || ancienPrix <= 0L)) {
+                toast("Saisissez un ancien prix valide ou laissez le champ vide")
+                return@boutonVert
+            }
 
             // ============================================
             // VERIFICATION DU NOM
@@ -5643,6 +5688,13 @@ private fun afficherAjouterProduit() {
                         "categorie" to nouveauProduit.categorie,
                         "stock" to nouveauProduit.stock,
                         "description" to nouveauProduit.description,
+                        "ancienPrix" to (ancienPrix ?: 0L),
+                        "marque" to marqueProduit,
+                        "sku" to referenceProduit,
+                        "tags" to tagsProduit,
+                        "variantes" to variantesProduit,
+                        "statut" to "published",
+                        "brouillon" to false,
                         "images" to imagesEnLigne,
                         "videoUrl" to videoEnLigne,
                         "videoMiniature" to miniatureEnLigne,
