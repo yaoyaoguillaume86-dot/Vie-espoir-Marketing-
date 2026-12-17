@@ -2876,10 +2876,15 @@ carte.addView(image)
     // PRIX DU PRODUIT
     // ========================================================
 
-    val prix = produit.prix
+    val prixNormal = produit.prix
         .replace(" ", "")
         .replace(",", "")
         .toIntOrNull() ?: 0
+    val prixPromo = produit.prixPromotionnel
+        .replace(" ", "")
+        .replace(",", "")
+        .toIntOrNull() ?: 0
+    val prix = if (prixPromo > 0 && prixPromo < prixNormal) prixPromo else prixNormal
 
     carte.addView(
         texte(
@@ -2894,6 +2899,20 @@ carte.addView(image)
             )
         }
     )
+
+    if (prixPromo > 0 && prixPromo < prixNormal) {
+        carte.addView(texte(
+            "Prix habituel : ${formaterNombre(prixNormal)} FCFA",
+            11f,
+            Color.GRAY
+        ).apply {
+            paintFlags = paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
+        })
+        val reduction = ((prixNormal - prixPromo) * 100) / prixNormal.coerceAtLeast(1)
+        carte.addView(texte("ÉCONOMISEZ $reduction %", 10f, Color.rgb(210, 75, 30)).apply {
+            typeface = Typeface.DEFAULT_BOLD
+        })
+    }
 
     // ========================================================
     // STOCK
@@ -3392,10 +3411,15 @@ private fun afficherDetailProduit(produit: Produit) {
     // PRIX
     // ====================================================
 
-    val prix = produit.prix
+    val prixNormalDetail = produit.prix
         .replace(" ", "")
         .replace(",", "")
         .toIntOrNull() ?: 0
+    val prixPromoDetail = produit.prixPromotionnel
+        .replace(" ", "")
+        .replace(",", "")
+        .toIntOrNull() ?: 0
+    val prix = if (prixPromoDetail > 0 && prixPromoDetail < prixNormalDetail) prixPromoDetail else prixNormalDetail
 
     root.addView(
         texte(
@@ -3409,6 +3433,29 @@ private fun afficherDetailProduit(produit: Produit) {
             typeface = Typeface.DEFAULT_BOLD
         }
     )
+
+    if (prixPromoDetail > 0 && prixPromoDetail < prixNormalDetail) {
+        root.addView(texte(
+            "Prix habituel : ${formaterNombre(prixNormalDetail)} FCFA",
+            14f,
+            Color.GRAY
+        ).apply {
+            gravity = Gravity.CENTER
+            paintFlags = paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
+        })
+    }
+
+    if (produit.marque.isNotBlank()) {
+        root.addView(texte("🏷️ Marque : ${produit.marque}", 14f, VERT).apply {
+            gravity = Gravity.CENTER
+        })
+    }
+    if (produit.reference.isNotBlank()) {
+        root.addView(texte("Référence : ${produit.reference}", 13f, Color.DKGRAY))
+    }
+    if (produit.variantes.isNotBlank()) {
+        root.addView(texte("Variantes : ${produit.variantes}", 14f, Color.DKGRAY))
+    }
 
     // ====================================================
     // ENTREPRISE
@@ -12629,6 +12676,10 @@ private fun sauvegarderProduitsLocalement() {
                 put("images", images)
                 put("videoUrl", produit.videoUrl)
                 put("videoMiniature", produit.videoMiniature)
+                put("prixPromotionnel", produit.prixPromotionnel)
+                put("marque", produit.marque)
+                put("reference", produit.reference)
+                put("variantes", produit.variantes)
                 put("vendeur", produit.vendeur)
                 put("entreprise", produit.entreprise)
             }
