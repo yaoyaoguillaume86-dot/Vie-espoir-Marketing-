@@ -6562,6 +6562,98 @@ private fun chargerImageProduit(
     }.start()
 }
 
+// ========================================================
+// ASSISTANT BOUTIQUE : REPONSES BASEES SUR LE CATALOGUE FIREBASE
+// Cette première version n'utilise pas de service IA externe.
+// ========================================================
+
+private fun afficherAssistantBoutique() {
+    val root = layoutBase()
+    root.setPadding(16, 16, 16, 24)
+    root.addView(titre("🤝 Assistant boutique"))
+    root.addView(texte(
+        "Posez une question sur les produits disponibles. Les réponses utilisent le catalogue enregistré dans la boutique.",
+        14f,
+        VERT
+    ))
+
+    val historique = TextView(this).apply {
+        textSize = 14f
+        setTextColor(Color.rgb(38, 45, 40))
+        setPadding(12, 12, 12, 12)
+        text = "Bonjour ! Je peux rechercher un produit, son prix, sa catégorie et le stock déclaré. Que recherchez-vous ?"
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(Color.rgb(245, 248, 245))
+            cornerRadius = 12f
+        }
+    }
+    val zone = ScrollView(this).apply {
+        addView(historique)
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ).apply { setMargins(0, 12, 0, 12) }
+    }
+    root.addView(zone)
+
+    val question = EditText(this).apply {
+        hint = "Ex. : Quels produits sont disponibles ?"
+        textSize = 15f
+        setSingleLine(false)
+        minLines = 2
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        setPadding(12, 10, 12, 10)
+    }
+    root.addView(question)
+
+    root.addView(boutonVert("Envoyer la question") {
+        val demande = question.text.toString().trim()
+        if (demande.isBlank()) {
+            toast("Écrivez votre question.")
+            return@boutonVert
+        }
+
+        val catalogue = produits.filter { it.actif }
+        val mots = demande.lowercase(Locale.ROOT)
+            .split(Regex("[^\\p{L}\\p{N}]+"))
+            .filter { it.length >= 3 }
+        val correspondants = catalogue.filter { produit ->
+            val texteProduit = "${produit.nom} ${produit.categorie} ${produit.description}"
+                .lowercase(Locale.ROOT)
+            mots.any { mot -> texteProduit.contains(mot) }
+        }
+
+        val reponse = when {
+            catalogue.isEmpty() ->
+                "Je ne trouve actuellement aucun produit actif dans le catalogue. Réessayez lorsque la boutique aura synchronisé ses produits."
+
+            mots.any { it in listOf("produit", "produits", "catalogue", "disponible", "disponibles") } &&
+                correspondants.isEmpty() -> {
+                "Voici les produits actuellement affichés dans le catalogue :\n" +
+                    catalogue.take(12).joinToString("\n") { "• ${it.nom} — ${it.prix} FCFA" }
+            }
+
+            correspondants.isNotEmpty() ->
+                correspondants.take(8).joinToString("\n\n") { produit ->
+                    "• ${produit.nom}\nCatégorie : ${produit.categorie}\nPrix indiqué : ${produit.prix} FCFA\nStock déclaré : ${produit.stock}\n" +
+                        (produit.description.takeIf { it.isNotBlank() }?.let { "Description : $it" } ?: "Aucune description renseignée.")
+                }
+
+            else ->
+                "Je n'ai pas trouvé cette information dans les données du catalogue. Essayez avec le nom exact du produit ou contactez le vendeur pour confirmer."
+        }
+
+        historique.append("\n\nVous : $demande\n\nAssistant boutique :\n$reponse")
+        question.text.clear()
+        zone.post { zone.fullScroll(View.FOCUS_DOWN) }
+    })
+
+    root.addView(boutonMedia("Actualiser le catalogue") {
+        chargerProduitsFirebase()
+        toast("Actualisation du catalogue demandée.")
+    })
+    setContentView(root)
+}
+
 // ========================================================  
 // MENU  
 // ========================================================  
@@ -6622,6 +6714,10 @@ private fun afficherMenu() {
     }
 
   
+
+    choix.add(
+        "🤝 Assistant boutique"
+    )
 
     choix.add(  
         "📞 Contact / WhatsApp"  
@@ -6688,6 +6784,9 @@ private fun afficherMenu() {
                     afficherAbonnement()  
 
   
+
+                "🤝 Assistant boutique" ->
+                    afficherAssistantBoutique()
 
                 "📞 Contact / WhatsApp" ->  
                     afficherContact()
