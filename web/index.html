@@ -400,192 +400,314 @@ button, .bouton { background:#08632e; border-radius:10px; }
 .espace-pro button { margin-top:8px; }
 .espace-pro [hidden] { display:none !important; }
 
+
+/* IDENTITE DE LA MAQUETTE BOUTIQUE VIOLET, BLANC ET JAUNE */
+:root {
+  --violet:#4b0c72;
+  --violet-clair:#7516a5;
+  --violet-fonce:#31064e;
+  --jaune:#ffd12d;
+  --lavande:#f5eafb;
+  --encre:#241332;
+}
+body { background:#f8f6fb; color:var(--encre); }
+.entete-boutique {
+  display:flex; align-items:center; gap:16px; margin:0; padding:14px 22px;
+  border:0; border-radius:0; background:linear-gradient(100deg,var(--violet-fonce),var(--violet),#7414a2);
+  color:#fff; box-shadow:0 4px 18px rgba(49,6,78,.18);
+}
+.entete-boutique .logo-boutique {
+  flex:0 0 76px; width:76px; height:76px; border-radius:17px;
+  background:#fff; border:3px solid rgba(255,209,45,.9); padding:3px;
+}
+.entete-boutique .identite-boutique { flex:0 0 auto; min-width:190px; }
+.entete-boutique h1 { color:#fff; font-size:22px; line-height:1.04; letter-spacing:.2px; }
+.entete-boutique p { color:#ffe9a2; font-size:12px; font-weight:700; margin-top:6px; }
+.recherche-entete { flex:1; min-width:160px; max-width:720px; position:relative; margin-left:auto; }
+.recherche-entete input { width:100%; margin:0; padding:14px 50px 14px 17px; border:2px solid #eee4f7; border-radius:15px; background:#fff; color:#2c1839; }
+.recherche-entete span { position:absolute; right:17px; top:5px; color:var(--violet); font-size:30px; pointer-events:none; }
+.actions-entete { display:flex; align-items:center; gap:9px; }
+.actions-entete a { display:flex; align-items:center; gap:7px; padding:10px 12px; border-radius:12px; color:#fff; text-decoration:none; font-weight:700; white-space:nowrap; }
+.actions-entete a:hover { background:rgba(255,255,255,.13); }
+.layout-boutique { display:grid; grid-template-columns:228px minmax(0,1fr); gap:20px; max-width:1560px; margin:0 auto; padding:20px 22px 28px; align-items:start; }
+.barre-laterale { position:sticky; top:14px; min-width:0; padding:17px 13px; border-radius:19px; color:#fff; background:linear-gradient(180deg,var(--violet),var(--violet-fonce)); box-shadow:0 7px 24px rgba(49,6,78,.17); }
+.titre-navigation { margin:0 9px 13px; color:#ffe58b; font-size:11px; font-weight:800; letter-spacing:1.2px; }
+.nav-laterale { display:grid; gap:6px; }
+.nav-laterale a { display:flex; align-items:center; gap:11px; padding:12px 11px; color:#fff; text-decoration:none; border-radius:11px; font-size:14px; font-weight:700; }
+.nav-laterale a:hover { background:rgba(255,255,255,.13); }
+.nav-laterale a.active { background:var(--jaune); color:var(--violet-fonce); box-shadow:0 3px 10px rgba(0,0,0,.12); }
+.espace-pro-details { margin-top:17px; padding:11px; border-radius:13px; color:var(--violet-fonce); background:#fff; }
+.espace-pro-details summary { cursor:pointer; font-size:13px; font-weight:800; }
+.espace-pro-details .espace-pro { margin:12px 0 0; padding:10px; border:1px solid #eadcf2; box-shadow:none; }
+.espace-pro-details .espace-pro h2 { color:var(--violet); font-size:17px; }
+.espace-pro-details .note-pro { color:#66556f; }
+.espace-pro-details input { padding:10px; font-size:14px; }
+.contenu-boutique { min-width:0; }
+.hero-boutique {
+  display:grid; grid-template-columns:minmax(0,1.15fr) minmax(250px,.85fr); align-items:center; gap:18px;
+  min-height:310px; padding:28px 30px; overflow:hidden; border-radius:22px;
+  color:#fff; background:radial-gradient(circle at 78% 25%,#8e39b9 0,transparent 32%),linear-gradient(115deg,#f7e9ff 0%,#ead5f7 43%,#5a0d83 44%,#3a075b 100%);
+  box-shadow:0 8px 24px rgba(67,13,94,.15);
+}
+.hero-texte { color:var(--violet-fonce); max-width:650px; }
+.hero-surtitre { margin:0 0 9px; color:#7a20a2; font-size:12px; font-weight:900; letter-spacing:1.5px; }
+.hero-boutique h2 { margin:0; font-size:clamp(27px,3.4vw,44px); line-height:1.06; font-weight:900; }
+.hero-boutique h2 strong { display:block; margin-top:5px; color:#fff; background:linear-gradient(90deg,#7816a8,#4a0b70); padding:5px 10px; border-radius:7px; }
+.hero-boutique .hero-texte>p:not(.hero-surtitre) { max-width:550px; margin:13px 0 17px; color:#382044; font-size:15px; line-height:1.5; }
+.bouton-hero { display:inline-flex; align-items:center; gap:15px; padding:13px 19px; border-radius:30px; color:#321047; background:var(--jaune); text-decoration:none; font-weight:900; box-shadow:0 4px 12px rgba(45,8,65,.16); }
+.bouton-hero:hover { transform:translateY(-1px); }
+.hero-promesses { display:flex; flex-wrap:wrap; gap:12px; margin-top:15px; color:#4a2859; font-size:12px; font-weight:700; }
+.hero-embleme { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; }
+.halo-embleme { display:grid; place-items:center; width:min(100%,230px); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle,#fff 0 48%,#ffdc55 49% 52%,rgba(255,255,255,.13) 53% 100%); padding:17px; box-shadow:0 8px 28px rgba(0,0,0,.15); }
+.halo-embleme img { width:100%; height:100%; object-fit:contain; }
+.produits-hero { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; margin-top:10px; }
+.produits-hero span { padding:7px 11px; border-radius:20px; color:#fff; background:rgba(43,5,67,.82); border:1px solid rgba(255,255,255,.45); font-size:12px; font-weight:800; }
+.categories-boutique { margin:22px 0 18px; }
+.categories-boutique h2, .section-liste-produits h2 { color:var(--violet); }
+.categorie-boutique { border-color:#e8d8f1; color:var(--violet-fonce); background:#fff; }
+.categorie-boutique.active { background:var(--violet); border-color:var(--violet); color:#fff; }
+.catalogue { background:linear-gradient(110deg,var(--violet-fonce),var(--violet)); border-radius:19px; padding:14px; }
+.titre-catalogue-ligne { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.titre-catalogue-ligne a { color:#ffe27a; text-decoration:none; font-weight:800; white-space:nowrap; }
+.catalogue-titre { color:#fff; }
+.produits { background:#f3e9fa; }
+.points-carrousel button.active { background:var(--jaune); }
+.produit { border-color:#e8d9f0; box-shadow:0 4px 13px rgba(66,15,91,.09); }
+.produit img { background:#fbf8fd; border-color:#f0e7f5; }
+.prix { color:#b21c39; }
+.stock { color:#21834c; }
+button, .bouton { background:var(--violet); border-radius:10px; }
+button:hover, .bouton:hover { background:var(--violet-clair); }
+.bouton-hero:hover { background:#ffe06a; }
+.panier, .commande { border:1px solid #eadcf2; box-shadow:0 5px 16px rgba(66,15,91,.08); }
+.panier h2, .commande h2, .commande h3 { color:var(--violet); }
+.section-liste-produits h2 { color:var(--violet); }
+.footer-boutique { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; margin:0; padding:20px max(22px,calc((100% - 1516px)/2)); color:#fff; background:var(--violet-fonce); }
+.footer-boutique div { display:flex; flex-direction:column; gap:5px; padding:4px 18px; border-right:1px solid rgba(255,255,255,.2); }
+.footer-boutique div:last-child { border:0; }
+.footer-boutique strong { color:#ffe17a; font-size:14px; }
+.footer-boutique span { color:#f3eafa; font-size:12px; }
+.bouton-secondaire { background:#777 !important; }
+@media(max-width:900px) {
+  .entete-boutique { flex-wrap:wrap; padding:12px 14px; }
+  .entete-boutique .logo-boutique { flex-basis:62px; width:62px; height:62px; }
+  .entete-boutique .identite-boutique { min-width:0; flex:1; }
+  .entete-boutique h1 { font-size:19px; }
+  .recherche-entete { order:3; flex:1 0 100%; max-width:none; }
+  .actions-entete { margin-left:auto; }
+  .layout-boutique { display:block; padding:13px; }
+  .barre-laterale { position:static; margin-bottom:14px; padding:10px; }
+  .titre-navigation { margin:2px 7px 8px; }
+  .nav-laterale { display:flex; overflow-x:auto; gap:5px; scrollbar-width:none; }
+  .nav-laterale::-webkit-scrollbar { display:none; }
+  .nav-laterale a { flex:0 0 auto; padding:10px; font-size:12px; }
+  .espace-pro-details { margin-top:10px; }
+  .hero-boutique { min-height:260px; }
+  .footer-boutique { grid-template-columns:repeat(2,minmax(0,1fr)); padding:16px 12px; }
+  .footer-boutique div:nth-child(2) { border-right:0; }
+}
+@media(max-width:600px) {
+  .entete-boutique { gap:9px; }
+  .entete-boutique .logo-boutique { flex-basis:54px; width:54px; height:54px; }
+  .entete-boutique h1 { font-size:17px; }
+  .entete-boutique p { font-size:10px; }
+  .actions-entete a { padding:7px; font-size:12px; }
+  .actions-entete a span { display:none; }
+  .layout-boutique { padding:10px; }
+  .hero-boutique { grid-template-columns:1fr; padding:21px; gap:12px; background:linear-gradient(145deg,#f6e7ff 0%,#e7d0f5 48%,#520b79 49%,#350650 100%); }
+  .hero-boutique h2 { font-size:30px; }
+  .hero-boutique .hero-texte>p:not(.hero-surtitre) { font-size:13px; }
+  .halo-embleme { width:145px; }
+  .produits-hero span { font-size:10px; padding:6px 9px; }
+  .footer-boutique { gap:12px 0; }
+  .footer-boutique div { padding:4px 10px; }
+}
+
 </style>
 </head>
 
 <body>
 
-<header>
-  <div class="logo-boutique"><img src="logo-vie-espoir.webp" alt="Logo officiel Vie Espoir Marketing"></div>
+<header class="entete-boutique">
+  <div class="logo-boutique"><img src="logo-vie-espoir.webp" alt="Lion couronné officiel de Vie Espoir Marketing"></div>
   <div class="identite-boutique">
     <h1>VIE ESPOIR<br>MARKETING</h1>
-    <p>Votre boutique en ligne</p>
+    <p>Ensemble pour un meilleur avenir</p>
   </div>
-  <div class="logo-boutique"><img src="logo-vie-espoir.webp" alt="Logo officiel Vie Espoir Marketing"></div>
+  <div class="recherche-entete">
+    <input id="recherche" type="search" placeholder="Rechercher un produit, une marque, une catégorie..." aria-label="Rechercher dans la boutique">
+    <span aria-hidden="true">⌕</span>
+  </div>
+  <div class="actions-entete">
+    <a href="#articlesPanier" aria-label="Voir le panier">🛒 <span>Panier</span></a>
+    <a href="#espaceProDetails" aria-label="Espace compte">👤 <span>Compte</span></a>
+  </div>
 </header>
 
-<p class="slogan">ENSEMBLE POUR UN MEILLEUR AVENIR</p>
-
 <main>
+  <div class="layout-boutique">
+    <aside class="barre-laterale" aria-label="Navigation principale">
+      <p class="titre-navigation">MENU PRINCIPAL</p>
+      <nav class="nav-laterale">
+        <a class="active" href="#accueil">🏠 <span>Accueil</span></a>
+        <a href="#sectionsProduits">🛍️ <span>Produits</span></a>
+        <a href="#categoriesBoutique">▦ <span>Catégories</span></a>
+        <a href="#espaceProDetails">👥 <span>Vendeurs</span></a>
+        <a href="#formulaireCommande">📦 <span>Suivi commande</span></a>
+        <a href="#formulaireCommande">💳 <span>Paiements</span></a>
+        <a href="#espaceProDetails">⭐ <span>Abonnements</span></a>
+        <a href="#support">❔ <span>Aide &amp; Support</span></a>
+      </nav>
 
-<section class="espace-pro" id="espaceProfessionnel" aria-labelledby="titreEspacePro">
-  <h2 id="titreEspacePro">🔐 Espace professionnel</h2>
-  <p class="note-pro">Connexion réservée aux vendeurs, livreurs et administrateurs de VIE ESPOIR MARKETING.</p>
-  <div id="connexionProfessionnel">
-    <label for="emailProfessionnel">Adresse e-mail</label>
-    <input id="emailProfessionnel" type="email" autocomplete="username" placeholder="Votre adresse e-mail">
-    <label for="motDePasseProfessionnel">Mot de passe</label>
-    <input id="motDePasseProfessionnel" type="password" autocomplete="current-password" placeholder="Votre mot de passe">
-    <button type="button" id="connecterProfessionnel">Se connecter</button>
-  </div>
-  <p id="messageEspacePro" role="status" aria-live="polite"></p>
-  <div id="tableauBordPro" hidden>
-    <h3 id="bienvenuePro">Bienvenue</h3>
-    <p id="rolePro" class="note-pro"></p>
-    <div class="grille-pro" id="modulesPro"></div>
-    <div id="contenuFonctionsPro"></div>
-    <button type="button" id="deconnecterProfessionnel" style="background:#777">Se déconnecter</button>
-  </div>
-</section>
+      <details class="espace-pro-details" id="espaceProDetails">
+        <summary>🔐 Espace professionnel</summary>
+        <section class="espace-pro" id="espaceProfessionnel" aria-labelledby="titreEspacePro">
+          <h2 id="titreEspacePro">Connexion professionnelle</h2>
+          <p class="note-pro">Accès réservé aux vendeurs, livreurs et administrateurs de VIE ESPOIR MARKETING.</p>
+          <div id="connexionProfessionnel">
+            <label for="emailProfessionnel">Adresse e-mail</label>
+            <input id="emailProfessionnel" type="email" autocomplete="username" placeholder="Votre adresse e-mail">
+            <label for="motDePasseProfessionnel">Mot de passe</label>
+            <input id="motDePasseProfessionnel" type="password" autocomplete="current-password" placeholder="Votre mot de passe">
+            <button type="button" id="connecterProfessionnel">Se connecter</button>
+          </div>
+          <p id="messageEspacePro" role="status" aria-live="polite"></p>
+          <div id="tableauBordPro" hidden>
+            <h3 id="bienvenuePro">Bienvenue</h3>
+            <p id="rolePro" class="note-pro"></p>
+            <div class="grille-pro" id="modulesPro"></div>
+            <div id="contenuFonctionsPro"></div>
+            <button type="button" id="deconnecterProfessionnel" class="bouton-secondaire">Se déconnecter</button>
+          </div>
+        </section>
+      </details>
+    </aside>
 
+    <div class="contenu-boutique">
+      <section class="hero-boutique" id="accueil" aria-label="Bienvenue dans la boutique">
+        <div class="hero-texte">
+          <p class="hero-surtitre">VOTRE BOUTIQUE EN LIGNE</p>
+          <h2>Achetez en ligne sur <strong>VIE ESPOIR MARKETING</strong></h2>
+          <p>Découvrez nos produits de santé, de bien-être, de beauté et du quotidien. Faites vos achats simplement depuis la Côte d’Ivoire.</p>
+          <a class="bouton-hero" href="#sectionsProduits">🛒 Voir les produits <span>➜</span></a>
+          <div class="hero-promesses">
+            <span>✓ Commande facile</span>
+            <span>✓ Livraison en Côte d’Ivoire</span>
+          </div>
+        </div>
+        <div class="hero-embleme">
+          <div class="halo-embleme">
+            <img src="logo-vie-espoir.webp" alt="Emblème du lion couronné Vie Espoir Marketing">
+          </div>
+          <div class="produits-hero">
+            <span>Super7</span><span>M7</span><span>Women7</span><span>Timoc</span>
+          </div>
+        </div>
+      </section>
 
-<input
-  id="recherche"
-  placeholder="🔎 Rechercher un produit...">
-<section class="categories-boutique" aria-label="Explorer les catégories">
-  <h2>Explorer les catégories</h2>
-  <div id="categoriesBoutique" class="liste-categories"></div>
-  <select id="filtreCategorie" aria-label="Filtrer par catégorie" hidden><option value="">Toutes les catégories</option></select>
-</section>
+      <section class="categories-boutique" id="categoriesBoutiqueSection" aria-label="Explorer les catégories">
+        <h2>Explorer les catégories</h2>
+        <div id="categoriesBoutique" class="liste-categories"></div>
+        <select id="filtreCategorie" aria-label="Filtrer par catégorie" hidden><option value="">Toutes les catégories</option></select>
+      </section>
 
-<section class="catalogue" aria-label="Nouveaux produits">
-  <h2 class="catalogue-titre">✨ Nouveaux produits</h2>
-  <p id="message">Chargement des produits...</p>
-  <div class="produits" id="produits"></div>
-</section>
+      <section class="catalogue" aria-label="Produits en vedette">
+        <div class="titre-catalogue-ligne">
+          <h2 class="catalogue-titre">♛ Produits en vedette</h2>
+          <a href="#sectionsProduits">Voir plus ➜</a>
+        </div>
+        <p id="message">Chargement des produits...</p>
+        <div class="produits" id="produits"></div>
+      </section>
 
-<section id="sectionsProduits" class="sections-produits" aria-label="Catalogue complet des produits">
-  <p class="info">Chargement du catalogue...</p>
-</section>
+      <section id="sectionsProduits" class="sections-produits" aria-label="Catalogue complet des produits">
+        <p class="info">Chargement du catalogue...</p>
+      </section>
 
-<section class="panier">
+      <section class="panier" id="panierBoutique">
+        <h2>🛒 Mon panier</h2>
+        <div id="articlesPanier">Votre panier est vide.</div>
+        <h3 id="total">Total : 0 F CFA</h3>
+        <button id="ouvrirCommande" disabled>Commander</button>
+      </section>
 
-  <h2>🛒 Mon panier</h2>
-
-  <div id="articlesPanier">
-    Votre panier est vide.
-  </div>
-
-  <h3 id="total">Total : 0 F CFA</h3>
-
-  <button id="ouvrirCommande" disabled>
-    Commander
-  </button>
-
-</section>
-
-<section class="commande" id="formulaireCommande">
-
-  <h2>📦 Informations de livraison</h2>
-
-  <p class="info">
-    Pas besoin de créer un compte.
-    Remplissez simplement les informations ci-dessous.
-  </p>
-
-  <form id="formCommande">
-
-    <label>Nom complet</label>
-    <input
-      id="nomClient"
-      type="text"
-      placeholder="Votre nom complet"
-      required
-      maxlength="100">
-
-    <label>Numéro de téléphone</label>
-    <input
-      id="telephone"
-      type="tel"
-      placeholder="Exemple : 0700000000"
-      required
-      maxlength="20">
-
-    <label>Adresse de livraison</label>
-    <textarea
-      id="adresse"
-      placeholder="Ville, quartier, repère..."
-      required
-      maxlength="500"
-      rows="3"></textarea>
-
-    <label>Mode de paiement</label>
-
-    <select id="paiement" required>
-      <option value="">Choisir un paiement</option>
-      <option value="Paiement à la livraison">
-        Paiement à la livraison
-      </option>
-      <option value="Mobile Money">
-        Mobile Money
-      </option>
-    </select>
-
-    <button type="submit" id="validerCommande">
-      ✅ Confirmer ma commande
-    </button>
-
-    <button
-      type="button"
-      id="annulerCommande"
-      style="background:#777; margin-top:10px;">
-      Retour au panier
-    </button>
-
-  </form>
-
-  <p id="messageCommande"></p>
-
-</section>
-
-
-<section id="modalAvis" class="avis-modal" hidden aria-modal="true" role="dialog" aria-labelledby="avisTitre">
-  <div class="avis-dialog">
-    <div class="avis-entete">
-      <h2 id="avisTitre">Avis clients</h2>
-      <button type="button" id="fermerAvis" class="avis-fermer" aria-label="Fermer">✕</button>
+      <section class="commande" id="formulaireCommande">
+        <h2>📦 Informations de livraison</h2>
+        <p class="info">Pas besoin de créer un compte. Remplissez simplement les informations ci-dessous.</p>
+        <form id="formCommande">
+          <label for="nomClient">Nom complet</label>
+          <input id="nomClient" type="text" placeholder="Votre nom complet" required maxlength="100">
+          <label for="telephone">Numéro de téléphone</label>
+          <input id="telephone" type="tel" placeholder="Exemple : 0700000000" required maxlength="20">
+          <label for="adresse">Adresse de livraison</label>
+          <textarea id="adresse" placeholder="Ville, quartier, repère..." required maxlength="500" rows="3"></textarea>
+          <label for="paiement">Mode de paiement</label>
+          <select id="paiement" required>
+            <option value="">Choisir un paiement</option>
+            <option value="Paiement à la livraison">Paiement à la livraison</option>
+            <option value="Mobile Money">Mobile Money</option>
+          </select>
+          <button type="submit" id="validerCommande">✅ Confirmer ma commande</button>
+          <button type="button" id="annulerCommande" class="bouton-secondaire">Retour au panier</button>
+        </form>
+        <p id="messageCommande"></p>
+      </section>
     </div>
-    <div id="avisVideoProduit"></div>
-    <div id="avisResume" class="avis-resume">Chargement des avis...</div>
-    <div id="listeAvis"></div>
-
-    <div class="avis-admin-zone">
-      <strong>Administration des avis</strong>
-      <p id="avisAdminEtat" class="avis-note">Connectez-vous avec votre compte administrateur pour modérer les avis.</p>
-      <div id="avisAdminConnexion">
-        <label for="avisAdminEmail">E-mail administrateur</label>
-        <input id="avisAdminEmail" type="email" autocomplete="username" placeholder="Adresse e-mail">
-        <label for="avisAdminMotDePasse">Mot de passe</label>
-        <input id="avisAdminMotDePasse" type="password" autocomplete="current-password" placeholder="Mot de passe">
-        <button type="button" id="avisAdminConnexionBtn">Se connecter comme administrateur</button>
-      </div>
-      <div id="avisAdminActif" hidden>
-        <span class="succes">Mode modération activé.</span>
-        <button type="button" id="avisAdminDeconnexion" style="background:#777">Déconnexion administrateur</button>
-      </div>
-    </div>
-
-    <form id="formAvis" class="avis-form">
-      <h3>Donnez votre avis sur ce produit</h3>
-      <label for="avisNom">Votre nom (facultatif)</label>
-      <input id="avisNom" type="text" maxlength="80" placeholder="Votre nom">
-      <label for="avisNote">Votre note</label>
-      <select id="avisNote" required>
-        <option value="5">★★★★★ — Excellent</option>
-        <option value="4">★★★★☆ — Très bien</option>
-        <option value="3">★★★☆☆ — Bien</option>
-        <option value="2">★★☆☆☆ — Moyen</option>
-        <option value="1">★☆☆☆☆ — Décevant</option>
-      </select>
-      <label for="avisCommentaire">Votre commentaire</label>
-      <textarea id="avisCommentaire" maxlength="1000" required placeholder="Partagez votre expérience (1000 caractères maximum)"></textarea>
-      <p class="avis-note">Votre avis sera publié après son enregistrement. Évitez de partager des informations personnelles.</p>
-      <button type="submit" id="envoyerAvis">Publier mon avis</button>
-      <p id="avisMessage" role="status"></p>
-    </form>
   </div>
-</section>
+
+  <section id="modalAvis" class="avis-modal" hidden aria-modal="true" role="dialog" aria-labelledby="avisTitre">
+    <div class="avis-dialog">
+      <div class="avis-entete">
+        <h2 id="avisTitre">Avis clients</h2>
+        <button type="button" id="fermerAvis" class="avis-fermer" aria-label="Fermer">✕</button>
+      </div>
+      <div id="avisVideoProduit"></div>
+      <div id="avisResume" class="avis-resume">Chargement des avis...</div>
+      <div id="listeAvis"></div>
+      <div class="avis-admin-zone">
+        <strong>Administration des avis</strong>
+        <p id="avisAdminEtat" class="avis-note">Connectez-vous avec votre compte administrateur pour modérer les avis.</p>
+        <div id="avisAdminConnexion">
+          <label for="avisAdminEmail">E-mail administrateur</label>
+          <input id="avisAdminEmail" type="email" autocomplete="username" placeholder="Adresse e-mail">
+          <label for="avisAdminMotDePasse">Mot de passe</label>
+          <input id="avisAdminMotDePasse" type="password" autocomplete="current-password" placeholder="Mot de passe">
+          <button type="button" id="avisAdminConnexionBtn">Se connecter comme administrateur</button>
+        </div>
+        <div id="avisAdminActif" hidden>
+          <span class="succes">Mode modération activé.</span>
+          <button type="button" id="avisAdminDeconnexion" class="bouton-secondaire">Déconnexion administrateur</button>
+        </div>
+      </div>
+      <form id="formAvis" class="avis-form">
+        <h3>Donnez votre avis sur ce produit</h3>
+        <label for="avisNom">Votre nom (facultatif)</label>
+        <input id="avisNom" type="text" maxlength="80" placeholder="Votre nom">
+        <label for="avisNote">Votre note</label>
+        <select id="avisNote" required>
+          <option value="5">★★★★★ — Excellent</option>
+          <option value="4">★★★★☆ — Très bien</option>
+          <option value="3">★★★☆☆ — Bien</option>
+          <option value="2">★★☆☆☆ — Moyen</option>
+          <option value="1">★☆☆☆☆ — Décevant</option>
+        </select>
+        <label for="avisCommentaire">Votre commentaire</label>
+        <textarea id="avisCommentaire" maxlength="1000" required placeholder="Partagez votre expérience (1000 caractères maximum)"></textarea>
+        <p class="avis-note">Votre avis sera publié après son enregistrement. Évitez de partager des informations personnelles.</p>
+        <button type="submit" id="envoyerAvis">Publier mon avis</button>
+        <p id="avisMessage" role="status"></p>
+      </form>
+    </div>
+  </section>
 </main>
+
+<footer class="footer-boutique" id="support">
+  <div><strong>🚚 Livraison rapide</strong><span>Partout en Côte d’Ivoire</span></div>
+  <div><strong>🛡️ Paiement pratique</strong><span>Mobile Money ou à la livraison</span></div>
+  <div><strong>🎧 Assistance</strong><span>Un espace d’aide pour vos commandes</span></div>
+  <div><strong>🤝 VIE ESPOIR MARKETING</strong><span>Ensemble pour un meilleur avenir</span></div>
+</footer>
+
 
 <div class="telecharger">
   <a class="bouton"
