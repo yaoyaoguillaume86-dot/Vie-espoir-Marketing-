@@ -1443,9 +1443,6 @@ private fun afficherAccueil() {
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 setPadding(dp(6), 0, 0, 0)
-                setOnClickListener {
-                    afficherTousLesProduits()
-                }
             },
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
