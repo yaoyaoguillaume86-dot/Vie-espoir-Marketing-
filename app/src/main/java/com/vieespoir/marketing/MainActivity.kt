@@ -1326,10 +1326,26 @@ private fun afficherAccueil() {
     // 5. CATEGORIES AUTOMATIQUES DEPUIS LES PRODUITS
     // ========================================================
 
-    root.addView(texte("▦  Explorer les catégories                         Tout voir  ➜", 19f, vertFonce).apply {
-        typeface = Typeface.DEFAULT_BOLD
-        setPadding(dp(3), dp(8), 0, dp(10))
-    })
+    val titreCategories = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(3), dp(8), dp(3), dp(10))
+    }
+    titreCategories.addView(
+        texte("▦  Explorer les catégories", 18f, vertFonce).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        },
+        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+    )
+    titreCategories.addView(
+        texte("Tout voir  ➜", 14f, vertFonce).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER_VERTICAL
+        }
+    )
+    root.addView(titreCategories)
 
     val categories = produits
         .map { it.categorie.trim() }
@@ -1489,7 +1505,7 @@ private fun afficherAccueil() {
             rangee.addView(
                 conteneur,
                 LinearLayout.LayoutParams(
-                    dp(175),
+                    dp(205),
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
                     marginEnd = dp(10)
@@ -1509,21 +1525,11 @@ private fun afficherAccueil() {
 
     // Défilement automatique façon boutique en ligne : l'utilisateur
     // peut aussi faire glisser la rangée avec son doigt.
+    // Le défilement des rayons se fait au doigt : les cartes restent
+    // entièrement visibles au repos, sans glissement automatique qui
+    // coupe les noms et les prix lorsque l'utilisateur lit la page.
     fun activerDefilementAutomatique(vue: android.widget.HorizontalScrollView) {
-        val gestionnaire = android.os.Handler(android.os.Looper.getMainLooper())
-        val animation = object : Runnable {
-            override fun run() {
-                if (!vue.isAttachedToWindow) return
-                val contenu = vue.getChildAt(0) ?: return
-                val limite = (contenu.width - vue.width).coerceAtLeast(0)
-                if (limite > 0) {
-                    val prochain = vue.scrollX + dp(2)
-                    vue.scrollTo(if (prochain >= limite) 0 else prochain, 0)
-                }
-                gestionnaire.postDelayed(this, 35L)
-            }
-        }
-        vue.post { gestionnaire.postDelayed(animation, 900L) }
+        vue.scrollTo(0, 0)
     }
 
     // ========================================================
@@ -2528,7 +2534,7 @@ private fun ajouterCarteProduit(
 
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(if (vitrine) 350 else if (compact) 205 else 270)
+            dp(if (vitrine) 300 else if (compact) 170 else 240)
         )
 
         scaleType = ImageView.ScaleType.CENTER_CROP
