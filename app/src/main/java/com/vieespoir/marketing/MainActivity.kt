@@ -1525,11 +1525,42 @@ private fun afficherAccueil() {
 
     // Défilement automatique façon boutique en ligne : l'utilisateur
     // peut aussi faire glisser la rangée avec son doigt.
-    // Le défilement des rayons se fait au doigt : les cartes restent
-    // entièrement visibles au repos, sans glissement automatique qui
-    // coupe les noms et les prix lorsque l'utilisateur lit la page.
+    // Défilement automatique lent dans chaque groupe de produits.
+    // Le mouvement se met en pause au toucher pour laisser lire les cartes.
     fun activerDefilementAutomatique(vue: android.widget.HorizontalScrollView) {
-        vue.scrollTo(0, 0)
+        val gestionnaire = android.os.Handler(android.os.Looper.getMainLooper())
+        var enPause = false
+        val animation = object : Runnable {
+            override fun run() {
+                if (!vue.isAttachedToWindow) return
+                if (!enPause) {
+                    val contenu = vue.getChildAt(0)
+                    if (contenu != null) {
+                        val limite = (contenu.width - vue.width).coerceAtLeast(0)
+                        if (limite > dp(2)) {
+                            if (vue.scrollX >= limite - dp(2)) {
+                                vue.scrollTo(0, 0)
+                            } else {
+                                vue.scrollBy(dp(1).coerceAtLeast(1), 0)
+                            }
+                        }
+                    }
+                }
+                gestionnaire.postDelayed(this, 45L)
+            }
+        }
+        vue.setOnTouchListener { _, evenement ->
+            when (evenement.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN,
+                android.view.MotionEvent.ACTION_MOVE -> enPause = true
+                android.view.MotionEvent.ACTION_UP,
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    enPause = false
+                }
+            }
+            false
+        }
+        vue.post { gestionnaire.postDelayed(animation, 1200L) }
     }
 
     // ========================================================
