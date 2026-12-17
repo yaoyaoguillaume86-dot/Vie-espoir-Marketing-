@@ -1311,7 +1311,7 @@ private fun afficherAccueil() {
     val rangeePromoHaut = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
     val rangeePromoBas = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
     produitsPromo.forEachIndexed { index, article ->
-        val vignettePromo = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; setPadding(dp(3),dp(3),dp(3),dp(3)); background=fondArrondi(Color.WHITE,8); setOnClickListener { afficherDetailsProduit(article) } }
+        val vignettePromo = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; setPadding(dp(3),dp(3),dp(3),dp(3)); background=fondArrondi(Color.WHITE,8); setOnClickListener { afficherDetailProduit(article) } }
         val photoPromo = ImageView(this).apply { layoutParams=LinearLayout.LayoutParams(dp(76),dp(72)); scaleType=ImageView.ScaleType.FIT_CENTER; contentDescription="Photo de ${article.nom}" }
         val cheminPromo = article.images.firstOrNull { it.isNotBlank() }
         if (!cheminPromo.isNullOrBlank()) chargerImageProduit(photoPromo,cheminPromo) else photoPromo.setImageResource(android.R.drawable.ic_menu_gallery)
