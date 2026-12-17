@@ -401,6 +401,57 @@ button, .bouton { background:#08632e; border-radius:10px; }
 .espace-pro [hidden] { display:none !important; }
 
 
+
+/* ACCUEIL CATALOGUE PAR CATEGORIES — MEME PRESENTATION QUE L'APPLICATION */
+@media(max-width:650px) {
+  .categories-boutique { display:none !important; }
+  .catalogue { display:none !important; }
+}
+.section-liste-produits {
+  margin: 0 0 22px !important;
+  padding: 0 !important;
+}
+.entete-section-produits {
+  margin: 0 0 8px !important;
+  padding: 8px 12px !important;
+  border-radius: 22px !important;
+  background: linear-gradient(100deg,#4b0c72,#7516a5) !important;
+}
+.entete-section-produits h2 {
+  color: #fff !important;
+  font-size: 18px !important;
+}
+.compteur-produits { color:#fff !important; }
+.rail-produits {
+  display:grid !important;
+  grid-auto-flow:column !important;
+  grid-auto-columns: minmax(150px, 42%) !important;
+  gap:10px !important;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  padding: 3px 2px 12px !important;
+  scroll-snap-type:x mandatory !important;
+  overscroll-behavior-x:contain !important;
+  scrollbar-width:none !important;
+}
+.rail-produits::-webkit-scrollbar { display:none !important; }
+.rail-produits .produit {
+  min-width:0 !important;
+  scroll-snap-align:start !important;
+  border:1px solid #eadff0 !important;
+  border-radius:16px !important;
+  background:#fff !important;
+  box-shadow:0 3px 12px rgba(49,6,78,.10) !important;
+}
+.rail-produits .produit img {
+  height:135px !important;
+  object-fit:contain !important;
+  background:#fff !important;
+}
+@media(min-width:651px) {
+  .rail-produits { grid-auto-columns:minmax(170px,22%) !important; }
+}
+
 /* IDENTITE DE LA MAQUETTE BOUTIQUE VIOLET, BLANC ET JAUNE */
 :root {
   --violet:#4b0c72;
