@@ -5539,12 +5539,11 @@ private fun afficherAjouterProduit() {
         gravity = Gravity.TOP
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
     }
-    carteSection("Informations du produit", "Les champs marqués d’un * sont obligatoires.").also { carte ->
-        carte.addView(champStyle(champNom, "Nom du produit *"))
-        carte.addView(champStyle(champCategorie, "Catégorie *"))
-        carte.addView(champStyle(champDescription, "Description"))
-        root.addView(carte)
-    }
+    val carteInformations = carteSection("Informations du produit", "Les champs marqués d’un * sont obligatoires.")
+    carteInformations.addView(champStyle(champNom, "Nom du produit *"))
+    carteInformations.addView(champStyle(champCategorie, "Catégorie *"))
+    carteInformations.addView(champStyle(champDescription, "Description"))
+    root.addView(carteInformations)
 
     // Prix et inventaire
     val champPrix = EditText(this).apply {
@@ -5592,6 +5591,50 @@ private fun afficherAjouterProduit() {
         carte.addView(champStyle(champVariantes, "Tailles, couleurs ou formats"))
         root.addView(carte)
     }
+
+    // Aide gratuite à la rédaction : uniquement les données réellement saisies.
+    carteInformations.addView(boutonMedia("✍  Préparer une description") {
+        val nom = champNom.text.toString().trim()
+        val categorie = champCategorie.text.toString().trim()
+        if (nom.isBlank() || categorie.isBlank()) {
+            toast("Saisissez d’abord le nom et la catégorie du produit.")
+            return@boutonMedia
+        }
+
+        val elements = mutableListOf<String>()
+        elements.add("Découvrez $nom.")
+        elements.add("Catégorie : $categorie.")
+        champMarque.text.toString().trim().takeIf { it.isNotBlank() }?.let {
+            elements.add("Marque : $it.")
+        }
+        champPrix.text.toString().trim().takeIf { it.isNotBlank() }?.let {
+            elements.add("Prix indiqué : $it FCFA.")
+        }
+        champStock.text.toString().trim().takeIf { it.isNotBlank() }?.let {
+            elements.add("Stock déclaré : $it unité(s).")
+        }
+        champTags.text.toString().split(",").map { it.trim() }
+            .filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let {
+                elements.add("Mots-clés : ${it.joinToString(", ")}.")
+            }
+        champVariantes.text.toString().split(",").map { it.trim() }
+            .filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let {
+                elements.add("Variantes disponibles : ${it.joinToString(", ")}.")
+            }
+        elements.add("Contactez le vendeur pour obtenir des renseignements complémentaires.")
+        val proposition = elements.joinToString("\\n\\n")
+
+        if (champDescription.text.toString().isNotBlank()) {
+            AlertDialog.Builder(this)
+                .setTitle("Remplacer la description ?")
+                .setMessage("Une description est déjà saisie. Voulez-vous la remplacer par cette proposition ?")
+                .setNegativeButton("Garder ma description", null)
+                .setPositiveButton("Remplacer") { _, _ -> champDescription.setText(proposition) }
+                .show()
+        } else {
+            champDescription.setText(proposition)
+        }
+    })
 
     // Photos et vidéo dans une carte dédiée
     carteSection("Médias du produit", "Ajoutez des photos nettes. La première photo servira d’image principale.").also { carte ->
