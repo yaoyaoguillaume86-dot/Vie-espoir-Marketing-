@@ -602,7 +602,12 @@ override fun onCreate(savedInstanceState: Bundle?) {
         compteConnecteId = utilisateurFirebase.uid
         adminConnecte = utilisateurFirebase.uid == "1kpZWN50IHhvz4y4OxS60MVjckx1"
     }
-    afficherAccueil()
+    val brouillonAjoutActif = prefs.getBoolean("brouillon_ajout_actif", false)
+    if (brouillonAjoutActif && utilisateurFirebase != null) {
+        afficherAjouterProduit(restaurerBrouillon = true)
+    } else {
+        afficherAccueil()
+    }
     if (utilisateurFirebase != null) {
         restaurerSessionFirebase()
     }
@@ -1107,6 +1112,9 @@ private fun toast(
 // ========================================================
 
 private fun afficherAccueil() {
+
+    // Une navigation volontaire vers l'accueil ferme le brouillon d'ajout.
+    prefs.edit().remove("brouillon_ajout_actif").apply()
 
     val root = layoutBase()
     val densite = resources.displayMetrics.density
@@ -5415,12 +5423,47 @@ private fun afficherProduits(
 // VERSION CORRIGEE
 // ========================================================
 
-private fun afficherAjouterProduit() {
+private fun sauvegarderBrouillonMedias() {
+    val tableau = JSONArray()
+    imagesProduit.forEach { tableau.put(it) }
+    prefs.edit()
+        .putBoolean("brouillon_ajout_actif", true)
+        .putString("brouillon_images", tableau.toString())
+        .putString("brouillon_video", videoProduit)
+        .putString("brouillon_video_miniature", videoMiniatureProduit)
+        .apply()
+}
 
-    imagesProduit.clear()
-    imageProduit = ""
-    videoProduit = ""
-    videoMiniatureProduit = ""
+private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
+
+    if (!restaurerBrouillon) {
+        imagesProduit.clear()
+        imageProduit = ""
+        videoProduit = ""
+        videoMiniatureProduit = ""
+        prefs.edit()
+            .putBoolean("brouillon_ajout_actif", true)
+            .putString("brouillon_nom", "")
+            .putString("brouillon_prix", "")
+            .putString("brouillon_categorie", "")
+            .putString("brouillon_stock", "")
+            .putString("brouillon_description", "")
+            .putString("brouillon_images", "[]")
+            .putString("brouillon_video", "")
+            .putString("brouillon_video_miniature", "")
+            .apply()
+    } else {
+        imagesProduit.clear()
+        try {
+            val tableau = JSONArray(prefs.getString("brouillon_images", "[]") ?: "[]")
+            for (i in 0 until tableau.length()) {
+                tableau.optString(i).takeIf { it.isNotBlank() }?.let { imagesProduit.add(it) }
+            }
+        } catch (_: Exception) { }
+        imageProduit = imagesProduit.lastOrNull() ?: ""
+        videoProduit = prefs.getString("brouillon_video", "") ?: ""
+        videoMiniatureProduit = prefs.getString("brouillon_video_miniature", "") ?: ""
+    }
 
     val root = layoutBase()
 
@@ -5437,6 +5480,14 @@ private fun afficherAjouterProduit() {
         inputType = InputType.TYPE_CLASS_TEXT
     }
 
+    if (restaurerBrouillon) champNom.setText(prefs.getString("brouillon_nom", "") ?: "")
+    champNom.addTextChangedListener(object : android.text.TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            prefs.edit().putString("brouillon_nom", s?.toString() ?: "").apply()
+        }
+        override fun afterTextChanged(s: android.text.Editable?) {}
+    })
     root.addView(champNom)
 
     // ====================================================
@@ -5448,6 +5499,14 @@ private fun afficherAjouterProduit() {
         inputType = InputType.TYPE_CLASS_NUMBER
     }
 
+    if (restaurerBrouillon) champPrix.setText(prefs.getString("brouillon_prix", "") ?: "")
+    champPrix.addTextChangedListener(object : android.text.TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            prefs.edit().putString("brouillon_prix", s?.toString() ?: "").apply()
+        }
+        override fun afterTextChanged(s: android.text.Editable?) {}
+    })
     root.addView(champPrix)
 
     // ====================================================
@@ -5459,6 +5518,14 @@ private fun afficherAjouterProduit() {
         inputType = InputType.TYPE_CLASS_TEXT
     }
 
+    if (restaurerBrouillon) champCategorie.setText(prefs.getString("brouillon_categorie", "") ?: "")
+    champCategorie.addTextChangedListener(object : android.text.TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            prefs.edit().putString("brouillon_categorie", s?.toString() ?: "").apply()
+        }
+        override fun afterTextChanged(s: android.text.Editable?) {}
+    })
     root.addView(champCategorie)
 
     // ====================================================
@@ -5470,6 +5537,14 @@ private fun afficherAjouterProduit() {
         inputType = InputType.TYPE_CLASS_NUMBER
     }
 
+    if (restaurerBrouillon) champStock.setText(prefs.getString("brouillon_stock", "") ?: "")
+    champStock.addTextChangedListener(object : android.text.TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            prefs.edit().putString("brouillon_stock", s?.toString() ?: "").apply()
+        }
+        override fun afterTextChanged(s: android.text.Editable?) {}
+    })
     root.addView(champStock)
 
     // ====================================================
@@ -5484,6 +5559,14 @@ private fun afficherAjouterProduit() {
             InputType.TYPE_TEXT_FLAG_MULTI_LINE
     }
 
+    if (restaurerBrouillon) champDescription.setText(prefs.getString("brouillon_description", "") ?: "")
+    champDescription.addTextChangedListener(object : android.text.TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            prefs.edit().putString("brouillon_description", s?.toString() ?: "").apply()
+        }
+        override fun afterTextChanged(s: android.text.Editable?) {}
+    })
     root.addView(champDescription)
 
     // PHOTOS ET VIDÉO DU PRODUIT
@@ -5495,6 +5578,7 @@ private fun afficherAjouterProduit() {
         gravity = Gravity.CENTER_VERTICAL
     }
     root.addView(galeriePhotos)
+    if (restaurerBrouillon) imagesProduit.forEach { chemin -> ajouterImageProduit(chemin) }
     root.addView(boutonVert("🎥 Filmer le produit") { filmerProduit() })
     root.addView(boutonVert("🎬 Choisir une vidéo du téléphone") { choisirVideoProduit() })
     mediaStatusView = TextView(this).apply {
@@ -5670,6 +5754,7 @@ private fun afficherAjouterProduit() {
                                 imageProduit = ""
                                 videoProduit = ""
                                 mediaStatusView = null
+                                prefs.edit().remove("brouillon_ajout_actif").apply()
                                 toast("Produit enregistré et publié avec succès")
                                 afficherEnRemplacantEcran {
                                     if (estAdmin) afficherAdministration()
@@ -6053,6 +6138,7 @@ private fun ajouterImageProduit(chemin: String) {
     if (!imagesProduit.contains(chemin)) {
         imagesProduit.add(chemin)
     }
+    sauvegarderBrouillonMedias()
 
     if (::galeriePhotos.isInitialized) {
         val image = ImageView(this).apply {
