@@ -1293,18 +1293,10 @@ const UID_ADMIN_PRINCIPAL = "1kpZWN50IHhvz4y4OxS60MVjckx1";
 async function verifierDroitsAdminAvis() {
   const utilisateur = auth.currentUser;
   if (!utilisateur || utilisateur.isAnonymous) return false;
-  if (utilisateur.uid === UID_ADMIN_PRINCIPAL) return true;
 
-  try {
-    const compte = await getDoc(doc(db, "Comptes", utilisateur.uid));
-    if (!compte.exists()) return false;
-    const donnees = compte.data();
-    return ["admin", "ADMIN"].includes(String(donnees.role || "")) ||
-      ["admin", "ADMIN"].includes(String(donnees.type || ""));
-  } catch (erreur) {
-    console.warn("Vérification administrateur impossible :", erreur);
-    return false;
-  }
+  // L'administration est réservée à l'UID principal configuré.
+  // Ne jamais accorder ce droit à partir d'un champ modifiable du profil.
+  return utilisateur.uid === UID_ADMIN_PRINCIPAL;
 }
 
 function afficherEtoiles(note) {
