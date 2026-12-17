@@ -1419,15 +1419,40 @@ private fun afficherAccueil() {
 
     fun titreSection(titre: String, sousTitre: String = "") {
 
-        root.addView(
+        val ligneTitre = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(3), dp(18), dp(3), dp(5))
+        }
+        ligneTitre.addView(
             TextView(this).apply {
-                text = "$titre     Tout voir  ➜"
+                text = titre
                 textSize = 18f
                 setTextColor(vertFonce)
                 typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(3), dp(18), dp(3), dp(5))
-            }
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         )
+        ligneTitre.addView(
+            TextView(this).apply {
+                text = "Tout voir  ➜"
+                textSize = 15f
+                setTextColor(vertFonce)
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(dp(6), 0, 0, 0)
+                setOnClickListener {
+                    afficherTousLesProduits()
+                }
+            },
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+        root.addView(ligneTitre)
 
         if (sousTitre.isNotEmpty()) {
             root.addView(
@@ -1478,7 +1503,10 @@ private fun afficherAccueil() {
         return android.widget.HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
+            clipToPadding = false
+            setPadding(dp(8), dp(2), dp(8), dp(4))
             addView(rangee)
+            scrollTo(0, 0)
         }
     }
 
