@@ -1522,10 +1522,36 @@ private fun afficherAccueil() {
             .toSortedMap(String.CASE_INSENSITIVE_ORDER)
             .forEach { (categorie, articles) ->
                 if (articles.isNotEmpty()) {
-                    titreSection(
-                        "🛍️ $categorie",
-                        "Découvrez les produits de cette catégorie."
-                    )
+                    // Bandeau vert commun à toute la famille de produits.
+                    val bandeauCategorie = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(14), dp(11), dp(14), dp(11))
+                        background = fondArrondi(vertFonce, 13)
+                        setOnClickListener { afficherProduits(categorie) }
+                    }
+                    bandeauCategorie.addView(TextView(this).apply {
+                        text = "▦"
+                        textSize = 21f
+                        setTextColor(jaune)
+                        gravity = Gravity.CENTER
+                    }, LinearLayout.LayoutParams(dp(32), dp(34)))
+                    bandeauCategorie.addView(TextView(this).apply {
+                        text = categorie.uppercase()
+                        textSize = 15f
+                        setTextColor(Color.WHITE)
+                        typeface = Typeface.DEFAULT_BOLD
+                        maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                    }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    bandeauCategorie.addView(TextView(this).apply {
+                        text = "${articles.size} produit(s)  ›"
+                        textSize = 11f
+                        setTextColor(Color.rgb(225, 245, 229))
+                    })
+                    root.addView(bandeauCategorie, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = dp(16); bottomMargin = dp(7) })
                     val rangeeCategorie = ajouterRangeeProduits(articles)
                     root.addView(rangeeCategorie)
                     activerDefilementAutomatique(rangeeCategorie)
@@ -5659,11 +5685,35 @@ private fun afficherModifierProduit(
                 Gravity.TOP  
         }  
 
-    root.addView(nom)  
-    root.addView(prix)  
-    root.addView(categorie)  
-    root.addView(stock)  
-    root.addView(description)  
+    val prixPromotionnel = EditText(this).apply {
+        hint = "Prix promotionnel (facultatif)"
+        setText(produit.prixPromotionnel)
+        inputType = InputType.TYPE_CLASS_NUMBER
+    }
+    val marque = EditText(this).apply {
+        hint = "Marque"
+        setText(produit.marque)
+    }
+    val reference = EditText(this).apply {
+        hint = "Référence / SKU"
+        setText(produit.reference)
+    }
+    val variantes = EditText(this).apply {
+        hint = "Variantes : taille, couleur, format..."
+        setText(produit.variantes)
+        minLines = 2
+        gravity = Gravity.TOP
+    }
+
+    root.addView(nom)
+    root.addView(prix)
+    root.addView(prixPromotionnel)
+    root.addView(categorie)
+    root.addView(marque)
+    root.addView(reference)
+    root.addView(stock)
+    root.addView(description)
+    root.addView(variantes)  
 
     root.addView(  
         boutonVert(  
@@ -5705,6 +5755,14 @@ private fun afficherModifierProduit(
             val categorieNouvelle = categorie.text.toString().trim().ifEmpty { "Autres" }
             val stockNouveau = stock.text.toString().toIntOrNull() ?: 0
             val descriptionNouvelle = description.text.toString().trim()
+            val prixPromoNouveau = prixPromotionnel.text.toString().trim()
+            val marqueNouvelle = marque.text.toString().trim()
+            val referenceNouvelle = reference.text.toString().trim()
+            val variantesNouvelles = variantes.text.toString().trim()
+            if (prixPromoNouveau.isNotEmpty() && (prixPromoNouveau.toIntOrNull() == null || prixPromoNouveau.toInt() >= nouveauPrix.toInt())) {
+                toast("Le prix promotionnel doit être inférieur au prix normal")
+                return@boutonVert
+            }
             val donneesProduit = hashMapOf<String, Any>(
                 "id" to produit.id,
                 "nom" to nouveauNom,
@@ -5712,6 +5770,10 @@ private fun afficherModifierProduit(
                 "categorie" to categorieNouvelle,
                 "stock" to stockNouveau,
                 "description" to descriptionNouvelle,
+                "prixPromotionnel" to prixPromoNouveau,
+                "marque" to marqueNouvelle,
+                "reference" to referenceNouvelle,
+                "variantes" to variantesNouvelles,
                 "images" to produit.images.toList(),
                 "vendeur" to produit.vendeur,
                 "entreprise" to produit.entreprise,
@@ -5731,6 +5793,10 @@ private fun afficherModifierProduit(
                     produit.categorie = categorieNouvelle
                     produit.stock = stockNouveau
                     produit.description = descriptionNouvelle
+                    produit.prixPromotionnel = prixPromoNouveau
+                    produit.marque = marqueNouvelle
+                    produit.reference = referenceNouvelle
+                    produit.variantes = variantesNouvelles
                     produit.actif = stockNouveau > 0
                     sauvegarderProduitsLocalement()
                     enregistrerEvenement("Produit modifié : ${produit.nom}")
