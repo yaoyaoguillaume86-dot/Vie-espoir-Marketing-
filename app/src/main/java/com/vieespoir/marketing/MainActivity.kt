@@ -5024,8 +5024,7 @@ private fun afficherMesCommandes() {
 
         val estAdmin =
             compte.id == uidAdmin ||
-            uid == uidAdmin ||
-            compte.type.equals("admin", ignoreCase = true)
+            uid == uidAdmin
 
         val root = layoutBase()
 
@@ -8053,8 +8052,7 @@ private fun afficherMesProduitsVendeur() {
 
     val estAdmin =
         compte.id == uidAdmin ||
-        uidAuth == uidAdmin ||
-        compte.type.equals("admin", ignoreCase = true)
+        uidAuth == uidAdmin
 
     val root = layoutBase()
 
