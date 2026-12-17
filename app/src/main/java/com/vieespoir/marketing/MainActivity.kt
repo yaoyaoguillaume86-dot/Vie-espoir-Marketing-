@@ -9573,13 +9573,8 @@ private fun activerAbonnementLivreur(demandeId: String, livreurId: String) {
         ))
         null
     }.addOnSuccessListener {
-        db.collection("NotificationsAdmin").add(hashMapOf(
-            "titre" to "Abonnement livreur activé",
-            "message" to "L'abonnement du livreur a été activé.",
-            "livreurId" to livreurId,
-            "date" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
-            "lu" to false
-        ))
+        // L'administrateur vient lui-même d'effectuer l'activation :
+        // ne pas créer une notification réservée aux livreurs par les règles Firestore.
         toast("Livreur activé pour un mois.")
         afficherDemandesAbonnementLivreurAdmin()
     }.addOnFailureListener { e -> toast("Activation impossible : ${e.localizedMessage}") }
