@@ -400,6 +400,47 @@ button, .bouton { background:#08632e; border-radius:10px; }
 .espace-pro button { margin-top:8px; }
 .espace-pro [hidden] { display:none !important; }
 
+
+/* Identité visuelle violette et or — harmonisée avec la maquette validée */
+:root { --violet:#65008f; --violet-fonce:#3f075f; --or:#f4c400; --fond:#fbfaff; }
+body { background:var(--fond); color:#21142b; }
+header { background:linear-gradient(100deg,#4b006d,#7900a5); color:#fff; border:0; border-radius:0; margin:0; padding:12px 18px; box-shadow:0 4px 14px rgba(55,0,80,.2); }
+header h1, header p { color:#fff; }
+.logo-boutique { background:#fff; border-radius:10px; }
+.slogan { color:#65506e; }
+main { max-width:1500px; margin:auto; }
+.compte-pro-menu { margin:12px 0 18px; border:1px solid #e6d9ef; border-radius:14px; background:#fff; box-shadow:0 3px 12px rgba(66,0,90,.07); }
+.compte-pro-menu > summary { cursor:pointer; list-style:none; padding:14px 16px; color:var(--violet-fonce); font-weight:700; }
+.compte-pro-menu > summary::-webkit-details-marker { display:none; }
+.compte-pro-menu[open] { padding:0 12px 12px; }
+.compte-pro-menu .espace-pro { margin:0; box-shadow:none; border:0; }
+.banniere-accueil { min-height:220px; display:flex; align-items:center; justify-content:space-between; gap:18px; padding:24px 28px; margin:10px 0 20px; border-radius:24px; overflow:hidden; color:#fff; background:linear-gradient(115deg,#f4e8ff 0%,#b65ad7 48%,#4d006d 100%); box-shadow:0 8px 22px rgba(67,0,93,.16); }
+.banniere-contenu { max-width:760px; color:#341047; }
+.banniere-surtitre { font-weight:700; margin:0 0 10px; }
+.banniere-contenu h2 { font-size:clamp(25px,4vw,44px); line-height:1.06; margin:0 0 10px; color:#4b006d; }
+.banniere-contenu h2 strong { color:#fff; text-shadow:0 2px 5px rgba(40,0,55,.25); }
+.banniere-contenu p { font-weight:600; }
+.bouton-voir-produits { display:inline-block; margin-top:8px; padding:12px 22px; border-radius:28px; background:var(--or); color:#281332; text-decoration:none; font-weight:800; }
+.banniere-visuel { flex:0 0 150px; width:150px; height:150px; border-radius:50%; background:#fff; padding:12px; box-shadow:0 8px 22px rgba(30,0,45,.2); }
+.banniere-visuel img { width:100%; height:100%; object-fit:contain; }
+#recherche { border-radius:28px; border:1px solid #e3d3ed; }
+.categories-boutique h2, .section-liste-produits h2 { color:var(--violet-fonce); }
+.categorie-boutique { border-color:#e6d9ef; color:var(--violet-fonce); }
+.categorie-boutique.active { background:var(--violet); border-color:var(--violet); color:#fff; }
+.catalogue { background:linear-gradient(120deg,#5a007f,#8700a9); }
+.catalogue-titre { color:#fff; }
+.points-carrousel button.active { background:var(--or); }
+button { background:var(--violet); }
+button:hover { filter:brightness(1.08); }
+.panier, .commande { border-color:#e6d9ef; }
+@media(max-width:600px) {
+ .banniere-accueil { min-height:190px; padding:18px; border-radius:18px; }
+ .banniere-visuel { flex-basis:82px; width:82px; height:82px; }
+ .banniere-contenu h2 { font-size:25px; }
+ .banniere-surtitre { font-size:12px; }
+ header { margin:0; border-radius:0 0 16px 16px; }
+}
+
 </style>
 </head>
 
@@ -418,7 +459,9 @@ button, .bouton { background:#08632e; border-radius:10px; }
 
 <main>
 
-<section class="espace-pro" id="espaceProfessionnel" aria-labelledby="titreEspacePro">
+<details class="compte-pro-menu">
+  <summary>👤 Mon compte professionnel</summary>
+  <section class="espace-pro" id="espaceProfessionnel" aria-labelledby="titreEspacePro">
   <h2 id="titreEspacePro">🔐 Espace professionnel</h2>
   <p class="note-pro">Connexion réservée aux vendeurs, livreurs et administrateurs de VIE ESPOIR MARKETING.</p>
   <div id="connexionProfessionnel">
@@ -437,7 +480,20 @@ button, .bouton { background:#08632e; border-radius:10px; }
     <button type="button" id="deconnecterProfessionnel" style="background:#777">Se déconnecter</button>
   </div>
 </section>
+</details>
 
+
+
+
+<section class="banniere-accueil" aria-label="Bienvenue dans la boutique">
+  <div class="banniere-contenu">
+    <p class="banniere-surtitre">Produits de qualité • Vendeurs fiables • Livraison rapide</p>
+    <h2>Achetez en ligne sur<br><strong>VIE ESPOIR MARKETING</strong></h2>
+    <p>Votre boutique en ligne en Côte d’Ivoire</p>
+    <a href="#sectionsProduits" class="bouton-voir-produits">🛒 Voir les produits</a>
+  </div>
+  <div class="banniere-visuel" aria-hidden="true"><img src="logo-vie-espoir.webp" alt=""></div>
+</section>
 
 <input
   id="recherche"
