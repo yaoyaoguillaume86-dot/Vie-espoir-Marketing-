@@ -2782,14 +2782,21 @@ async function chargerCommandesVendeurWeb() {
         details.textContent = "Client : " + String(c.client || "—") + " · Téléphone : " + String(c.telephone || "—") + " · Adresse : " + String(c.adresse || "—") + " · Montant : " + String(c.montant ?? "—") + " FCFA · État : " + String(c.statut || "Nouvelle") + " · Articles : " + produitsCommande;
       };
       actualiserDetails(); ligne.append(titre, details);
-      if (!["livree","annulee","attribuee au livreur"].includes(statutCommande(c.statut))) {
+      const transitionsCommande = {
+        "Nouvelle": ["Confirmée", "Annulée"],
+        "Confirmée": ["En préparation", "Annulée"],
+        "En préparation": ["En livraison", "Annulée"],
+        "En livraison": ["Livrée", "Annulée"]
+      };
+      const etatsAutorises = transitionsCommande[String(c.statut || "Nouvelle").trim()] || [];
+      if (etatsAutorises.length && !["livree","annulee","attribuee au livreur"].includes(statutCommande(c.statut))) {
         const choix = document.createElement("select");
-        ["Nouvelle","Confirmée","En préparation","En livraison","Livrée","Annulée"].forEach(etat => {
+        etatsAutorises.forEach(etat => {
           const option = document.createElement("option"); option.value = etat; option.textContent = etat; choix.appendChild(option);
         });
-        choix.value = String(c.statut || "Nouvelle");
         const changer = document.createElement("button"); changer.type = "button"; changer.textContent = "Mettre à jour le statut";
         changer.addEventListener("click", async () => {
+          if (!etatsAutorises.includes(choix.value)) { afficherErreurPro(zone, new Error("Cette étape de commande n'est pas autorisée.")); return; }
           changer.disabled = true;
           try {
             await updateDoc(doc(db,"Commandes",item.id), {statut:choix.value});
