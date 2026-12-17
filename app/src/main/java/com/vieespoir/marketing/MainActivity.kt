@@ -3961,8 +3961,9 @@ private fun ajouterAuPanier(
             PanierItem(
                 produitId = produit.id,
                 nom = produit.nom,
-                prix = produit.prix
+                prix = (produit.prixPromotionnel.takeIf { it.isNotBlank() } ?: produit.prix)
                     .replace(" ", "")
+                    .replace(",", "")
                     .toIntOrNull() ?: 0,
                 quantite = 1,
                 images = produit.images.toMutableList()
@@ -11848,7 +11849,10 @@ private fun ouvrirWhatsApp(
 
 private fun partagerProduit(produit: Produit) {
 
-    val prix = produit.prix.toIntOrNull() ?: 0
+    val prix = (produit.prixPromotionnel.takeIf { it.isNotBlank() } ?: produit.prix)
+        .replace(" ", "")
+        .replace(",", "")
+        .toIntOrNull() ?: 0
 
     val photo = produit.images.firstOrNull {
         it.isNotBlank()
