@@ -1806,7 +1806,7 @@ handlerVitrine.post(actualiserPoints)
     // OUTIL : CARROUSEL HORIZONTAL DE PRODUITS
     // ========================================================
 
-    fun ajouterRangeeProduits(liste: List<Produit>) {
+    fun ajouterRangeeProduits(liste: List<Produit>): android.widget.HorizontalScrollView {
 
         val rangee = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1820,7 +1820,7 @@ handlerVitrine.post(actualiserPoints)
                 background = fondArrondi(Color.WHITE, 12)
             }
 
-            // Utilise la carte produit déjà présente dans ton application.
+            // Les cartes d'accueil affichent uniquement les photos, jamais les vidéos.
             ajouterCarteProduit(
                 parent = conteneur,
                 produit = produit,
@@ -1839,19 +1839,30 @@ handlerVitrine.post(actualiserPoints)
             )
         }
 
-        val defilementProduits =
-            android.widget.HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false
-                addView(rangee)
-            }
+        return android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(rangee)
+        }
+    }
 
-        root.addView(
-            defilementProduits,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        )
+    // Défilement automatique façon boutique en ligne : l'utilisateur
+    // peut aussi faire glisser la rangée avec son doigt.
+    fun activerDefilementAutomatique(vue: android.widget.HorizontalScrollView) {
+        val gestionnaire = android.os.Handler(android.os.Looper.getMainLooper())
+        val animation = object : Runnable {
+            override fun run() {
+                if (!vue.isAttachedToWindow) return
+                val contenu = vue.getChildAt(0) ?: return
+                val limite = (contenu.width - vue.width).coerceAtLeast(0)
+                if (limite > 0) {
+                    val prochain = vue.scrollX + dp(2)
+                    vue.scrollTo(if (prochain >= limite) 0 else prochain, 0)
+                }
+                gestionnaire.postDelayed(this, 35L)
+            }
+        }
+        vue.post { gestionnaire.postDelayed(animation, 900L) }
     }
 
     // ========================================================
@@ -1867,16 +1878,39 @@ handlerVitrine.post(actualiserPoints)
             "🔥 NOS PRODUITS POPULAIRES",
             "Une sélection de produits disponibles dans notre boutique."
         )
-        ajouterRangeeProduits(produitsVisibles.take(8))
+        val rangeePopulaires = ajouterRangeeProduits(produitsVisibles.take(8))
+        root.addView(rangeePopulaires)
+        activerDefilementAutomatique(rangeePopulaires)
 
-        val nouveautes = produitsVisibles.asReversed().take(8)
+        // Les produits déjà présents servent immédiatement à remplir
+        // la vitrine des arrivages, même avant toute nouvelle publication.
+        val nouveautes = produitsVisibles.asReversed().take(10)
         if (nouveautes.isNotEmpty()) {
             titreSection(
-                "✨ NOUVEAUTÉS",
-                "Découvrez les produits récemment ajoutés à notre vitrine."
+                "✨ NOUVEAUX PRODUITS / ARRIVAGES",
+                "Les derniers produits disponibles dans notre boutique."
             )
-            ajouterRangeeProduits(nouveautes)
+            val rangeeNouveautes = ajouterRangeeProduits(nouveautes)
+            root.addView(rangeeNouveautes)
+            activerDefilementAutomatique(rangeeNouveautes)
         }
+
+        // Chaque catégorie possède son propre groupe horizontal,
+        // comme les rayons d'une grande boutique en ligne.
+        produitsVisibles
+            .groupBy { it.categorie.trim().ifEmpty { "Autres" } }
+            .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+            .forEach { (categorie, articles) ->
+                if (articles.isNotEmpty()) {
+                    titreSection(
+                        "🛍️ $categorie",
+                        "Découvrez les produits de cette catégorie."
+                    )
+                    val rangeeCategorie = ajouterRangeeProduits(articles)
+                    root.addView(rangeeCategorie)
+                    activerDefilementAutomatique(rangeeCategorie)
+                }
+            }
 
         // ====================================================
         // 9. TOUS LES PRODUITS EN GRILLE
