@@ -1121,12 +1121,12 @@ private fun afficherAccueil() {
     fun dp(v: Int) = (v * densite).toInt()
 
     // Identité visuelle premium : ivoire, graphite, émeraude discret et champagne
-    val vertFonce = Color.rgb(28, 48, 40)
-    val vert = Color.rgb(34, 112, 79)
-    val vertClair = Color.rgb(75, 145, 111)
-    val jaune = Color.rgb(201, 164, 92)
-    val gris = Color.rgb(112, 116, 113)
-    val fond = Color.rgb(247, 246, 242)
+    val vertFonce = Color.rgb(55, 8, 83)
+    val vert = Color.rgb(103, 15, 151)
+    val vertClair = Color.rgb(174, 91, 207)
+    val jaune = Color.rgb(255, 209, 45)
+    val gris = Color.rgb(105, 91, 115)
+    val fond = Color.WHITE
 
     root.setPadding(dp(14), dp(12), dp(14), dp(18))
     root.setBackgroundColor(fond)
@@ -1159,7 +1159,7 @@ private fun afficherAccueil() {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(14), dp(11), dp(14), dp(11))
-        background = fondArrondi(Color.WHITE, 18, Color.rgb(235, 231, 222))
+        background = fondArrondi(Color.rgb(82, 8, 120), 18)
         elevation = dp(3).toFloat()
     }
 
@@ -1167,14 +1167,14 @@ private fun afficherAccueil() {
         setImageResource(applicationInfo.icon)
         scaleType = ImageView.ScaleType.FIT_CENTER
         setPadding(dp(5), dp(5), dp(5), dp(5))
-        background = fondArrondi(Color.rgb(242, 239, 231), 16)
+        background = fondArrondi(Color.WHITE, 16)
         layoutParams = LinearLayout.LayoutParams(dp(58), dp(58))
     }
 
     val nom = TextView(this).apply {
         text = "VIE ESPOIR\nMARKETING"
         textSize = 20f
-        setTextColor(vertFonce)
+        setTextColor(Color.WHITE)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER_VERTICAL
 
@@ -1193,7 +1193,7 @@ private fun afficherAccueil() {
         scaleType = ImageView.ScaleType.FIT_CENTER
         contentDescription = "Logo officiel Vie Espoir Marketing"
         setPadding(dp(3), dp(3), dp(3), dp(3))
-        background = fondArrondi(Color.rgb(242, 239, 231), 14)
+        background = fondArrondi(Color.WHITE, 14)
         layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)).apply {
             marginStart = dp(10)
         }
@@ -1219,7 +1219,7 @@ private fun afficherAccueil() {
         texte(
             "ENSEMBLE POUR UN MEILLEUR AVENIR",
             13f,
-            gris
+            jaune
         ).apply {
             gravity = Gravity.CENTER
             typeface = Typeface.create(
@@ -1258,7 +1258,7 @@ val vitrine = android.widget.ViewFlipper(this).apply {
         android.R.anim.fade_out
     )
 
-    background = fondArrondi(Color.rgb(35, 48, 43), 20)
+    background = fondArrondi(Color.rgb(72, 8, 108), 20)
     elevation = dp(4).toFloat()
 }
 
@@ -1281,7 +1281,7 @@ categoriesPublicitaires.forEach { (categorie, listeProduits) ->
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(14), dp(12), dp(14))
-            background = fondArrondi(Color.rgb(35, 48, 43), 12)
+            background = fondArrondi(Color.rgb(91, 10, 133), 12)
         }
     )
 
@@ -1337,7 +1337,7 @@ categoriesPublicitaires.forEach { (categorie, listeProduits) ->
                 TextView(this).apply {
                     text = produit.nom
                     textSize = 15f
-                    setTextColor(vertFonce)
+                    setTextColor(Color.WHITE)
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
                     setPadding(dp(8), dp(8), dp(8), dp(8))
@@ -1384,7 +1384,7 @@ categoriesPublicitaires.forEach { (categorie, listeProduits) ->
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(10), dp(8), dp(10))
-            setBackgroundColor(Color.rgb(57, 91, 75))
+            setBackgroundColor(Color.rgb(112, 20, 151))
         }
     )
 
@@ -1406,7 +1406,7 @@ if (vitrine.childCount == 0) {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(15), dp(25), dp(15), dp(25))
-            background = fondArrondi(Color.rgb(35, 48, 43), 20)
+            background = fondArrondi(Color.rgb(72, 8, 108), 20)
 
             addView(
                 TextView(this@MainActivity).apply {
@@ -1540,7 +1540,7 @@ handlerVitrine.post(actualiserPoints)
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(13), dp(12), dp(13))
-            background = fondArrondi(Color.WHITE, 16, Color.rgb(235, 231, 222))
+            background = fondArrondi(Color.WHITE, 16, Color.rgb(230, 205, 242))
             elevation = dp(3).toFloat()
 
             setOnClickListener {
@@ -1615,7 +1615,7 @@ handlerVitrine.post(actualiserPoints)
         setPadding(dp(14), dp(15), dp(14), dp(12))
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.rgb(35, 48, 43), Color.rgb(65, 86, 73))
+            intArrayOf(Color.rgb(74, 8, 110), Color.rgb(133, 18, 174))
         ).apply { cornerRadius = dp(18).toFloat() }
     }
 
@@ -1683,7 +1683,7 @@ handlerVitrine.post(actualiserPoints)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.WHITE)
                 cornerRadius = dp(15).toFloat()
-                setStroke(dp(2), Color.rgb(222, 194, 105))
+                setStroke(dp(2), Color.rgb(255, 209, 45))
             }
             elevation = dp(9).toFloat()
             setOnClickListener { afficherDetailProduit(produit) }
@@ -1758,7 +1758,7 @@ handlerVitrine.post(actualiserPoints)
         setPadding(dp(15), dp(13), dp(15), dp(13))
         setTextColor(Color.DKGRAY)
         setHintTextColor(gris)
-        background = fondArrondi(Color.WHITE, 15, Color.rgb(226, 222, 213))
+        background = fondArrondi(Color.WHITE, 15, Color.rgb(230, 205, 242))
     }
 
     root.addView(
@@ -1787,7 +1787,7 @@ handlerVitrine.post(actualiserPoints)
             TextView(this).apply {
                 text = titre
                 textSize = 19f
-                setTextColor(vertFonce)
+                setTextColor(Color.WHITE)
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(dp(3), dp(22), dp(3), dp(5))
             }
@@ -1905,7 +1905,7 @@ handlerVitrine.post(actualiserPoints)
                 val conteneur = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(3), dp(3), dp(3), dp(3))
-                    background = fondArrondi(Color.WHITE, 14, Color.rgb(235, 231, 222))
+                    background = fondArrondi(Color.WHITE, 14, Color.rgb(230, 205, 242))
                 }
 
                 ajouterCarteProduit(
@@ -1952,7 +1952,7 @@ handlerVitrine.post(actualiserPoints)
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(18), dp(26), dp(18), dp(26))
-            background = fondArrondi(Color.WHITE, 18, Color.rgb(235, 231, 222))
+            background = fondArrondi(Color.rgb(82, 8, 120), 18)
             addView(
                 texte(
                     "🛍️ Votre boutique se prépare",
@@ -1990,7 +1990,7 @@ handlerVitrine.post(actualiserPoints)
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         setPadding(dp(12), dp(22), dp(12), dp(22))
-        background = fondArrondi(Color.rgb(230, 243, 233), 15)
+        background = fondArrondi(Color.rgb(250, 244, 253), 15)
     }
 
     footer.addView(
@@ -2008,7 +2008,7 @@ handlerVitrine.post(actualiserPoints)
         texte(
             "Ensemble pour un meilleur avenir",
             13f,
-            gris
+            jaune
         ).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(7), 0, dp(7))
@@ -2019,7 +2019,7 @@ handlerVitrine.post(actualiserPoints)
         texte(
             "Produits • Commandes • Vente • Entreprises",
             12f,
-            gris
+            jaune
         ).apply {
             gravity = Gravity.CENTER
         }
@@ -2436,7 +2436,7 @@ private fun ajouterCarrouselAccueil(
         ).apply { duration = 650 }
         setBackground(
             android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(35, 72, 58))
+                setColor(Color.rgb(91, 10, 133))
                 cornerRadius = dp(18).toFloat()
             }
         )
