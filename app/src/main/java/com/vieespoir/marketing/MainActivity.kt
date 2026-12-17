@@ -1508,12 +1508,10 @@ private fun afficherAccueil() {
             titreSection("🔥 Nouveautés", "Découvrez les derniers produits disponibles dans notre boutique.")
             val rangeeNouveautes = ajouterRangeeProduits(nouveautes)
             root.addView(rangeeNouveautes)
-            activerDefilementAutomatique(rangeeNouveautes)
         }
         titreSection("⭐ Produits populaires", "Une sélection de produits disponibles dans notre boutique.")
         val rangeePopulaires = ajouterRangeeProduits(produitsVisibles.take(8))
         root.addView(rangeePopulaires)
-        activerDefilementAutomatique(rangeePopulaires)
 
         // Chaque catégorie possède son propre groupe horizontal,
         // comme les rayons d'une grande boutique en ligne.
