@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - web-accueil-identique-android
+      - harmonisation-violet-or
   pull_request:
     branches:
       - main
