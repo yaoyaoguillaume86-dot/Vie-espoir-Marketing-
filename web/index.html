@@ -589,6 +589,35 @@ button,.bouton{background:#65008d}
 @media(max-width:1050px){.entete-boutique{flex-wrap:wrap}.entete-boutique .identite-boutique{flex:1 1 200px}.recherche-entete{order:3;flex:1 0 100%;margin:5px 0}.produits{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-boutique{min-height:290px}.liste-categories{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.entete-boutique{gap:8px;padding:8px 12px}.entete-boutique .logo-boutique{flex-basis:58px;width:58px;height:55px}.entete-boutique .identite-boutique{flex:1 1 130px}.entete-boutique h1{font-size:17px}.actions-entete{gap:2px}.actions-entete a{min-width:40px;font-size:18px}.actions-entete a span{display:none}.navigation-principale{justify-content:flex-start;padding:0 8px}.navigation-principale>a{font-size:12px;padding:0 10px}.layout-boutique{padding:0 10px 16px}.hero-boutique{grid-template-columns:1fr;min-height:0;padding:20px 18px;border-radius:18px}.hero-boutique h2{font-size:34px}.hero-boutique .hero-texte>p:not(.hero-surtitre){font-size:14px}.hero-embleme{display:none}.liste-categories{grid-template-columns:repeat(3,minmax(0,1fr))}.categorie-boutique{min-height:90px;font-size:13px}.produits{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.produits .produit img,.produits .galerie-produit img:first-child{height:125px;max-height:125px}.produits .produit h3{font-size:12px}.produits .prix{font-size:15px}.grille-produits{grid-template-columns:repeat(2,minmax(0,1fr))}.footer-boutique{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 0;padding:14px 8px}.footer-boutique div{padding:5px 8px}.footer-boutique strong{font-size:13px}.footer-boutique span{font-size:11px}}
 
+
+/* ACCUEIL MOBILE ET RAILS DE PRODUITS — inspiration boutique e-commerce */
+.hero-diaporama .hero-texte { transition:opacity .35s ease, transform .35s ease; }
+.hero-diaporama.changement .hero-texte { opacity:.35; transform:translateY(5px); }
+.hero-indicateurs{display:flex;gap:7px;margin-top:17px}
+.hero-indicateurs button{width:9px;height:9px;min-width:9px;padding:0;border-radius:50%;background:#b99acb}
+.hero-indicateurs button.actif{width:25px;background:#ffd12d;border-radius:9px}
+.entete-section-produits{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}
+.entete-section-produits h2{margin:0;color:#4b0c72;font-size:20px}
+.compteur-produits{color:#75677e;font-size:12px;white-space:nowrap}
+.rail-produits{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(155px,21%);gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:3px 2px 13px;scrollbar-width:thin}
+.rail-produits .produit{min-width:0;scroll-snap-align:start}
+.rail-produits .produit img{height:150px}
+.navigation-bas{display:none}
+@media(max-width:650px){
+ body{padding-bottom:76px}
+ .rail-produits{grid-auto-columns:minmax(150px,44%);gap:9px}
+ .rail-produits .produit{padding:8px}
+ .rail-produits .produit img{height:135px}
+ .section-liste-produits{margin-bottom:18px}
+ .navigation-bas{position:fixed;z-index:10000;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e7ddec;box-shadow:0 -4px 18px rgba(49,6,78,.12)}
+ .navigation-bas a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;color:#4b0c72;text-decoration:none;font-size:11px;font-weight:800}
+ .navigation-bas a b{font-size:21px;line-height:1}
+ .navigation-bas a:active{color:#9a22c3}
+}
+@media(min-width:651px){
+ .rail-produits{grid-auto-columns:minmax(190px,23%)}
+}
+
 </style>
 </head>
 
@@ -604,10 +633,6 @@ button,.bouton{background:#65008d}
   <div class="recherche-entete">
     <input id="recherche" type="search" placeholder="Rechercher un produit, une marque, une catégorie..." aria-label="Rechercher dans la boutique">
     <span aria-hidden="true">⌕</span>
-  </div>
-  <div class="actions-entete">
-    <a href="#articlesPanier" aria-label="Voir le panier">🛒 <span>Panier</span></a>
-    <a href="#espaceProDetails" aria-label="Espace compte">👤 <span>Compte</span></a>
   </div>
 </header>
 
@@ -646,24 +671,27 @@ button,.bouton{background:#65008d}
   </nav>
   <div class="layout-boutique">
     <div class="contenu-boutique">
-      <section class="hero-boutique" id="accueil" aria-label="Bienvenue dans la boutique">
+      <section class="hero-boutique hero-diaporama" id="accueil" aria-label="Offres et nouveautés de la boutique">
         <div class="hero-texte">
-          <p class="hero-surtitre">VOTRE BOUTIQUE EN LIGNE</p>
-          <h2>Achetez en ligne sur <strong>VIE ESPOIR MARKETING</strong></h2>
-          <p>Découvrez nos produits de santé, de bien-être, de beauté et du quotidien. Faites vos achats simplement depuis la Côte d’Ivoire.</p>
+          <p class="hero-surtitre" id="heroSurtitre">VOTRE BOUTIQUE EN LIGNE</p>
+          <h2 id="heroTitre">Achetez en ligne sur <strong>VIE ESPOIR MARKETING</strong></h2>
+          <p id="heroDescription">Découvrez nos produits de santé, de bien-être, de beauté et du quotidien. Faites vos achats simplement depuis la Côte d’Ivoire.</p>
           <a class="bouton-hero" href="#sectionsProduits">🛒 Voir les produits <span>➜</span></a>
           <div class="hero-promesses">
             <span>✓ Commande facile</span>
             <span>✓ Livraison en Côte d’Ivoire</span>
+          </div>
+          <div class="hero-indicateurs" aria-label="Diapositives de la bannière">
+            <button type="button" class="actif" aria-label="Bannière 1"></button>
+            <button type="button" aria-label="Bannière 2"></button>
+            <button type="button" aria-label="Bannière 3"></button>
           </div>
         </div>
         <div class="hero-embleme">
           <div class="halo-embleme">
             <img src="logo-vie-espoir.webp" alt="Emblème du lion couronné Vie Espoir Marketing">
           </div>
-          <div class="produits-hero">
-            <span>Super7</span><span>M7</span><span>Women7</span><span>Timoc</span>
-          </div>
+          <div class="produits-hero"><span>Super7</span><span>M7</span><span>Women7</span><span>Timoc</span></div>
         </div>
       </section>
 
@@ -1362,8 +1390,6 @@ function afficherSectionsProduits() {
 
   const terme = recherche.value.trim().toLowerCase();
   const categorieChoisie = filtreCategorie ? filtreCategorie.value : "";
-
-  // Le catalogue suit la catégorie sélectionnée et la recherche.
   const liste = produits.filter(p =>
     (!categorieChoisie || p.categorie === categorieChoisie) &&
     (!terme || p.nom.toLowerCase().includes(terme) || p.categorie.toLowerCase().includes(terme))
@@ -1377,10 +1403,29 @@ function afficherSectionsProduits() {
     return;
   }
 
-  const grille = document.createElement("div");
-  grille.className = "grille-produits";
-  liste.forEach(produit => grille.appendChild(creerCarteCatalogue(produit)));
-  zoneSectionsProduits.appendChild(grille);
+  const groupes = categorieChoisie
+    ? [[categorieChoisie, liste]]
+    : [...new Set(liste.map(p => (p.categorie || "").trim() || "Autres"))]
+        .sort((a,b) => a.localeCompare(b, "fr"))
+        .map(nom => [nom, liste.filter(p => ((p.categorie || "").trim() || "Autres") === nom)]);
+
+  groupes.forEach(([nom, articles]) => {
+    const section = document.createElement("section");
+    section.className = "section-liste-produits";
+    const entete = document.createElement("div");
+    entete.className = "entete-section-produits";
+    const titre = document.createElement("h2");
+    titre.textContent = nom === "Autres" ? "Autres produits" : nom;
+    const voir = document.createElement("span");
+    voir.className = "compteur-produits";
+    voir.textContent = articles.length + (articles.length > 1 ? " articles" : " article");
+    entete.append(titre, voir);
+    const rail = document.createElement("div");
+    rail.className = "rail-produits";
+    articles.forEach(produit => rail.appendChild(creerCarteCatalogue(produit)));
+    section.append(entete, rail);
+    zoneSectionsProduits.appendChild(section);
+  });
 }
 
 // ==============================================
@@ -3070,5 +3115,43 @@ chargerProduits();
 
 </script>
 
+
+<nav class="navigation-bas" aria-label="Navigation rapide">
+  <a href="#accueil"><b>⌂</b><span>Accueil</span></a>
+  <a href="#sectionsProduits"><b>▦</b><span>Produits</span></a>
+  <a href="#panierBoutique"><b>🛒</b><span>Panier</span></a>
+  <a href="#espaceProDetails"><b>👤</b><span>Compte</span></a>
+</nav>
+<script>
+
+/* Défilement automatique des messages de la bannière d'accueil */
+(function initialiserDiaporamaAccueil(){
+  const titre=document.getElementById("heroTitre");
+  const surtitre=document.getElementById("heroSurtitre");
+  const description=document.getElementById("heroDescription");
+  const hero=document.querySelector(".hero-diaporama");
+  const points=[...(hero ? hero.querySelectorAll(".hero-indicateurs button") : [])];
+  if(!titre||!surtitre||!description||!hero)return;
+  const diapositives=[
+    {s:"VOTRE BOUTIQUE EN LIGNE",t:"Achetez en ligne sur <strong>VIE ESPOIR MARKETING</strong>",d:"Découvrez nos produits de santé, de bien-être, de beauté et du quotidien. Faites vos achats simplement depuis la Côte d’Ivoire."},
+    {s:"LES NOUVEAUTÉS",t:"Découvrez <strong>nos nouveaux produits</strong>",d:"Parcourez les nouveautés et trouvez facilement les articles qui répondent à vos besoins."},
+    {s:"VOTRE SHOPPING EN TOUTE SIMPLICITÉ",t:"Tout ce qu’il vous faut, <strong>au même endroit</strong>",d:"Explorez les catégories, comparez les produits et commandez facilement depuis votre téléphone."}
+  ];
+  let index=0;
+  function afficher(i){
+    index=i%diapositives.length;
+    hero.classList.add("changement");
+    setTimeout(()=>{
+      const d=diapositives[index];
+      surtitre.textContent=d.s;titre.innerHTML=d.t;description.textContent=d.d;
+      points.forEach((p,n)=>p.classList.toggle("actif",n===index));
+      hero.classList.remove("changement");
+    },220);
+  }
+  points.forEach((p,i)=>p.addEventListener("click",()=>{afficher(i);}));
+  setInterval(()=>afficher(index+1),5500);
+})();
+
+</script>
 </body>
 </html>
