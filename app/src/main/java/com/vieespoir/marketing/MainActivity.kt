@@ -2719,124 +2719,89 @@ private fun afficherProduitsAccueil() {
     )
 
     // ========================================================
-    // 7. REGROUPEMENT PAR CATEGORIE
+    // 7. PRODUITS CLASSES PAR CATEGORIE
+    // CHAQUE CATEGORIE POSSEDE SA PROPRE RANGÉE HORIZONTALE
     // ========================================================
 
-    ajouterTitreSection(
-        "🛍️ TOUTES NOS CATÉGORIES",
-        "Retrouvez tous nos produits par catégorie."
-    )
-
-    val groupes = produitsDisponibles.groupBy { produit ->
-
-        produit.categorie.trim()
-            .ifEmpty {
-                "Autres produits"
-            }
-    }
+    val groupes = produitsDisponibles
+        .groupBy { produit ->
+            produit.categorie.trim().ifEmpty { "Autres produits" }
+        }
+        .toSortedMap(String.CASE_INSENSITIVE_ORDER)
 
     for ((categorie, listeProduits) in groupes) {
 
-        // TITRE CATEGORIE
-
-        val titreCategorie = TextView(this).apply {
-
-            text = "🛍️ " + categorie.replaceFirstChar {
-                if (it.isLowerCase()) {
-                    it.titlecase()
-                } else {
-                    it.toString()
-                }
-            }
-
-            textSize = 20f
-            setTextColor(VERT)
-            typeface = Typeface.DEFAULT_BOLD
-
-            setPadding(
-                dp(4),
-                dp(22),
-                dp(4),
-                dp(10)
-            )
-        }
-
+        // Titre de la catégorie
         zoneProduits.addView(
-            titreCategorie,
+            TextView(this).apply {
+                text = "🛍️ " + categorie.replaceFirstChar {
+                    if (it.isLowerCase()) it.titlecase() else it.toString()
+                }
+                textSize = 20f
+                setTextColor(Color.rgb(82, 8, 120))
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(4), dp(22), dp(4), dp(8))
+            },
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
         )
 
-        // ====================================================
-        // DEUX PRODUITS PAR LIGNE
-        // ====================================================
+        // Petite indication de défilement
+        zoneProduits.addView(
+            texte("Faites glisser pour découvrir les produits  →", 11f, Color.GRAY).apply {
+                setPadding(dp(4), 0, dp(4), dp(5))
+            }
+        )
 
-        for (paire in listeProduits.chunked(2)) {
+        // Une rangée horizontale indépendante pour chaque catégorie
+        val defilementCategorie = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isFillViewport = false
+            clipToPadding = false
+        }
 
-            val rangeeProduits = LinearLayout(this).apply {
+        val ligneCategorie = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.TOP
+            setPadding(dp(3), dp(4), dp(8), dp(12))
+        }
 
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.TOP
-                weightSum = 2f
+        listeProduits.forEach { produit ->
+            val conteneurCarte = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
             }
 
-            for (produit in paire) {
-
-                val carteConteneur = LinearLayout(this).apply {
-
-                    orientation = LinearLayout.VERTICAL
-
-                    setPadding(
-                        dp(4),
-                        dp(4),
-                        dp(4),
-                        dp(8)
-                    )
-                }
-
-                rangeeProduits.addView(
-                    carteConteneur,
-                    LinearLayout.LayoutParams(
-                        0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        1f
-                    )
-                )
-
-                // CARTE PRODUIT EXISTANTE
-
-                ajouterCarteProduit(
-                    parent = carteConteneur,
-                    produit = produit,
-                    compact = true,
-                    afficherVideoCarte = false
-                )
-            }
-
-            // COLONNE VIDE SI PRODUIT UNIQUE
-
-            if (paire.size == 1) {
-
-                rangeeProduits.addView(
-                    View(this),
-                    LinearLayout.LayoutParams(
-                        0,
-                        1,
-                        1f
-                    )
-                )
-            }
-
-            zoneProduits.addView(
-                rangeeProduits,
+            ligneCategorie.addView(
+                conteneurCarte,
                 LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(170),
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                )
+                ).apply {
+                    marginEnd = dp(10)
+                }
+            )
+
+            // Accueil : photos uniquement, jamais de vignette vidéo
+            ajouterCarteProduit(
+                parent = conteneurCarte,
+                produit = produit,
+                compact = true,
+                afficherVideoCarte = false
             )
         }
+
+        defilementCategorie.addView(ligneCategorie)
+
+        zoneProduits.addView(
+            defilementCategorie,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
     }
 }
 
