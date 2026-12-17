@@ -36,6 +36,7 @@ jobs:
         run: gradle assembleDebug
 
       - name: Publier la nouvelle version sur GitHub Releases
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.3.0
