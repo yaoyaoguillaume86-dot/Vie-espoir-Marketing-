@@ -523,6 +523,72 @@ button:hover, .bouton:hover { background:var(--violet-clair); }
   .footer-boutique div { padding:4px 10px; }
 }
 
+
+/* ACCUEIL RECONSTRUIT SELON LA MAQUETTE VALIDÉE — violet, blanc et jaune */
+body{background:#fff;color:#241332}
+.entete-boutique{display:flex;align-items:center;gap:18px;padding:8px 24px;margin:0;min-height:84px;background:linear-gradient(100deg,#350052,#65008d,#8a0aa5);border:0;border-radius:0;box-shadow:0 3px 12px #31064e35}
+.entete-boutique .logo-boutique{flex:0 0 90px;width:90px;height:70px;padding:2px;border:0;border-radius:0;background:transparent}
+.entete-boutique .logo-boutique img{object-fit:contain}
+.entete-boutique .identite-boutique{flex:0 0 260px;min-width:0}
+.entete-boutique h1{font-size:25px;line-height:1;color:#fff;font-weight:900}
+.entete-boutique p{color:#ffe36c;font-size:12px;font-weight:800;margin-top:5px}
+.recherche-entete{flex:1;max-width:none;position:relative;margin:0 12px}
+.recherche-entete input{height:52px;margin:0;border:2px solid #eee4f7;border-radius:28px;padding:12px 55px 12px 20px;font-size:16px}
+.recherche-entete span{right:18px;top:4px;color:#65008d;font-size:32px}
+.actions-entete{gap:12px}
+.actions-entete a{display:flex;flex-direction:column;gap:0;align-items:center;justify-content:center;min-width:72px;padding:5px;color:#fff;font-size:23px}
+.actions-entete a span{font-size:12px}
+.navigation-principale{display:flex;align-items:center;justify-content:space-around;gap:5px;min-height:49px;padding:0 18px;background:linear-gradient(90deg,#4b0870,#72069a);box-shadow:0 3px 8px #31064e20;overflow-x:auto;scrollbar-width:none}
+.navigation-principale::-webkit-scrollbar{display:none}
+.navigation-principale>a{display:flex;align-items:center;justify-content:center;gap:9px;flex:1 0 auto;min-height:49px;padding:0 10px;color:#fff;text-decoration:none;font-size:15px;font-weight:800;white-space:nowrap;border-bottom:4px solid transparent}
+.navigation-principale>a.active,.navigation-principale>a:hover{color:#ffdb35;border-bottom-color:#ffdb35}
+.navigation-principale .espace-pro-details{position:relative;flex:0 0 auto;margin:0;padding:8px 10px;color:#fff;background:transparent}
+.navigation-principale .espace-pro-details summary{color:#fff;white-space:nowrap}
+.navigation-principale .espace-pro-details[open] .espace-pro{position:absolute;z-index:50;right:0;top:35px;width:min(360px,90vw);background:#fff;color:#241332;box-shadow:0 8px 28px #22002f35}
+main{padding:8px 0 18px}
+.layout-boutique{display:block;max-width:1560px;margin:0 auto;padding:0 28px 20px}
+.contenu-boutique{width:100%}
+.hero-boutique{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);min-height:335px;margin:0 0 12px;padding:28px 5%;border-radius:28px;background:radial-gradient(ellipse at 78% 42%,#f7c6e9 0 12%,transparent 37%),linear-gradient(110deg,#f6e9ff 0%,#e9d5f5 54%,#b55cc8 100%);color:#3b0758;box-shadow:0 4px 18px #4b0c721c;overflow:hidden}
+.hero-texte{position:relative;z-index:1;max-width:680px;color:#3b0758}
+.hero-surtitre{color:#7516a5;font-weight:900;letter-spacing:1px}
+.hero-boutique h2{font-size:clamp(34px,4vw,58px);font-style:italic;line-height:1.02;color:#3b0758}
+.hero-boutique h2 strong{display:inline-block;margin-top:7px;padding:4px 14px;color:#fff;background:linear-gradient(90deg,#7516a5,#4b0c72);border-radius:5px}
+.hero-boutique .hero-texte>p:not(.hero-surtitre){font-size:17px;font-weight:700;color:#321442}
+.bouton-hero{padding:14px 24px;background:#ffd21e;color:#321047;font-size:17px}
+.hero-embleme{position:relative;z-index:1}
+.halo-embleme{width:min(100%,255px);border:7px solid #ffd21e;background:radial-gradient(circle,#fff 0 48%,#f5d8ff 49% 100%);box-shadow:0 8px 30px #35005240}
+.produits-hero span{background:#4b0c72}
+.categories-boutique{margin:12px 0 14px;padding:8px 4px}
+.categories-boutique h2{color:#4b0c72;font-size:22px}
+.liste-categories{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:8px 0;border:1px solid #e5dfea;border-radius:18px;box-shadow:0 3px 12px #2d12300c;overflow:hidden}
+.categorie-boutique{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:118px;padding:10px 5px;border:0;border-right:1px solid #eee8f2;border-radius:0;box-shadow:none;background:#fff;color:#21132d;font-size:16px;font-weight:800;text-align:center}
+.categorie-boutique:last-child{border-right:0}
+.categorie-boutique.active{background:#fff;color:#4b0c72;outline:2px solid #ffd21e;outline-offset:-3px}
+.catalogue{margin:12px 0 16px;padding:0;background:transparent;border-radius:0;box-shadow:none}
+.titre-catalogue-ligne{padding:0 3px}
+.catalogue-titre{margin:0 0 10px;color:#4b0c72;font-size:27px}
+.titre-catalogue-ligne a{color:#4b0c72}
+#message{margin:5px 3px;color:#66556f}
+.produits{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;overflow:visible;min-height:0;padding:0;background:transparent}
+.produits .produit{display:block!important;width:100%;min-width:0;min-height:0;padding:8px;background:#fff;border:1px solid #e6dbea;border-radius:13px;box-shadow:0 2px 9px #2d12300d;animation:none}
+.produits .produit img,.produits .galerie-produit img:first-child{height:145px;max-height:145px;background:#fff}
+.produits .galerie-produit{margin:0 0 6px}
+.produits .produit h3{min-height:38px;margin:5px 2px;font-size:14px}
+.produits .prix{color:#b21c39;font-size:18px;font-weight:900}
+.produits .actions{margin-top:8px}
+.produits .actions button{width:100%;padding:9px 6px;background:#7100a0;font-size:13px;font-weight:800}
+.commandes-carrousel,.points-carrousel{display:none!important}
+.grille-produits{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.footer-boutique{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px;padding:18px max(28px,calc((100% - 1500px)/2));background:#f2eef8;color:#21132d;border-radius:18px}
+.footer-boutique div{border-color:#cfc2d9}
+.footer-boutique strong{color:#4b0c72;font-size:16px}
+.footer-boutique span{color:#3b3142;font-size:14px}
+.panier,.commande{border:1px solid #e6dbea;border-radius:15px}
+.panier h2,.commande h2,.commande h3{color:#4b0c72}
+button,.bouton{background:#65008d}
+@media(max-width:1050px){.entete-boutique{flex-wrap:wrap}.entete-boutique .identite-boutique{flex:1 1 200px}.recherche-entete{order:3;flex:1 0 100%;margin:5px 0}.produits{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-boutique{min-height:290px}.liste-categories{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.entete-boutique{gap:8px;padding:8px 12px}.entete-boutique .logo-boutique{flex-basis:58px;width:58px;height:55px}.entete-boutique .identite-boutique{flex:1 1 130px}.entete-boutique h1{font-size:17px}.actions-entete{gap:2px}.actions-entete a{min-width:40px;font-size:18px}.actions-entete a span{display:none}.navigation-principale{justify-content:flex-start;padding:0 8px}.navigation-principale>a{font-size:12px;padding:0 10px}.layout-boutique{padding:0 10px 16px}.hero-boutique{grid-template-columns:1fr;min-height:0;padding:20px 18px;border-radius:18px}.hero-boutique h2{font-size:34px}.hero-boutique .hero-texte>p:not(.hero-surtitre){font-size:14px}.hero-embleme{display:none}.liste-categories{grid-template-columns:repeat(3,minmax(0,1fr))}.categorie-boutique{min-height:90px;font-size:13px}.produits{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.produits .produit img,.produits .galerie-produit img:first-child{height:125px;max-height:125px}.produits .produit h3{font-size:12px}.produits .prix{font-size:15px}.grille-produits{grid-template-columns:repeat(2,minmax(0,1fr))}.footer-boutique{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 0;padding:14px 8px}.footer-boutique div{padding:5px 8px}.footer-boutique strong{font-size:13px}.footer-boutique span{font-size:11px}}
+
 </style>
 </head>
 
@@ -546,20 +612,15 @@ button:hover, .bouton:hover { background:var(--violet-clair); }
 
 <main>
   <div class="layout-boutique">
-    <aside class="barre-laterale" aria-label="Navigation principale">
-      <p class="titre-navigation">MENU PRINCIPAL</p>
-      <nav class="nav-laterale">
-        <a class="active" href="#accueil">🏠 <span>Accueil</span></a>
-        <a href="#sectionsProduits">🛍️ <span>Produits</span></a>
-        <a href="#categoriesBoutique">▦ <span>Catégories</span></a>
-        <a href="#espaceProDetails">👥 <span>Vendeurs</span></a>
-        <a href="#formulaireCommande">📦 <span>Suivi commande</span></a>
-        <a href="#formulaireCommande">💳 <span>Paiements</span></a>
-        <a href="#espaceProDetails">⭐ <span>Abonnements</span></a>
-        <a href="#support">❔ <span>Aide &amp; Support</span></a>
-      </nav>
-
-      <details class="espace-pro-details" id="espaceProDetails">
+  <nav class="navigation-principale" aria-label="Navigation principale">
+    <a class="active" href="#accueil">⌂ <span>Accueil</span></a>
+    <a href="#sectionsProduits">🛒 <span>Produits</span></a>
+    <a href="#espaceProDetails">♧ <span>Vendeurs</span></a>
+    <a href="#formulaireCommande">▣ <span>Suivi commande</span></a>
+    <a href="#espaceProDetails">♙ <span>Devenir vendeur</span></a>
+    <a href="#espaceProDetails">🚚 <span>Devenir livreur</span></a>
+    <a href="#support">ⓘ <span>Aide</span></a>
+          <details class="espace-pro-details" id="espaceProDetails">
         <summary>🔐 Espace professionnel</summary>
         <section class="espace-pro" id="espaceProfessionnel" aria-labelledby="titreEspacePro">
           <h2 id="titreEspacePro">Connexion professionnelle</h2>
@@ -581,8 +642,8 @@ button:hover, .bouton:hover { background:var(--violet-clair); }
           </div>
         </section>
       </details>
-    </aside>
 
+  </nav>
     <div class="contenu-boutique">
       <section class="hero-boutique" id="accueil" aria-label="Bienvenue dans la boutique">
         <div class="hero-texte">
@@ -993,11 +1054,15 @@ function afficherCategoriesBoutique() {
 
   categories.forEach(categorie => {
     filtreCategorie.add(new Option(categorie, categorie));
-    const emoji = categorie.toLowerCase().includes("sant") ? "🌿"
-      : categorie.toLowerCase().includes("parfum") ? "🌸"
-      : categorie.toLowerCase().includes("savon") ? "🧼"
-      : categorie.toLowerCase().includes("cosm") ? "💄"
-      : categorie.toLowerCase().includes("boisson") ? "☕" : "🛍️";
+    const nomNormalise = categorie.toLowerCase();
+    const emoji = nomNormalise.includes("aliment") || nomNormalise.includes("nutrition") ? "🥬"
+      : nomNormalise.includes("mode") || nomNormalise.includes("vetement") ? "👕"
+      : nomNormalise.includes("telephone") || nomNormalise.includes("electron") ? "📱"
+      : nomNormalise.includes("accessoire") ? "🎧"
+      : nomNormalise.includes("maison") ? "🛋️"
+      : nomNormalise.includes("beaute") || nomNormalise.includes("cosm") || nomNormalise.includes("parfum") ? "💄"
+      : nomNormalise.includes("sant") ? "🌿"
+      : nomNormalise.includes("boisson") ? "☕" : "🛍️";
     ajouterCategorie(categorie, emoji, categorie);
   });
 }
