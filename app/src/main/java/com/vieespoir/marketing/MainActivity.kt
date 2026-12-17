@@ -6202,103 +6202,86 @@ private fun chargerImageProduit(
     imageView: ImageView,
     chemin: String
 ) {
-    imageView.tag = chemin
+    val source = chemin.trim()
+    imageView.tag = source
 
-    if (chemin.isBlank()) {
-        imageView.setImageResource(
-            android.R.drawable.ic_menu_gallery
-        )
+    if (source.isBlank()) {
+        imageView.setImageResource(android.R.drawable.ic_menu_gallery)
         return
     }
 
-    imageView.setImageResource(
-        android.R.drawable.ic_menu_gallery
-    )
+    imageView.setImageResource(android.R.drawable.ic_menu_gallery)
 
     Thread {
-        var connexion: HttpURLConnection? = null
+        var bitmap: Bitmap? = null
+        var derniereErreur: Exception? = null
 
-        try {
-            val bitmap: Bitmap? =
-                if (
-                    chemin.startsWith("https://") ||
-                    chemin.startsWith("http://")
+        // Les liens d'images hébergées peuvent répondre lentement ou rediriger.
+        // On réessaie deux fois avant d'afficher le visuel de remplacement.
+        for (tentative in 0..2) {
+            var connexion: HttpURLConnection? = null
+            try {
+                bitmap = if (
+                    source.startsWith("https://", ignoreCase = true) ||
+                    source.startsWith("http://", ignoreCase = true)
                 ) {
-                    connexion = URL(chemin)
-                        .openConnection() as HttpURLConnection
-
-                    connexion.connectTimeout = 15000
-                    connexion.readTimeout = 20000
-                    connexion.connect()
-
-                    if (connexion.responseCode !in 200..299) {
-                        throw Exception(
-                            "Erreur HTTP ${connexion.responseCode}"
-                        )
+                    connexion = (URL(source).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 25000
+                        readTimeout = 30000
+                        instanceFollowRedirects = true
+                        useCaches = true
+                        setRequestProperty("User-Agent", "VieEspoirMarketing/1.6 Android")
+                        setRequestProperty("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
                     }
 
-                    connexion.inputStream.use {
-                        BitmapFactory.decodeStream(it)
+                    val code = connexion.responseCode
+                    if (code !in 200..299) {
+                        throw Exception("Erreur HTTP $code")
                     }
+
+                    connexion.inputStream.use { entree ->
+                        BitmapFactory.decodeStream(entree)
+                    } ?: throw Exception("Image illisible")
                 } else {
-                    val uri = Uri.parse(chemin)
-
+                    val uri = Uri.parse(source)
                     when (uri.scheme) {
-                        "content" -> contentResolver
-                            .openInputStream(uri)
-                            ?.use {
-                                BitmapFactory.decodeStream(it)
-                            }
-
+                        "content" -> contentResolver.openInputStream(uri)?.use {
+                            BitmapFactory.decodeStream(it)
+                        }
                         "file" -> {
                             val fichier = File(uri.path ?: "")
-                            if (fichier.exists()) {
-                                BitmapFactory.decodeFile(
-                                    fichier.absolutePath
-                                )
-                            } else null
+                            if (fichier.exists()) BitmapFactory.decodeFile(fichier.absolutePath) else null
                         }
-
                         else -> {
-                            val fichier = File(chemin)
-                            if (fichier.exists()) {
-                                BitmapFactory.decodeFile(
-                                    fichier.absolutePath
-                                )
-                            } else null
+                            val fichier = File(source)
+                            if (fichier.exists()) BitmapFactory.decodeFile(fichier.absolutePath) else null
                         }
-                    }
+                    } ?: throw Exception("Fichier image introuvable ou inaccessible")
                 }
+                if (bitmap != null) break
+            } catch (e: Exception) {
+                derniereErreur = e
+                if (tentative < 2) {
+                    try { Thread.sleep(450L * (tentative + 1)) } catch (_: InterruptedException) {}
+                }
+            } finally {
+                connexion?.disconnect()
+            }
+        }
 
-            runOnUiThread {
-                if (imageView.tag == chemin) {
-                    if (bitmap != null) {
-                        imageView.setImageBitmap(bitmap)
-                    } else {
-                        imageView.setImageResource(
-                            android.R.drawable.ic_menu_gallery
-                        )
-                    }
+        val imageChargee = bitmap
+        if (imageChargee == null) {
+            android.util.Log.e("IMAGE_PRODUIT", "Impossible de charger : $source", derniereErreur)
+        }
+
+        runOnUiThread {
+            if (imageView.tag == source) {
+                if (imageChargee != null) {
+                    imageView.setImageBitmap(imageChargee)
+                } else {
+                    imageView.setImageResource(android.R.drawable.ic_menu_gallery)
                 }
             }
-
-        } catch (e: Exception) {
-            android.util.Log.e(
-                "IMAGE_PRODUIT",
-                "Erreur de chargement : $chemin",
-                e
-            )
-
-            runOnUiThread {
-                if (imageView.tag == chemin) {
-                    imageView.setImageResource(
-                        android.R.drawable.ic_menu_gallery
-                    )
-                }
-            }
-
-        } finally {
-            connexion?.disconnect()
         }
     }.start()
 }
