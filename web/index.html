@@ -814,7 +814,7 @@ async function enregistrerStatistiqueBoutique(type, details = {}) {
       visitorId: utilisateur.uid,
       sessionId,
       pagePath: window.location.pathname,
-      pageTitle: document.title,
+      title: document.title,
       productId: details.productId || "",
       productName: details.productName || "",
       createdAt: serverTimestamp()
