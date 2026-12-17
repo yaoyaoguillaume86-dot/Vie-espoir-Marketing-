@@ -1111,12 +1111,12 @@ private fun afficherAccueil() {
     fun dp(v: Int) = (v * densite).toInt()
 
     // Identité visuelle premium : ivoire, graphite, émeraude discret et champagne
-    val vertFonce = Color.rgb(28, 48, 40)
-    val vert = Color.rgb(34, 112, 79)
-    val vertClair = Color.rgb(75, 145, 111)
-    val jaune = Color.rgb(201, 164, 92)
+    val vertFonce = Color.rgb(67, 0, 96)
+    val vert = Color.rgb(112, 0, 153)
+    val vertClair = Color.rgb(164, 65, 196)
+    val jaune = Color.rgb(244, 196, 0)
     val gris = Color.rgb(112, 116, 113)
-    val fond = Color.rgb(247, 246, 242)
+    val fond = Color.rgb(250, 247, 253)
 
     root.setPadding(dp(14), dp(12), dp(14), dp(18))
     root.setBackgroundColor(fond)
@@ -1157,7 +1157,7 @@ private fun afficherAccueil() {
         setImageResource(applicationInfo.icon)
         scaleType = ImageView.ScaleType.FIT_CENTER
         setPadding(dp(5), dp(5), dp(5), dp(5))
-        background = fondArrondi(Color.rgb(242, 239, 231), 16)
+        background = fondArrondi(Color.rgb(249, 242, 255), 16)
         layoutParams = LinearLayout.LayoutParams(dp(58), dp(58))
     }
 
@@ -1183,7 +1183,7 @@ private fun afficherAccueil() {
         scaleType = ImageView.ScaleType.FIT_CENTER
         contentDescription = "Logo officiel Vie Espoir Marketing"
         setPadding(dp(3), dp(3), dp(3), dp(3))
-        background = fondArrondi(Color.rgb(242, 239, 231), 14)
+        background = fondArrondi(Color.rgb(249, 242, 255), 14)
         layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)).apply {
             marginStart = dp(10)
         }
@@ -1248,7 +1248,7 @@ val vitrine = android.widget.ViewFlipper(this).apply {
         android.R.anim.fade_out
     )
 
-    background = fondArrondi(Color.rgb(35, 48, 43), 20)
+    background = fondArrondi(Color.rgb(83, 0, 117), 20)
     elevation = dp(4).toFloat()
 }
 
@@ -1271,7 +1271,7 @@ categoriesPublicitaires.forEach { (categorie, listeProduits) ->
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(14), dp(12), dp(14))
-            background = fondArrondi(Color.rgb(35, 48, 43), 12)
+            background = fondArrondi(Color.rgb(83, 0, 117), 12)
         }
     )
 
@@ -1374,7 +1374,7 @@ categoriesPublicitaires.forEach { (categorie, listeProduits) ->
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(10), dp(8), dp(10))
-            setBackgroundColor(Color.rgb(57, 91, 75))
+            setBackgroundColor(Color.rgb(108, 0, 145))
         }
     )
 
@@ -1396,7 +1396,7 @@ if (vitrine.childCount == 0) {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(15), dp(25), dp(15), dp(25))
-            background = fondArrondi(Color.rgb(35, 48, 43), 20)
+            background = fondArrondi(Color.rgb(83, 0, 117), 20)
 
             addView(
                 TextView(this@MainActivity).apply {
@@ -1605,7 +1605,7 @@ handlerVitrine.post(actualiserPoints)
         setPadding(dp(14), dp(15), dp(14), dp(12))
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.rgb(35, 48, 43), Color.rgb(65, 86, 73))
+            intArrayOf(Color.rgb(83, 0, 117), Color.rgb(65, 86, 73))
         ).apply { cornerRadius = dp(18).toFloat() }
     }
 
