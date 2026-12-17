@@ -1207,7 +1207,7 @@ private fun afficherAccueil() {
         setOnClickListener { afficherMenu() }
         layoutParams = LinearLayout.LayoutParams(dp(34), dp(58))
     }
-    nom.text = "VIE ESPOIR\\nMARKETING"
+    nom.text = "VIE ESPOIR\nMARKETING"
     nom.textSize = 18f
     logo.layoutParams = LinearLayout.LayoutParams(dp(62), dp(62))
     logoEnteteDroite.visibility = View.GONE
