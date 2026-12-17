@@ -6647,7 +6647,7 @@ private fun afficherAssistantBoutique() {
         zone.post { zone.fullScroll(View.FOCUS_DOWN) }
     })
 
-    root.addView(boutonMedia("Actualiser le catalogue") {
+    root.addView(boutonVert("Actualiser le catalogue") {
         chargerProduitsFirebase()
         toast("Actualisation du catalogue demandée.")
     })
