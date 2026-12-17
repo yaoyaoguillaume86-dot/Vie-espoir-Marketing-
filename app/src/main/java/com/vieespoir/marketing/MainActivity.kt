@@ -1834,11 +1834,8 @@ root.addView(hero, LinearLayout.LayoutParams(
     pagePrincipaleEspaceVisible = false
     dernierAppuiRetour = 0L
 
-    // ========================================================
-    // 14. DEMARRAGE DU CARROUSEL
-    // ========================================================
-
-    vitrine.startFlipping()
+    // La bannière d'accueil est désormais statique.
+    // Le défilement des rayons produits est géré séparément.
 }
 
 // ========================================================
