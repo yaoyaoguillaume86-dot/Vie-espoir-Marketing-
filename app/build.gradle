@@ -19,14 +19,14 @@ android {
 // ========================================================
 // VIE ESPOIR MARKETING
 // GESTION DES VERSIONS ET MISES A JOUR APK
-// VERSION 1.5.0 - ACCUEIL BOUTIQUE SELON MAQUETTE
+// VERSION 1.6.1 - BOUTIQUE JUMIA / FICHES PRODUITS SHOPIFY
 // ========================================================
     defaultConfig {
         applicationId 'com.vieespoir.marketing'
         minSdk 24
         targetSdk 35
-        versionCode 8
-        versionName '1.6.0'
+        versionCode 9
+        versionName '1.6.1'
     }
 }
 
