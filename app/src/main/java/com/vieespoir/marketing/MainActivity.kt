@@ -1821,7 +1821,7 @@ private fun afficherAccueil() {
 }
 
 // ========================================================
-// FIN ACCUEIL PREMIUM STYLE JUMIA
+// FIN ACCUEIL BOUTIQUE VERSION 1.5.0 - MAQUETTE VERTE
 // VIE ESPOIR MARKETING
 // ========================================================
 
