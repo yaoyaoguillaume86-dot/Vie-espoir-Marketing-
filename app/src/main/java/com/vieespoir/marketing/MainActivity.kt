@@ -8957,6 +8957,18 @@ private fun afficherCommandes() {
                     )
 
                     fun modifierStatut(nouveauStatut: String) {
+                        val transitionsAutorisees = mapOf(
+                            "Nouvelle" to setOf("Confirmée", "Annulée"),
+                            "Confirmée" to setOf("En préparation", "Annulée"),
+                            "En préparation" to setOf("En livraison", "Annulée"),
+                            "En livraison" to setOf("Livrée", "Annulée")
+                        )
+                        val statutActuel = commande.statut.trim()
+                        if (nouveauStatut !in (transitionsAutorisees[statutActuel] ?: emptySet())) {
+                            toast("Cette étape de commande n'est pas autorisée.")
+                            return
+                        }
+
                         db.collection("Commandes")
                             .document(commande.id)
                             .update("statut", nouveauStatut)
@@ -8986,21 +8998,40 @@ private fun afficherCommandes() {
                             }
                     }
 
-                    bloc.addView(boutonVert("✅ Confirmer") {
-                        modifierStatut("Confirmée")
-                    })
-                    bloc.addView(bouton("📦 Préparer") {
-                        modifierStatut("En préparation")
-                    })
-                    bloc.addView(bouton("🚚 En livraison") {
-                        modifierStatut("En livraison")
-                    })
-                    bloc.addView(boutonVert("✅ Livrée") {
-                        modifierStatut("Livrée")
-                    })
-                    bloc.addView(bouton("❌ Annuler") {
-                        modifierStatut("Annulée")
-                    })
+                    when (commande.statut.trim()) {
+                        "Nouvelle" -> {
+                            bloc.addView(boutonVert("✅ Confirmer") {
+                                modifierStatut("Confirmée")
+                            })
+                            bloc.addView(bouton("❌ Annuler") {
+                                modifierStatut("Annulée")
+                            })
+                        }
+                        "Confirmée" -> {
+                            bloc.addView(bouton("📦 Préparer") {
+                                modifierStatut("En préparation")
+                            })
+                            bloc.addView(bouton("❌ Annuler") {
+                                modifierStatut("Annulée")
+                            })
+                        }
+                        "En préparation" -> {
+                            bloc.addView(bouton("🚚 En livraison") {
+                                modifierStatut("En livraison")
+                            })
+                            bloc.addView(bouton("❌ Annuler") {
+                                modifierStatut("Annulée")
+                            })
+                        }
+                        "En livraison" -> {
+                            bloc.addView(boutonVert("✅ Livrée") {
+                                modifierStatut("Livrée")
+                            })
+                            bloc.addView(bouton("❌ Annuler") {
+                                modifierStatut("Annulée")
+                            })
+                        }
+                    }
 
                     if (commande.statut.trim().equals("Livrée", ignoreCase = true)) {
                         bloc.addView(bouton("🗑️ SUPPRIMER CETTE COMMANDE") {
