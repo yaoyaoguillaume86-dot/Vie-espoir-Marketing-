@@ -1120,12 +1120,12 @@ private fun afficherAccueil() {
     val densite = resources.displayMetrics.density
     fun dp(v: Int) = (v * densite).toInt()
 
-    // Identité visuelle premium : ivoire, graphite, émeraude discret et champagne
-    val vertFonce = Color.rgb(55, 8, 83)
-    val vert = Color.rgb(103, 15, 151)
-    val vertClair = Color.rgb(174, 91, 207)
-    val jaune = Color.rgb(255, 209, 45)
-    val gris = Color.rgb(105, 91, 115)
+    // Palette de la maquette : vert profond, vert vif, blanc et jaune.
+    val vertFonce = Color.rgb(0, 76, 32)
+    val vert = Color.rgb(0, 145, 48)
+    val vertClair = Color.rgb(91, 190, 75)
+    val jaune = Color.rgb(255, 215, 0)
+    val gris = Color.rgb(105, 115, 108)
     val fond = Color.WHITE
 
     root.setPadding(dp(14), dp(12), dp(14), dp(18))
@@ -1159,7 +1159,7 @@ private fun afficherAccueil() {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(14), dp(11), dp(14), dp(11))
-        background = fondArrondi(Color.rgb(82, 8, 120), 18)
+        background = fondArrondi(Color.rgb(0, 76, 32), 18)
         elevation = dp(3).toFloat()
     }
 
@@ -1199,9 +1199,36 @@ private fun afficherAccueil() {
         }
     }
 
+    val menuEntete = TextView(this).apply {
+        text = "☰"
+        textSize = 26f
+        gravity = Gravity.CENTER
+        setTextColor(Color.WHITE)
+        setOnClickListener { afficherMenu() }
+        layoutParams = LinearLayout.LayoutParams(dp(34), dp(58))
+    }
+    nom.text = "VIE ESPOIR\\nMARKETING"
+    nom.textSize = 18f
+    logo.layoutParams = LinearLayout.LayoutParams(dp(62), dp(62))
+    logoEnteteDroite.visibility = View.GONE
+    header.addView(menuEntete)
     header.addView(logo)
     header.addView(nom)
-    header.addView(logoEnteteDroite)
+    header.addView(TextView(this).apply {
+        text = "🔔"
+        textSize = 21f
+        gravity = Gravity.CENTER
+        setTextColor(Color.WHITE)
+        layoutParams = LinearLayout.LayoutParams(dp(32), dp(58))
+    })
+    header.addView(TextView(this).apply {
+        text = "🛒"
+        textSize = 21f
+        gravity = Gravity.CENTER
+        setTextColor(Color.WHITE)
+        setOnClickListener { afficherPanier() }
+        layoutParams = LinearLayout.LayoutParams(dp(34), dp(58))
+    })
 
     root.addView(
         header,
@@ -1215,144 +1242,94 @@ private fun afficherAccueil() {
     // 2. SLOGAN
     // ========================================================
 
-    root.addView(
-        texte(
-            "ENSEMBLE POUR UN MEILLEUR AVENIR",
-            13f,
-            jaune
-        ).apply {
-            gravity = Gravity.CENTER
-            typeface = Typeface.create(
-                Typeface.DEFAULT,
-                Typeface.ITALIC
-            )
-            setPadding(0, dp(13), 0, dp(13))
-        }
-    )
+    root.addView(texte("ENSEMBLE POUR UN MEILLEUR AVENIR", 13f, vert).apply {
+        gravity = Gravity.CENTER
+        typeface = Typeface.DEFAULT_BOLD
+        setPadding(0, dp(7), 0, dp(7))
+    })
 
     // ========================================================
-    // BARRE DE RECHERCHE — STYLE BOUTIQUE WEB
-    // ========================================================
-
-    root.addView(
-        texte(
-            "Que recherchez-vous aujourd'hui ?",
-            16f,
-            vertFonce
-        ).apply {
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(3), dp(3), 0, dp(6))
-        }
-    )
-
+    // Recherche compacte intégrée dans une seule ligne.
+    val ligneRecherche = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(12), dp(3), dp(5), dp(3))
+        background = fondArrondi(Color.WHITE, 28, Color.rgb(215, 225, 215))
+    }
     val recherche = EditText(this).apply {
-        hint = "🔎  Rechercher un produit..."
-        textSize = 16f
-        minHeight = dp(46)
+        hint = "Rechercher un produit, une marque..."
+        textSize = 15f
+        minHeight = dp(42)
         setSingleLine(true)
-        setPadding(dp(14), dp(9), dp(14), dp(9))
+        setPadding(dp(8), 0, dp(4), 0)
         setTextColor(Color.DKGRAY)
         setHintTextColor(gris)
-        background = fondArrondi(Color.WHITE, 15, Color.rgb(230, 205, 242))
+        background = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
     }
+    ligneRecherche.addView(recherche, LinearLayout.LayoutParams(0, dp(44), 1f))
+    ligneRecherche.addView(TextView(this).apply {
+        text = "⌕"
+        textSize = 27f
+        gravity = Gravity.CENTER
+        setTextColor(Color.WHITE)
+        background = fondArrondi(vert, 24)
+        setPadding(dp(12), 0, dp(12), 0)
+        setOnClickListener { afficherProduits(recherche.text.toString().trim()) }
+    }, LinearLayout.LayoutParams(dp(48), dp(40)))
+    root.addView(ligneRecherche, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, dp(50)
+    ).apply { bottomMargin = dp(12) })
 
-    root.addView(
-        recherche,
-        LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            bottomMargin = dp(8)
-        }
-    )
+    // Bannière verte compacte, inspirée de la maquette.
+    val hero = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(18), dp(16), dp(18), dp(16))
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.rgb(0, 105, 39), Color.rgb(0, 65, 25), Color.rgb(35, 145, 48))
+        ).apply { cornerRadius = dp(22).toFloat() }
+        elevation = dp(3).toFloat()
+    }
+    hero.addView(TextView(this).apply {
+        text = "PRODUITS SAG7 INTERNATIONAL"
+        textSize = 13f
+        setTextColor(jaune)
+        typeface = Typeface.DEFAULT_BOLD
+    })
+    hero.addView(TextView(this).apply {
+        text = "Santé • Bien-être • Beauté"
+        textSize = 23f
+        setTextColor(Color.WHITE)
+        typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC)
+        setPadding(0, dp(7), 0, dp(5))
+    })
+    hero.addView(TextView(this).apply {
+        text = "Découvrez nos produits et faites vos achats simplement depuis la Côte d’Ivoire."
+        textSize = 14f
+        setTextColor(Color.WHITE)
+        setPadding(0, dp(2), 0, dp(12))
+    })
+    hero.addView(TextView(this).apply {
+        text = "🛒  ACHETER MAINTENANT   ➜"
+        textSize = 15f
+        setTextColor(Color.BLACK)
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        setPadding(dp(18), dp(11), dp(18), dp(11))
+        background = fondArrondi(jaune, 26)
+        setOnClickListener { afficherProduits("") }
+    })
+    root.addView(hero, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+    ).apply { bottomMargin = dp(14) })
 
-    root.addView(
-        boutonVert("🔎 RECHERCHER") {
-            afficherProduits(recherche.text.toString().trim())
-        }.apply {
-            minimumHeight = dp(44)
-            textSize = 14f
-        }
-    )
-
-    // ========================================================
-    
-// ========================================================
-// 3. GRANDE BANNIERE D'ACCUEIL — STYLE DE LA BOUTIQUE WEB
-// ========================================================
-val hero = LinearLayout(this).apply {
-    orientation = LinearLayout.VERTICAL
-    setPadding(dp(18), dp(17), dp(18), dp(16))
-    background = android.graphics.drawable.GradientDrawable(
-        android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        intArrayOf(Color.rgb(250, 225, 250), Color.rgb(220, 174, 231), Color.rgb(180, 91, 199))
-    ).apply { cornerRadius = dp(24).toFloat() }
-    elevation = dp(3).toFloat()
-}
-hero.addView(TextView(this).apply {
-    text = "VOTRE BOUTIQUE EN LIGNE"
-    textSize = 13f
-    setTextColor(Color.rgb(104, 22, 133))
-    typeface = Typeface.DEFAULT_BOLD
-    letterSpacing = 0.08f
-})
-hero.addView(TextView(this).apply {
-    text = "Achetez en ligne\nsur"
-    textSize = 24f
-    setTextColor(Color.rgb(65, 12, 83))
-    typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC)
-    setPadding(0, dp(10), 0, dp(2))
-})
-hero.addView(TextView(this).apply {
-    text = "VIE ESPOIR\nMARKETING"
-    textSize = 22f
-    setTextColor(Color.WHITE)
-    typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC)
-    setPadding(dp(13), dp(8), dp(13), dp(8))
-    background = fondArrondi(Color.rgb(91, 12, 130), 9)
-})
-hero.addView(TextView(this).apply {
-    text = "Découvrez nos produits de santé, de bien-être, de beauté et du quotidien. Faites vos achats simplement depuis la Côte d’Ivoire."
-    textSize = 13f
-    setTextColor(Color.rgb(55, 22, 65))
-    typeface = Typeface.DEFAULT_BOLD
-    setPadding(0, dp(13), 0, dp(12))
-})
-hero.addView(TextView(this).apply {
-    text = "🛒  Voir les produits   ➜"
-    textSize = 15f
-    setTextColor(Color.rgb(69, 12, 91))
-    typeface = Typeface.DEFAULT_BOLD
-    gravity = Gravity.CENTER
-    setPadding(dp(20), dp(14), dp(20), dp(14))
-    background = fondArrondi(Color.rgb(255, 209, 45), 28)
-    setOnClickListener { afficherProduits("") }
-})
-hero.addView(TextView(this).apply {
-    text = "✓ Commande facile    ✓ Livraison en Côte d’Ivoire"
-    textSize = 12f
-    setTextColor(Color.rgb(73, 31, 82))
-    typeface = Typeface.DEFAULT_BOLD
-    setPadding(0, dp(14), 0, 0)
-})
-root.addView(hero, LinearLayout.LayoutParams(
-    ViewGroup.LayoutParams.MATCH_PARENT,
-    ViewGroup.LayoutParams.WRAP_CONTENT
-).apply { bottomMargin = dp(20) })
-
-// 5. CATEGORIES AUTOMATIQUES DEPUIS LES PRODUITS
+    // 5. CATEGORIES AUTOMATIQUES DEPUIS LES PRODUITS
     // ========================================================
 
-    root.addView(
-        texte(
-            "Explorer les catégories",
-            20f,
-            vertFonce
-        ).apply {
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(3), dp(10), 0, dp(12))
-        }
-    )
+    root.addView(texte("▦  Explorer les catégories                         Tout voir  ➜", 19f, vertFonce).apply {
+        typeface = Typeface.DEFAULT_BOLD
+        setPadding(dp(3), dp(8), 0, dp(10))
+    })
 
     val categories = produits
         .map { it.categorie.trim() }
@@ -1380,9 +1357,11 @@ root.addView(hero, LinearLayout.LayoutParams(
 
         val emoji = when {
             categorie.contains("sant", true) -> "🌿"
+            categorie.contains("bien", true) -> "🌼"
             categorie.contains("parfum", true) -> "🌸"
             categorie.contains("savon", true) -> "🧼"
             categorie.contains("cosm", true) -> "💄"
+            categorie.contains("aliment", true) -> "🍽️"
             categorie.contains("boisson", true) -> "☕"
             else -> "🛍️"
         }
@@ -1442,11 +1421,11 @@ root.addView(hero, LinearLayout.LayoutParams(
 
         root.addView(
             TextView(this).apply {
-                text = titre
-                textSize = 19f
-                setTextColor(Color.WHITE)
+                text = "$titre     Tout voir  ➜"
+                textSize = 18f
+                setTextColor(vertFonce)
                 typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(3), dp(22), dp(3), dp(5))
+                setPadding(dp(3), dp(18), dp(3), dp(5))
             }
         )
 
@@ -1681,7 +1660,7 @@ root.addView(hero, LinearLayout.LayoutParams(
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         setPadding(dp(12), dp(22), dp(12), dp(22))
-        background = fondArrondi(Color.rgb(250, 244, 253), 15)
+        background = fondArrondi(Color.rgb(240, 249, 241), 15)
     }
 
     footer.addView(
@@ -1792,17 +1771,17 @@ root.addView(hero, LinearLayout.LayoutParams(
         afficherAccueil()
     }, true)
 
-    boutonNavigation("☰", "Menu", {
-        afficherMenu()
+    boutonNavigation("▦", "Catégories", {
+        afficherProduits("")
     })
-
-    boutonNavigation("👤", "Mon compte", {
-        // Connexion, création de compte et profil sont regroupés ici.
-        afficherCompte()
+    boutonNavigation("♡", "Favoris", {
+        afficherProduits("")
     })
-
     boutonNavigation("🛒", "Panier", {
         afficherPanier()
+    })
+    boutonNavigation("👤", "Mon compte", {
+        afficherCompte()
     })
 
     // ========================================================
