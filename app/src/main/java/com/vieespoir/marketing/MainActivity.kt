@@ -1535,12 +1535,17 @@ private fun afficherAccueil() {
                         gravity = Gravity.CENTER
                     }, LinearLayout.LayoutParams(dp(32), dp(34)))
                     bandeauCategorie.addView(TextView(this).apply {
-                        text = categorie.uppercase()
+                        text = "   ${categorie.uppercase()}   "
                         textSize = 15f
                         setTextColor(Color.WHITE)
                         typeface = Typeface.DEFAULT_BOLD
                         maxLines = 1
-                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        isSingleLine = true
+                        ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
+                        marqueeRepeatLimit = -1
+                        isSelected = true
+                        isFocusable = true
+                        isFocusableInTouchMode = true
                     }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                     bandeauCategorie.addView(TextView(this).apply {
                         text = "${articles.size} produit(s)  ›"
@@ -1551,8 +1556,8 @@ private fun afficherAccueil() {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = dp(16); bottomMargin = dp(7) })
                     val rangeeCategorie = ajouterRangeeProduits(articles)
+                    // Les produits restent en défilement manuel ; seul le titre du bandeau vert défile.
                     root.addView(rangeeCategorie)
-                    activerDefilementAutomatique(rangeeCategorie)
                 }
             }
 
