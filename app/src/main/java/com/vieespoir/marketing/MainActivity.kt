@@ -603,7 +603,7 @@ override fun onCreate(savedInstanceState: Bundle?) {
         adminConnecte = utilisateurFirebase.uid == "1kpZWN50IHhvz4y4OxS60MVjckx1"
     }
     val brouillonAjoutActif = prefs.getBoolean("brouillon_ajout_actif", false)
-    if (brouillonAjoutActif && utilisateurFirebase != null) {
+    if (brouillonAjoutActif) {
         afficherAjouterProduit(restaurerBrouillon = true)
     } else {
         afficherAccueil()
