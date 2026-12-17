@@ -9786,7 +9786,7 @@ private fun afficherCommandesAAttribuer(vendeurId: String, vendeurNom: String, d
             root.removeView(attente)
             val pending = result.documents.filter { doc ->
                 val state = doc.getString("statut") ?: "Nouvelle"
-                state != "Livrée" && state != "Annulée" && state != "Attribuée au livreur"
+                state == "En préparation"
             }
             if (pending.isEmpty()) root.addView(texte("Aucune commande à attribuer.", 15f))
             pending.forEach { order ->
@@ -9816,9 +9816,8 @@ private fun afficherCommandesAAttribuer(vendeurId: String, vendeurNom: String, d
                         }
 
                         val statutCommande = commandeActuelle.getString("statut") ?: "Nouvelle"
-                        if (statutCommande == "Livrée" || statutCommande == "Annulée" ||
-                            statutCommande == "Attribuée au livreur") {
-                            throw IllegalStateException("Cette commande n'est plus disponible.")
+                        if (statutCommande != "En préparation") {
+                            throw IllegalStateException("La commande doit être en préparation avant son attribution au livreur.")
                         }
 
                         val roleLivreur = (
