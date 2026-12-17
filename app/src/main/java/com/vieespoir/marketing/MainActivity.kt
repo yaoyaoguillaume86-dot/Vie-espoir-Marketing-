@@ -1332,13 +1332,36 @@ private fun afficherAccueil() {
             maxLines = 2
         })
         articles.forEach { article ->
+            // Photo réelle du produit dans la bannière verte, comme sur la maquette.
+            // On affiche uniquement une photo, jamais la vidéo ni les détails/prix.
+            val vignetteProduit = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(92)
+                ).apply {
+                    topMargin = dp(7)
+                }
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = "Photo de ${article.nom}"
+                setBackgroundColor(Color.WHITE)
+            }
+            val photoArticle = article.images.firstOrNull { it.isNotBlank() }
+            if (!photoArticle.isNullOrBlank()) {
+                chargerImageProduit(vignetteProduit, photoArticle)
+            } else {
+                vignetteProduit.setImageResource(android.R.drawable.ic_menu_gallery)
+            }
+            blocFamille.addView(vignetteProduit)
+
             blocFamille.addView(TextView(this).apply {
-                text = "• ${article.nom}"
+                text = article.nom
                 textSize = 13f
                 setTextColor(Color.DKGRAY)
-                maxLines = 1
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setPadding(dp(2), dp(4), 0, 0)
+                setPadding(dp(2), dp(4), 0, dp(2))
             })
         }
         ligneFamilles.addView(blocFamille, LinearLayout.LayoutParams(
