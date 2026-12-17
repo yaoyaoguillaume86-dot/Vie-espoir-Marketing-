@@ -301,7 +301,13 @@ data class Produit(
     var videoUrl: String = "",
 
     // Image miniature de la vidéo
-    var videoMiniature: String = ""
+    var videoMiniature: String = "",
+
+    // Informations commerciales facultatives (compatibles avec les anciens produits)
+    var prixPromotionnel: String = "",
+    var marque: String = "",
+    var reference: String = "",
+    var variantes: String = ""
 )
 
 
@@ -1929,6 +1935,18 @@ private fun chargerProduitsFirebase() {
                 val description =
                     donnees["description"]?.toString() ?: ""
 
+                val prixPromotionnel =
+                    donnees["prixPromotionnel"]?.toString() ?: ""
+
+                val marque =
+                    donnees["marque"]?.toString() ?: ""
+
+                val reference =
+                    donnees["reference"]?.toString() ?: ""
+
+                val variantes =
+                    donnees["variantes"]?.toString() ?: ""
+
                 val vendeur =
                     donnees["vendeur"]?.toString() ?: ""
 
@@ -1961,6 +1979,10 @@ private fun chargerProduitsFirebase() {
                     images = images,
                     videoUrl = donnees["videoUrl"]?.toString() ?: "",
                     videoMiniature = donnees["videoMiniature"]?.toString() ?: "",
+                    prixPromotionnel = prixPromotionnel,
+                    marque = marque,
+                    reference = reference,
+                    variantes = variantes,
                     vendeur = vendeur,
                     entreprise = entreprise,
                     vendeurId = vendeurId,
@@ -2433,7 +2455,7 @@ private fun ajouterCarteProduit(
     produit: Produit,
     compact: Boolean = false,
     vitrine: Boolean = false,
-    afficherVideoCarte: Boolean = true
+    afficherVideoCarte: Boolean = false
 ) {
     val densite = resources.displayMetrics.density
 
@@ -5042,10 +5064,60 @@ private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
     }
 
     val root = layoutBase()
+    val densiteFormulaire = resources.displayMetrics.density
+    fun dpFormulaire(v: Int) = (v * densiteFormulaire).toInt()
 
-    root.addView(
-        titre("Ajouter un produit")
-    )
+    root.setPadding(dpFormulaire(16), dpFormulaire(12), dpFormulaire(16), dpFormulaire(24))
+    root.setBackgroundColor(Color.rgb(246, 248, 246))
+
+    fun sectionShopify(texteSection: String) {
+        root.addView(TextView(this).apply {
+            text = texteSection
+            textSize = 15f
+            setTextColor(Color.rgb(0, 76, 32))
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dpFormulaire(2), dpFormulaire(18), dpFormulaire(2), dpFormulaire(7))
+        })
+    }
+
+    fun styliserChampShopify(champ: EditText) {
+        champ.textSize = 15f
+        champ.setTextColor(Color.rgb(35, 45, 38))
+        champ.setHintTextColor(Color.rgb(125, 135, 128))
+        champ.setPadding(dpFormulaire(14), dpFormulaire(13), dpFormulaire(14), dpFormulaire(13))
+        champ.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(Color.WHITE)
+            cornerRadius = dpFormulaire(12).toFloat()
+            setStroke(dpFormulaire(1), Color.rgb(218, 228, 220))
+        }
+        champ.setSingleLine(champ.minLines <= 1)
+        champ.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dpFormulaire(9) }
+    }
+
+    val enteteShopify = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dpFormulaire(16), dpFormulaire(15), dpFormulaire(16), dpFormulaire(15))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(Color.rgb(0, 76, 32))
+            cornerRadius = dpFormulaire(16).toFloat()
+        }
+    }
+    enteteShopify.addView(TextView(this).apply {
+        text = "NOUVEAU PRODUIT"
+        textSize = 19f
+        setTextColor(Color.WHITE)
+        typeface = Typeface.DEFAULT_BOLD
+    })
+    enteteShopify.addView(TextView(this).apply {
+        text = "Présentez votre article et préparez sa mise en vente."
+        textSize = 13f
+        setTextColor(Color.rgb(225, 245, 229))
+    })
+    root.addView(enteteShopify)
+    sectionShopify("1. Informations du produit")
 
     // ====================================================
     // NOM DU PRODUIT
@@ -5064,6 +5136,7 @@ private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
         }
         override fun afterTextChanged(s: android.text.Editable?) {}
     })
+    styliserChampShopify(champNom)
     root.addView(champNom)
 
     // ====================================================
@@ -5083,7 +5156,22 @@ private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
         }
         override fun afterTextChanged(s: android.text.Editable?) {}
     })
-    root.addView(champPrix)
+    styliserChampShopify(champPrix)
+
+    val champPrixPromotionnel = EditText(this).apply {
+        hint = "Prix promotionnel (FCFA) – facultatif"
+        inputType = InputType.TYPE_CLASS_NUMBER
+    }
+    if (restaurerBrouillon) champPrixPromotionnel.setText(prefs.getString("brouillon_prix_promo", "") ?: "")
+    champPrixPromotionnel.addTextChangedListener(object : android.text.TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            prefs.edit().putString("brouillon_prix_promo", s?.toString() ?: "").apply()
+        }
+        override fun afterTextChanged(s: android.text.Editable?) {}
+    })
+    styliserChampShopify(champPrixPromotionnel)
+    root.addView(champPrixPromotionnel)
 
     // ====================================================
     // CATEGORIE
@@ -5102,7 +5190,39 @@ private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
         }
         override fun afterTextChanged(s: android.text.Editable?) {}
     })
+    styliserChampShopify(champCategorie)
     root.addView(champCategorie)
+
+    sectionShopify("2. Marque et référence")
+    val champMarque = EditText(this).apply {
+        hint = "Marque (facultatif)"
+        inputType = InputType.TYPE_CLASS_TEXT
+    }
+    if (restaurerBrouillon) champMarque.setText(prefs.getString("brouillon_marque", "") ?: "")
+    champMarque.addTextChangedListener(object : android.text.TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            prefs.edit().putString("brouillon_marque", s?.toString() ?: "").apply()
+        }
+        override fun afterTextChanged(s: android.text.Editable?) {}
+    })
+    styliserChampShopify(champMarque)
+    root.addView(champMarque)
+
+    val champReference = EditText(this).apply {
+        hint = "Référence / SKU (facultatif)"
+        inputType = InputType.TYPE_CLASS_TEXT
+    }
+    if (restaurerBrouillon) champReference.setText(prefs.getString("brouillon_reference", "") ?: "")
+    champReference.addTextChangedListener(object : android.text.TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            prefs.edit().putString("brouillon_reference", s?.toString() ?: "").apply()
+        }
+        override fun afterTextChanged(s: android.text.Editable?) {}
+    })
+    styliserChampShopify(champReference)
+    root.addView(champReference)
 
     // ====================================================
     // STOCK
@@ -5121,6 +5241,8 @@ private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
         }
         override fun afterTextChanged(s: android.text.Editable?) {}
     })
+    sectionShopify("3. Stock et description")
+    styliserChampShopify(champStock)
     root.addView(champStock)
 
     // ====================================================
@@ -5143,10 +5265,29 @@ private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
         }
         override fun afterTextChanged(s: android.text.Editable?) {}
     })
+    styliserChampShopify(champDescription)
     root.addView(champDescription)
 
-    // PHOTOS ET VIDÉO DU PRODUIT
-    root.addView(titre("Photos et vidéo du produit"))
+    val champVariantes = EditText(this).apply {
+        hint = "Variantes facultatives : taille, couleur, format..."
+        minLines = 2
+        gravity = Gravity.TOP
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+    }
+    if (restaurerBrouillon) champVariantes.setText(prefs.getString("brouillon_variantes", "") ?: "")
+    champVariantes.addTextChangedListener(object : android.text.TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            prefs.edit().putString("brouillon_variantes", s?.toString() ?: "").apply()
+        }
+        override fun afterTextChanged(s: android.text.Editable?) {}
+    })
+    styliserChampShopify(champVariantes)
+    champVariantes.minLines = 2
+    root.addView(champVariantes)
+
+    sectionShopify("4. Photos et vidéo")
+    root.addView(titre("Ajoutez des photos du produit. La vidéo sera visible dans sa galerie."))
     root.addView(boutonVert("📷 Prendre une photo") { ouvrirCamera() })
     root.addView(boutonVert("🖼️ Choisir une ou plusieurs photos") { ouvrirGalerieMultiple() })
     galeriePhotos = LinearLayout(this).apply {
@@ -5271,7 +5412,11 @@ private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
                 images = imagesProduit.toMutableList(),
                 vendeur = nomVendeur,
                 entreprise = nomEntreprise,
-                vendeurId = uidVendeur
+                vendeurId = uidVendeur,
+                prixPromotionnel = champPrixPromotionnel.text.toString().trim(),
+                marque = champMarque.text.toString().trim(),
+                reference = champReference.text.toString().trim(),
+                variantes = champVariantes.text.toString().trim()
             )
 
             // Envoyer les photos puis enregistrer dans Firestore.
@@ -5302,6 +5447,10 @@ private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
                         "id" to nouveauProduit.id,
                         "nom" to nouveauProduit.nom,
                         "prix" to nouveauProduit.prix,
+                        "prixPromotionnel" to nouveauProduit.prixPromotionnel,
+                        "marque" to nouveauProduit.marque,
+                        "reference" to nouveauProduit.reference,
+                        "variantes" to nouveauProduit.variantes,
                         "categorie" to nouveauProduit.categorie,
                         "stock" to nouveauProduit.stock,
                         "description" to nouveauProduit.description,
@@ -7546,6 +7695,10 @@ private fun afficherMesProduitsVendeur() {
             "id" to produit.id,
             "nom" to produit.nom,
             "prix" to produit.prix,
+            "prixPromotionnel" to produit.prixPromotionnel,
+            "marque" to produit.marque,
+            "reference" to produit.reference,
+            "variantes" to produit.variantes,
             "categorie" to produit.categorie,
             "stock" to produit.stock,
             "description" to produit.description,
