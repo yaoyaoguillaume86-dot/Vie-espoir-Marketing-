@@ -19,6 +19,7 @@ android {
 // ========================================================
 // VIE ESPOIR MARKETING
 // GESTION DES VERSIONS ET MISES A JOUR APK
+// VERSION 1.5.0 - ACCUEIL BOUTIQUE SELON MAQUETTE
 // ========================================================
     defaultConfig {
         applicationId 'com.vieespoir.marketing'
