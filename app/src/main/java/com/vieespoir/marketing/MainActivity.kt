@@ -5120,6 +5120,10 @@ private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
             .putString("brouillon_categorie", "")
             .putString("brouillon_stock", "")
             .putString("brouillon_description", "")
+            .putString("brouillon_prix_promo", "")
+            .putString("brouillon_marque", "")
+            .putString("brouillon_reference", "")
+            .putString("brouillon_variantes", "")
             .putString("brouillon_images", "[]")
             .putString("brouillon_video", "")
             .putString("brouillon_video_miniature", "")
@@ -5424,6 +5428,15 @@ private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
 
             if ((prixProduit.toLongOrNull() ?: 0L) <= 0L) {
                 toast("Saisissez un prix valide")
+                return@boutonVert
+            }
+
+            val prixPromoSaisi = champPrixPromotionnel.text.toString().trim()
+            if (prixPromoSaisi.isNotEmpty() &&
+                ((prixPromoSaisi.toLongOrNull() ?: 0L) <= 0L ||
+                 prixPromoSaisi.toLong() >= prixProduit.toLong())
+            ) {
+                toast("Le prix promotionnel doit être inférieur au prix normal")
                 return@boutonVert
             }
 
