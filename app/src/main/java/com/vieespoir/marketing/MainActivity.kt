@@ -5622,7 +5622,7 @@ private fun afficherAjouterProduit() {
                 elements.add("Variantes disponibles : ${it.joinToString(", ")}.")
             }
         elements.add("Contactez le vendeur pour obtenir des renseignements complémentaires.")
-        val proposition = elements.joinToString("\\n\\n")
+        val proposition = elements.joinToString("\n\n")
 
         if (champDescription.text.toString().isNotBlank()) {
             AlertDialog.Builder(this)
