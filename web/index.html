@@ -423,20 +423,25 @@ button, .bouton { background:#08632e; border-radius:10px; }
 }
 .compteur-produits { color:#fff !important; }
 .rail-produits {
-  display:grid !important;
-  grid-auto-flow:column !important;
-  grid-auto-columns: minmax(150px, 42%) !important;
+  display:flex !important;
+  flex-flow:row nowrap !important;
+  align-items:stretch !important;
   gap:10px !important;
+  width:100% !important;
   overflow-x:auto !important;
   overflow-y:hidden !important;
-  padding: 3px 2px 12px !important;
+  padding:3px 2px 12px !important;
   scroll-snap-type:x mandatory !important;
   overscroll-behavior-x:contain !important;
   scrollbar-width:none !important;
+  -webkit-overflow-scrolling:touch !important;
 }
 .rail-produits::-webkit-scrollbar { display:none !important; }
-.rail-produits .produit {
+.rail-produits > .produit {
+  flex:0 0 clamp(150px,42%,220px) !important;
+  width:auto !important;
   min-width:0 !important;
+  max-width:220px !important;
   scroll-snap-align:start !important;
   border:1px solid #eadff0 !important;
   border-radius:16px !important;
@@ -449,7 +454,7 @@ button, .bouton { background:#08632e; border-radius:10px; }
   background:#fff !important;
 }
 @media(min-width:651px) {
-  .rail-produits { grid-auto-columns:minmax(170px,22%) !important; }
+  .rail-produits > .produit { flex-basis:clamp(170px,22%,260px) !important; max-width:260px !important; }
 }
 
 /* IDENTITE DE LA MAQUETTE BOUTIQUE VIOLET, BLANC ET JAUNE */
