@@ -1365,8 +1365,8 @@ private fun afficherAccueil() {
             })
         }
         ligneFamilles.addView(blocFamille, LinearLayout.LayoutParams(
-            dp(190), ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { marginEnd = dp(10) })
+            dp(250), ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { marginEnd = dp(12) })
     }
 
     if (famillesProduits.isEmpty()) {
@@ -1384,6 +1384,43 @@ private fun afficherAccueil() {
         addView(ligneFamilles)
     }
     hero.addView(defilementFamilles)
+
+    // Défilement automatique des FAMILLES dans une seule bannière verte.
+    // Chaque carte contient les photos et les noms de sa catégorie.
+    val gestionnaireFamilles = Handler(Looper.getMainLooper())
+    var pauseDefilementFamilles = false
+    val animationFamilles = object : Runnable {
+        override fun run() {
+            if (!defilementFamilles.isAttachedToWindow) return
+            if (!pauseDefilementFamilles) {
+                val contenu = defilementFamilles.getChildAt(0)
+                if (contenu != null) {
+                    val limite = (contenu.width - defilementFamilles.width).coerceAtLeast(0)
+                    if (limite > dp(2)) {
+                        if (defilementFamilles.scrollX >= limite - dp(2)) {
+                            defilementFamilles.smoothScrollTo(0, 0)
+                        } else {
+                            defilementFamilles.smoothScrollBy(dp(1), 0)
+                        }
+                    }
+                }
+            }
+            gestionnaireFamilles.postDelayed(this, 45L)
+        }
+    }
+    defilementFamilles.setOnTouchListener { _, evenement ->
+        when (evenement.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN,
+            android.view.MotionEvent.ACTION_MOVE -> pauseDefilementFamilles = true
+            android.view.MotionEvent.ACTION_UP,
+            android.view.MotionEvent.ACTION_CANCEL -> pauseDefilementFamilles = false
+        }
+        false
+    }
+    defilementFamilles.post {
+        gestionnaireFamilles.postDelayed(animationFamilles, 1000L)
+    }
+
     root.addView(hero, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
     ).apply { bottomMargin = dp(16) })
