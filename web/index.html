@@ -628,6 +628,16 @@ button,.bouton{background:#65008d}
 }
 
 
+.navigation-bas .lien-panier-bas {position:relative;}
+.badge-panier-bas {
+ position:absolute;top:1px;left:calc(50% + 7px);min-width:19px;height:19px;
+ padding:0 5px;display:inline-flex;align-items:center;justify-content:center;
+ border-radius:999px;background:#e62d35;color:#fff;font-size:11px;
+ font-style:normal;font-weight:800;line-height:19px;box-shadow:0 1px 4px rgba(0,0,0,.2);
+}
+.badge-panier-bas[hidden]{display:none!important;}
+.rail-produits{scroll-behavior:auto;}
+
 /* Correctifs visuels prioritaires pour les petits écrans */
 @media(max-width:900px){
   .navigation-bas{display:grid!important;position:fixed!important;z-index:99999!important;left:0!important;right:0!important;bottom:0!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;visibility:visible!important;opacity:1!important;transform:none!important}
@@ -1512,6 +1522,42 @@ function afficherSectionsProduits() {
     section.append(entete, rail);
     zoneSectionsProduits.appendChild(section);
   });
+
+  demarrerDefilementCategories();
+}
+
+// ==============================================
+// DEFILEMENT AUTOMATIQUE DES PRODUITS PAR CATEGORIE
+// ==============================================
+const minuteriesRailsCategories = new Map();
+
+function arreterDefilementCategories() {
+  minuteriesRailsCategories.forEach(minuterie => clearInterval(minuterie));
+  minuteriesRailsCategories.clear();
+}
+
+function demarrerDefilementCategories() {
+  arreterDefilementCategories();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  zoneSectionsProduits.querySelectorAll(".rail-produits").forEach(rail => {
+    if (rail.scrollWidth <= rail.clientWidth + 8) return;
+    const minuterie = setInterval(() => {
+      if (rail.matches(":hover") || rail.dataset.pauseDefilement === "true") return;
+      const maximum = rail.scrollWidth - rail.clientWidth;
+      if (rail.scrollLeft >= maximum - 3) {
+        rail.scrollTo({left:0,behavior:"smooth"});
+      } else {
+        rail.scrollLeft += 1;
+      }
+    }, 28);
+    rail.addEventListener("touchstart", () => {rail.dataset.pauseDefilement="true";}, {passive:true});
+    rail.addEventListener("touchend", () => {
+      setTimeout(() => {rail.dataset.pauseDefilement="false";},1800);
+    }, {passive:true});
+    rail.addEventListener("mouseenter", () => {rail.dataset.pauseDefilement="true";});
+    rail.addEventListener("mouseleave", () => {rail.dataset.pauseDefilement="false";});
+    minuteriesRailsCategories.set(rail,minuterie);
+  });
 }
 
 // ==============================================
@@ -2033,6 +2079,15 @@ function afficherPanier() {
   totalZone.textContent =
     "Total : " + total.toLocaleString("fr-FR") +
     " F CFA";
+
+  const quantiteTotale = panier.reduce((somme, article) =>
+    somme + Math.max(0, Number(article.quantite) || 0), 0);
+  const badgePanier = document.getElementById("badgePanierBas");
+  if (badgePanier) {
+    badgePanier.textContent = String(quantiteTotale);
+    badgePanier.hidden = quantiteTotale === 0;
+    badgePanier.setAttribute("aria-label", quantiteTotale + (quantiteTotale > 1 ? " articles dans le panier" : " article dans le panier"));
+  }
 
   boutonCommander.disabled =
     panier.length === 0;
@@ -3207,7 +3262,7 @@ chargerProduits();
   <a href="#accueil"><b>⌂</b><span>Accueil</span></a>
   <a href="#navigation-principale"><b>☰</b><span>Menu</span></a>
   <a href="#favorisBoutique"><b>♡</b><span>Favoris</span></a>
-  <a href="#panierBoutique"><b>🛒</b><span>Panier</span></a>
+  <a href="#panierBoutique" class="lien-panier-bas"><b>🛒</b><span>Panier</span><i class="badge-panier-bas" id="badgePanierBas" aria-live="polite" hidden>0</i></a>
   <a href="#espaceProDetails"><b>♙</b><span>Compte</span></a>
 </nav>
 <script>
