@@ -1280,155 +1280,90 @@ private fun afficherAccueil() {
         ViewGroup.LayoutParams.MATCH_PARENT, dp(50)
     ).apply { bottomMargin = dp(12) })
 
-    // Bannière verte compacte, inspirée de la maquette.
+    // BANNIERE VERTE : REGROUPEMENT DES PRODUITS PAR FAMILLE
+    // Chaque famille affiche seulement son nom et les noms des produits.
     val hero = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(18), dp(16), dp(18), dp(16))
+        setPadding(dp(14), dp(14), dp(14), dp(14))
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
             intArrayOf(Color.rgb(0, 105, 39), Color.rgb(0, 65, 25), Color.rgb(35, 145, 48))
-        ).apply { cornerRadius = dp(22).toFloat() }
+        ).apply { cornerRadius = dp(20).toFloat() }
         elevation = dp(3).toFloat()
     }
     hero.addView(TextView(this).apply {
-        text = "PRODUITS SAG7 INTERNATIONAL"
-        textSize = 13f
+        text = "NOS PRODUITS REGROUPÉS PAR FAMILLE"
+        textSize = 16f
         setTextColor(jaune)
         typeface = Typeface.DEFAULT_BOLD
+        setPadding(dp(2), 0, 0, dp(10))
     })
-    hero.addView(TextView(this).apply {
-        text = "Santé • Bien-être • Beauté"
-        textSize = 23f
-        setTextColor(Color.WHITE)
-        typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC)
-        setPadding(0, dp(7), 0, dp(5))
-    })
-    hero.addView(TextView(this).apply {
-        text = "Découvrez nos produits et faites vos achats simplement depuis la Côte d’Ivoire."
-        textSize = 14f
-        setTextColor(Color.WHITE)
-        setPadding(0, dp(2), 0, dp(12))
-    })
-    hero.addView(TextView(this).apply {
-        text = "🛒  ACHETER MAINTENANT   ➜"
-        textSize = 15f
-        setTextColor(Color.BLACK)
-        typeface = Typeface.DEFAULT_BOLD
-        gravity = Gravity.CENTER
-        setPadding(dp(18), dp(11), dp(18), dp(11))
-        background = fondArrondi(jaune, 26)
-        setOnClickListener { afficherProduits("") }
-    })
+
+    val famillesProduits = produits
+        .filter { it.actif }
+        .groupBy { it.categorie.trim().ifEmpty { "Autres produits" } }
+        .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+
+    val ligneFamilles = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.TOP
+    }
+
+    famillesProduits.forEach { (famille, articles) ->
+        val blocFamille = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = fondArrondi(Color.WHITE, 14)
+            isClickable = true
+            setOnClickListener { afficherProduits(famille) }
+        }
+        blocFamille.addView(TextView(this).apply {
+            text = when {
+                famille.contains("aliment", true) -> "🥗  $famille"
+                famille.contains("parfum", true) -> "🌸  $famille"
+                famille.contains("cosm", true) -> "💄  $famille"
+                famille.contains("savon", true) -> "🧼  $famille"
+                famille.contains("boisson", true) -> "☕  $famille"
+                else -> "🛍️  $famille"
+            }
+            textSize = 14f
+            setTextColor(vertFonce)
+            typeface = Typeface.DEFAULT_BOLD
+            maxLines = 2
+        })
+        articles.forEach { article ->
+            blocFamille.addView(TextView(this).apply {
+                text = "• ${article.nom}"
+                textSize = 13f
+                setTextColor(Color.DKGRAY)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(dp(2), dp(4), 0, 0)
+            })
+        }
+        ligneFamilles.addView(blocFamille, LinearLayout.LayoutParams(
+            dp(190), ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { marginEnd = dp(10) })
+    }
+
+    if (famillesProduits.isEmpty()) {
+        ligneFamilles.addView(TextView(this).apply {
+            text = "Les familles de produits apparaîtront ici."
+            textSize = 13f
+            setTextColor(Color.WHITE)
+        })
+    }
+
+    val defilementFamilles = android.widget.HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        overScrollMode = View.OVER_SCROLL_NEVER
+        clipToPadding = false
+        addView(ligneFamilles)
+    }
+    hero.addView(defilementFamilles)
     root.addView(hero, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-    ).apply { bottomMargin = dp(14) })
-
-    // 5. CATEGORIES AUTOMATIQUES DEPUIS LES PRODUITS
-    // ========================================================
-
-    val titreCategories = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(3), dp(8), dp(3), dp(10))
-    }
-    titreCategories.addView(
-        texte("▦  Explorer les catégories", 18f, vertFonce).apply {
-            typeface = Typeface.DEFAULT_BOLD
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-        },
-        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-    )
-    titreCategories.addView(
-        texte("Tout voir  ➜", 14f, vertFonce).apply {
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER_VERTICAL
-        }
-    )
-    root.addView(titreCategories)
-
-    val categories = produits
-        .map { it.categorie.trim() }
-        .filter { it.isNotEmpty() }
-        .distinct()
-        .sorted()
-
-    val zoneCategories = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-    }
-
-    categories.forEach { categorie ->
-
-        val bloc = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(12), dp(13), dp(12), dp(13))
-            background = fondArrondi(Color.WHITE, 16, Color.rgb(230, 205, 242))
-            elevation = dp(3).toFloat()
-
-            setOnClickListener {
-                afficherProduits(categorie)
-            }
-        }
-
-        val emoji = when {
-            categorie.contains("sant", true) -> "🌿"
-            categorie.contains("bien", true) -> "🌼"
-            categorie.contains("parfum", true) -> "🌸"
-            categorie.contains("savon", true) -> "🧼"
-            categorie.contains("cosm", true) -> "💄"
-            categorie.contains("aliment", true) -> "🍽️"
-            categorie.contains("boisson", true) -> "☕"
-            else -> "🛍️"
-        }
-
-        bloc.addView(
-            texte(emoji, 27f, vert)
-        )
-
-        bloc.addView(
-            texte(categorie, 12f, vertFonce).apply {
-                gravity = Gravity.CENTER
-                typeface = Typeface.DEFAULT_BOLD
-                maxLines = 2
-            }
-        )
-
-        zoneCategories.addView(
-            bloc,
-            LinearLayout.LayoutParams(
-                dp(115),
-                dp(105)
-            ).apply {
-                marginEnd = dp(10)
-            }
-        )
-    }
-
-    if (categories.isEmpty()) {
-        zoneCategories.addView(
-            texte(
-                "Nos catégories apparaîtront automatiquement.",
-                13f,
-                gris
-            )
-        )
-    }
-
-    val scrollCategories = android.widget.HorizontalScrollView(this).apply {
-        isHorizontalScrollBarEnabled = false
-        addView(zoneCategories)
-    }
-
-    root.addView(
-        scrollCategories,
-        LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            bottomMargin = dp(20)
-        }
-    )
+    ).apply { bottomMargin = dp(16) })
 
     // OUTIL : TITRE DE SECTION
     // ========================================================
