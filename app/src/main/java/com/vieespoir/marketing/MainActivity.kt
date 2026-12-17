@@ -1237,20 +1237,20 @@ private fun afficherAccueil() {
     root.addView(
         texte(
             "Que recherchez-vous aujourd'hui ?",
-            17f,
+            16f,
             vertFonce
         ).apply {
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(3), dp(5), 0, dp(10))
+            setPadding(dp(3), dp(3), 0, dp(6))
         }
     )
 
     val recherche = EditText(this).apply {
         hint = "🔎  Rechercher un produit..."
         textSize = 16f
-        minHeight = dp(52)
+        minHeight = dp(46)
         setSingleLine(true)
-        setPadding(dp(15), dp(13), dp(15), dp(13))
+        setPadding(dp(14), dp(9), dp(14), dp(9))
         setTextColor(Color.DKGRAY)
         setHintTextColor(gris)
         background = fondArrondi(Color.WHITE, 15, Color.rgb(230, 205, 242))
@@ -1269,6 +1269,9 @@ private fun afficherAccueil() {
     root.addView(
         boutonVert("🔎 RECHERCHER") {
             afficherProduits(recherche.text.toString().trim())
+        }.apply {
+            minimumHeight = dp(44)
+            textSize = 14f
         }
     )
 
@@ -1279,7 +1282,7 @@ private fun afficherAccueil() {
 // ========================================================
 val hero = LinearLayout(this).apply {
     orientation = LinearLayout.VERTICAL
-    setPadding(dp(20), dp(24), dp(20), dp(22))
+    setPadding(dp(18), dp(17), dp(18), dp(16))
     background = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
         intArrayOf(Color.rgb(250, 225, 250), Color.rgb(220, 174, 231), Color.rgb(180, 91, 199))
@@ -1295,14 +1298,14 @@ hero.addView(TextView(this).apply {
 })
 hero.addView(TextView(this).apply {
     text = "Achetez en ligne\nsur"
-    textSize = 29f
+    textSize = 24f
     setTextColor(Color.rgb(65, 12, 83))
     typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC)
     setPadding(0, dp(10), 0, dp(2))
 })
 hero.addView(TextView(this).apply {
     text = "VIE ESPOIR\nMARKETING"
-    textSize = 27f
+    textSize = 22f
     setTextColor(Color.WHITE)
     typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC)
     setPadding(dp(13), dp(8), dp(13), dp(8))
@@ -1310,14 +1313,14 @@ hero.addView(TextView(this).apply {
 })
 hero.addView(TextView(this).apply {
     text = "Découvrez nos produits de santé, de bien-être, de beauté et du quotidien. Faites vos achats simplement depuis la Côte d’Ivoire."
-    textSize = 15f
+    textSize = 13f
     setTextColor(Color.rgb(55, 22, 65))
     typeface = Typeface.DEFAULT_BOLD
     setPadding(0, dp(13), 0, dp(12))
 })
 hero.addView(TextView(this).apply {
     text = "🛒  Voir les produits   ➜"
-    textSize = 17f
+    textSize = 15f
     setTextColor(Color.rgb(69, 12, 91))
     typeface = Typeface.DEFAULT_BOLD
     gravity = Gravity.CENTER
@@ -1485,7 +1488,7 @@ root.addView(hero, LinearLayout.LayoutParams(
             rangee.addView(
                 conteneur,
                 LinearLayout.LayoutParams(
-                    dp(225),
+                    dp(175),
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
                     marginEnd = dp(10)
