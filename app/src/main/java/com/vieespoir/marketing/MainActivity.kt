@@ -2684,43 +2684,9 @@ private fun afficherProduitsAccueil() {
     }
 
     // ========================================================
-    // 4. CARROUSEL AUTOMATIQUE
-    // ========================================================
-
-    ajouterCarrouselAccueil(
-        zoneProduits,
-        produitsDisponibles
-    )
-
-    // ========================================================
-    // 5. PRODUITS A DECOUVRIR
-    // ========================================================
-
-    ajouterTitreSection(
-        "🔥 NOS PRODUITS À DÉCOUVRIR",
-        "Retrouvez une sélection de notre boutique."
-    )
-
-    ajouterRangeeHorizontale(
-        produitsDisponibles.take(8)
-    )
-
-    // ========================================================
-    // 6. NOUVELLES SELECTIONS
-    // ========================================================
-
-    ajouterTitreSection(
-        "✨ AUTRES PRODUITS",
-        "Découvrez encore plus de produits."
-    )
-
-    ajouterRangeeHorizontale(
-        produitsDisponibles.reversed().take(8)
-    )
-
-    // ========================================================
-    // 7. PRODUITS CLASSES PAR CATEGORIE
-    // CHAQUE CATEGORIE POSSEDE SA PROPRE RANGÉE HORIZONTALE
+    // 4. PRODUITS CLASSES PAR CATEGORIE
+    // Chaque catégorie possède sa propre rangée horizontale.
+    // Aucun mélange ni doublon de produits entre les catégories.
     // ========================================================
 
     val groupes = produitsDisponibles
