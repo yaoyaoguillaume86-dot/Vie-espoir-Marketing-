@@ -1230,8 +1230,7 @@ private fun afficherAccueil() {
         }
     )
 
-    
-=======================
+    // ========================================================
     // BARRE DE RECHERCHE — STYLE BOUTIQUE WEB
     // ========================================================
 
@@ -1338,74 +1337,7 @@ root.addView(hero, LinearLayout.LayoutParams(
     ViewGroup.LayoutParams.WRAP_CONTENT
 ).apply { bottomMargin = dp(20) })
 
-// ========================================================
-// 4. INDICATEURS DES CATEGORIES
-// ========================================================
-
-val points = LinearLayout(this).apply {
-    orientation = LinearLayout.HORIZONTAL
-    gravity = Gravity.CENTER
-    setPadding(0, dp(7), 0, dp(15))
-}
-
-val indicateurs = ArrayList<TextView>()
-
-repeat(vitrine.childCount) { index ->
-
-    val point = TextView(this).apply {
-        text = "●"
-        textSize = 13f
-
-        setTextColor(
-            if (index == 0) vert else Color.LTGRAY
-        )
-
-        setPadding(dp(5), 0, dp(5), 0)
-    }
-
-    indicateurs.add(point)
-    points.addView(point)
-}
-
-root.addView(points)
-
-// MISE A JOUR DES INDICATEURS
-
-vitrine.setOnClickListener {
-    if (vitrine.childCount > 0) {
-        afficherProduits(categoriesPublicitaires
-            .getOrNull(vitrine.displayedChild)
-            ?.first ?: "")
-    }
-}
-
-val handlerVitrine = android.os.Handler(
-    android.os.Looper.getMainLooper()
-)
-
-val actualiserPoints = object : Runnable {
-
-    override fun run() {
-
-        indicateurs.forEachIndexed { index, point ->
-
-            point.setTextColor(
-                if (index == vitrine.displayedChild) {
-                    vert
-                } else {
-                    Color.LTGRAY
-                }
-            )
-        }
-
-        handlerVitrine.postDelayed(this, 500)
-    }
-}
-
-handlerVitrine.post(actualiserPoints)
-
-    // ========================================================
-    // 5. CATEGORIES AUTOMATIQUES DEPUIS LES PRODUITS
+// 5. CATEGORIES AUTOMATIQUES DEPUIS LES PRODUITS
     // ========================================================
 
     root.addView(
