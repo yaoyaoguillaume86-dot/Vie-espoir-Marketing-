@@ -948,6 +948,7 @@ import {
   getFirestore,
   collection,
   getDocs,
+  onSnapshot,
   getDoc,
   addDoc,
   doc,
@@ -1061,6 +1062,8 @@ let produitAvisActuel = null;
 let administrateurAvis = false;
 
 let produits = [];
+let arretEcouteProduits = null;
+let premierInstantaneProduits = true;
 let panier = [];
 let commandeEnCours = false;
 
@@ -1702,6 +1705,21 @@ async function chargerProduits() {
     afficherProduits();
     afficherSectionsProduits();
     afficherFavoris();
+
+    // Mise à jour automatique dès qu'un produit est ajouté ou modifié dans Firestore.
+    if (!arretEcouteProduits) {
+      arretEcouteProduits = onSnapshot(
+        collection(db, "Produits"),
+        () => {
+          if (premierInstantaneProduits) {
+            premierInstantaneProduits = false;
+            return;
+          }
+          chargerProduits();
+        },
+        erreurEcoute => console.error("Suivi des nouveaux produits indisponible :", erreurEcoute)
+      );
+    }
 
     const produitPartage = new URLSearchParams(window.location.search).get("produit");
     if (produitPartage) {
