@@ -609,10 +609,19 @@ button,.bouton{background:#65008d}
  .rail-produits .produit{padding:8px}
  .rail-produits .produit img{height:135px}
  .section-liste-produits{margin-bottom:18px}
- .navigation-bas{position:fixed;z-index:10000;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e7ddec;box-shadow:0 -4px 18px rgba(49,6,78,.12)}
- .navigation-bas a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;color:#4b0c72;text-decoration:none;font-size:11px;font-weight:800}
+ .navigation-bas{position:fixed;z-index:10000;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:7px 4px calc(7px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e7ddec;box-shadow:0 -4px 18px rgba(49,6,78,.12)}
+ .navigation-bas a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;color:#4b0c72;text-decoration:none;font-size:10px;font-weight:800}
  .navigation-bas a b{font-size:21px;line-height:1}
- .navigation-bas a:active{color:#9a22c3}
+ .navigation-bas a:active,.navigation-bas a.actif{color:#9a22c3}
+ .navigation-bas a.actif b{color:#9a22c3}
+ .actions-produit-compactes{display:flex;align-items:center;gap:7px;margin-top:8px}
+ .actions-produit-compactes button{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;padding:0;border-radius:50%;font-size:16px;background:#f4edf8;color:#4b0c72;border:1px solid #eadcf2}
+ .actions-produit-compactes button.partager-compact{background:#f1f5fa;color:#385b82;border-color:#dce6f2}
+ .actions-produit-compactes button.favori-actif{background:#fff0f2;color:#d92755;border-color:#f5c8d2}
+ .section-favoris{margin:20px 0;padding:15px;border:1px solid #eadcf2;border-radius:16px;background:#fff}
+ .section-favoris h2{margin:0 0 12px;color:#4b0c72;font-size:20px}
+ .section-favoris .rail-produits{grid-auto-columns:minmax(145px,44%)}
+ .favoris-vide{margin:0;color:#75677e;font-size:13px}
 }
 @media(min-width:651px){
  .rail-produits{grid-auto-columns:minmax(190px,23%)}
@@ -637,7 +646,7 @@ button,.bouton{background:#65008d}
 </header>
 
 <main>
-  <nav class="navigation-principale" aria-label="Navigation principale">
+  <nav class="navigation-principale" id="navigation-principale" aria-label="Navigation principale">
     <a class="active" href="#accueil">⌂ <span>Accueil</span></a>
     <a href="#sectionsProduits">🛒 <span>Produits</span></a>
     <a href="#espaceProDetails">♧ <span>Vendeurs</span></a>
@@ -713,6 +722,8 @@ button,.bouton{background:#65008d}
       <section id="sectionsProduits" class="sections-produits" aria-label="Catalogue complet des produits">
         <p class="info">Chargement du catalogue...</p>
       </section>
+
+      <section class="section-favoris" id="favorisBoutique" aria-label="Mes produits favoris"><h2>♡ Mes favoris</h2><div id="listeFavoris" class="rail-produits"><p class="favoris-vide">Vous n’avez pas encore ajouté de favoris.</p></div></section>
 
       <section class="panier" id="panierBoutique">
         <h2>🛒 Mon panier</h2>
@@ -1072,6 +1083,7 @@ function afficherCategoriesBoutique() {
       afficherCategoriesBoutique();
       afficherProduits();
       afficherSectionsProduits();
+      afficherFavoris();
     });
     categoriesBoutique.appendChild(boutonCategorie);
   };
@@ -1271,18 +1283,22 @@ function afficherProduits() {
     bouton.addEventListener("click", () => ajouterAuPanier(produit));
 
     const actionsProduit = document.createElement("div");
-    actionsProduit.className = "actions";
+    actionsProduit.className = "actions-produit-compactes";
+    const boutonFavori = creerBoutonFavori(produit);
     const boutonAvis = document.createElement("button");
     boutonAvis.type = "button";
-    boutonAvis.textContent = "⭐ Avis clients";
-    boutonAvis.style.background = "#52675a";
+    boutonAvis.textContent = "★";
+    boutonAvis.title = "Lire les avis clients";
+    boutonAvis.setAttribute("aria-label", "Lire les avis clients");
     boutonAvis.addEventListener("click", () => ouvrirAvisProduit(produit));
     const boutonPartager = document.createElement("button");
     boutonPartager.type = "button";
-    boutonPartager.textContent = "↗ Partager";
-    boutonPartager.style.background = "#2874a6";
+    boutonPartager.className = "partager-compact";
+    boutonPartager.textContent = "↗";
+    boutonPartager.title = "Partager ce produit";
+    boutonPartager.setAttribute("aria-label", "Partager ce produit");
     boutonPartager.addEventListener("click", () => partagerProduitBoutique(produit));
-    actionsProduit.append(bouton, boutonAvis, boutonPartager);
+    actionsProduit.append(bouton, boutonFavori, boutonAvis, boutonPartager);
     carte.append(galerie, nom, description, prix, stock, actionsProduit);
     carte.id = "produit-" + produit.id;
     zone.appendChild(carte);
@@ -1314,6 +1330,54 @@ function afficherProduits() {
   demarrerCarrouselWeb();
 }
 
+
+// ==============================================
+ // FAVORIS — conservés sur cet appareil
+ // ==============================================
+ const CLE_FAVORIS_VEM = "vem_favoris_produits";
+ let idsFavoris = [];
+ try { idsFavoris = JSON.parse(localStorage.getItem(CLE_FAVORIS_VEM) || "[]"); } catch (_) { idsFavoris = []; }
+ if (!Array.isArray(idsFavoris)) idsFavoris = [];
+
+ function enregistrerFavoris() {
+   try { localStorage.setItem(CLE_FAVORIS_VEM, JSON.stringify(idsFavoris)); } catch (erreur) { console.warn("Sauvegarde des favoris impossible", erreur); }
+ }
+
+ function creerBoutonFavori(produit) {
+   const bouton = document.createElement("button");
+   bouton.type = "button";
+   const actif = idsFavoris.includes(String(produit.id));
+   bouton.className = actif ? "favori-actif" : "";
+   bouton.textContent = actif ? "♥" : "♡";
+   bouton.title = actif ? "Retirer des favoris" : "Ajouter aux favoris";
+   bouton.setAttribute("aria-label", bouton.title);
+   bouton.addEventListener("click", () => {
+     const id = String(produit.id);
+     idsFavoris = idsFavoris.includes(id) ? idsFavoris.filter(x => x !== id) : [...idsFavoris, id];
+     enregistrerFavoris();
+     bouton.classList.toggle("favori-actif", idsFavoris.includes(id));
+     bouton.textContent = idsFavoris.includes(id) ? "♥" : "♡";
+     bouton.title = idsFavoris.includes(id) ? "Retirer des favoris" : "Ajouter aux favoris";
+     bouton.setAttribute("aria-label", bouton.title);
+     afficherFavoris();
+   });
+   return bouton;
+ }
+
+ function afficherFavoris() {
+   const zoneFavoris = document.getElementById("listeFavoris");
+   if (!zoneFavoris) return;
+   zoneFavoris.replaceChildren();
+   const selection = produits.filter(p => idsFavoris.includes(String(p.id)));
+   if (!selection.length) {
+     const vide = document.createElement("p");
+     vide.className = "favoris-vide";
+     vide.textContent = "Vous n’avez pas encore ajouté de favoris.";
+     zoneFavoris.appendChild(vide);
+     return;
+   }
+   selection.forEach(p => zoneFavoris.appendChild(creerCarteCatalogue(p)));
+ }
 
 // ==============================================
 // CATALOGUE SOUS LE CARROUSEL - STYLE APPLICATION
@@ -1373,13 +1437,16 @@ function creerCarteCatalogue(produit) {
   boutonAvis.addEventListener("click", () => ouvrirAvisProduit(produit));
 
   const actions = document.createElement("div");
-  actions.className = "actions";
+  actions.className = "actions-produit-compactes";
+  const boutonFavori = creerBoutonFavori(produit);
   const boutonPartager = document.createElement("button");
   boutonPartager.type = "button";
-  boutonPartager.textContent = "↗ Partager";
-  boutonPartager.style.background = "#2874a6";
+  boutonPartager.className = "partager-compact";
+  boutonPartager.textContent = "↗";
+  boutonPartager.title = "Partager ce produit";
+  boutonPartager.setAttribute("aria-label", "Partager ce produit");
   boutonPartager.addEventListener("click", () => partagerProduitBoutique(produit));
-  actions.append(bouton, boutonAvis, boutonPartager);
+  actions.append(bouton, boutonFavori, boutonAvis, boutonPartager);
   carte.append(image, nom, description, prix, stock, actions);
   return carte;
 }
@@ -1487,6 +1554,7 @@ async function chargerProduits() {
     afficherCategoriesBoutique();
     afficherProduits();
     afficherSectionsProduits();
+    afficherFavoris();
 
     const produitPartage = new URLSearchParams(window.location.search).get("produit");
     if (produitPartage) {
@@ -3118,9 +3186,10 @@ chargerProduits();
 
 <nav class="navigation-bas" aria-label="Navigation rapide">
   <a href="#accueil"><b>⌂</b><span>Accueil</span></a>
-  <a href="#sectionsProduits"><b>▦</b><span>Produits</span></a>
+  <a href="#navigation-principale"><b>☰</b><span>Menu</span></a>
+  <a href="#favorisBoutique"><b>♡</b><span>Favoris</span></a>
   <a href="#panierBoutique"><b>🛒</b><span>Panier</span></a>
-  <a href="#espaceProDetails"><b>👤</b><span>Compte</span></a>
+  <a href="#espaceProDetails"><b>♙</b><span>Compte</span></a>
 </nav>
 <script>
 
