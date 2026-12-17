@@ -4908,6 +4908,15 @@ private fun enregistrerCommandeEnLigne(
             "telephone" to telephone,
             "adresse" to adresse,
             "produit" to listeProduits,
+            "produits" to articles.map { article ->
+                hashMapOf<String, Any>(
+                    "produitId" to article.produitId,
+                    "nom" to article.nom,
+                    "prix" to article.prix,
+                    "quantite" to article.quantite,
+                    "sousTotal" to article.prix.toLong() * article.quantite.toLong()
+                )
+            },
             "montant" to montant.toString(),
             "paiement" to paiement,
             "statut" to "Nouvelle",
