@@ -19,14 +19,14 @@ android {
 // ========================================================
 // VIE ESPOIR MARKETING
 // GESTION DES VERSIONS ET MISES A JOUR APK
-// VERSION 1.6.2 - AMELIORATION CHARGEMENT PHOTOS
+// VERSION 1.6.3 - DEFILEMENT CATEGORIES UNIQUEMENT
 // ========================================================
     defaultConfig {
         applicationId 'com.vieespoir.marketing'
         minSdk 24
         targetSdk 35
-        versionCode 10
-        versionName '1.6.2'
+        versionCode 11
+        versionName '1.6.3'
     }
 }
 
