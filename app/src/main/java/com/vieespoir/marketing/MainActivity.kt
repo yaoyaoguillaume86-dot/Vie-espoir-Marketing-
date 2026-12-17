@@ -8668,9 +8668,14 @@ private fun activerAbonnementVendeur(
         }
 
         val montant = (demande.get("montant") as? Number)?.toLong()
+        val moyenPaiement = demande.getString("moyenPaiement")
 
         if (montant != montantAttendu) {
             throw Exception("Montant du paiement incorrect")
+        }
+
+        if (moyenPaiement !in setOf("ORANGE_WAVE", "MTN")) {
+            throw Exception("Moyen de paiement non reconnu")
         }
 
         transaction.update(
@@ -8728,6 +8733,11 @@ private fun enregistrerDemandeAbonnement(
 
     if (mois !in 1..3) {
         toast("Durée d'abonnement invalide")
+        return
+    }
+
+    if (moyenPaiement !in setOf("ORANGE_WAVE", "MTN")) {
+        toast("Moyen de paiement non reconnu")
         return
     }
 
@@ -9546,7 +9556,9 @@ private fun activerAbonnementLivreur(demandeId: String, livreurId: String) {
         if (demande.getString("typeCompte") != "livreur" ||
             demande.getString("livreurId") != livreurId ||
             demande.getString("statut") != "en_attente" ||
-            (demande.get("montant") as? Number)?.toLong() != 3000L) {
+            (demande.get("formuleMois") as? Number)?.toInt() != 1 ||
+            (demande.get("montant") as? Number)?.toLong() != 3000L ||
+            demande.getString("moyenPaiement") !in setOf("ORANGE_WAVE", "MTN")) {
             throw Exception("Demande de paiement invalide ou déjà traitée")
         }
         transaction.update(compteRef, mapOf(
