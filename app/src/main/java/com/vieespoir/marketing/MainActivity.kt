@@ -1331,39 +1331,43 @@ private fun afficherAccueil() {
             typeface = Typeface.DEFAULT_BOLD
             maxLines = 2
         })
+        val rangeePhotosFamille = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.TOP
+        }
         articles.forEach { article ->
-            // Photo réelle du produit dans la bannière verte, comme sur la maquette.
-            // On affiche uniquement une photo, jamais la vidéo ni les détails/prix.
-            val vignetteProduit = ImageView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    dp(92)
-                ).apply {
-                    topMargin = dp(7)
-                }
+            // Une vignette par produit, côte à côte dans la même famille.
+            val vignette = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(4), dp(6), dp(4), dp(2))
+            }
+            val image = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(94), dp(82))
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 contentDescription = "Photo de ${article.nom}"
                 setBackgroundColor(Color.WHITE)
             }
-            val photoArticle = article.images.firstOrNull { it.isNotBlank() }
-            if (!photoArticle.isNullOrBlank()) {
-                chargerImageProduit(vignetteProduit, photoArticle)
+            val photo = article.images.firstOrNull { it.isNotBlank() }
+            if (!photo.isNullOrBlank()) {
+                chargerImageProduit(image, photo)
             } else {
-                vignetteProduit.setImageResource(android.R.drawable.ic_menu_gallery)
+                image.setImageResource(android.R.drawable.ic_menu_gallery)
             }
-            blocFamille.addView(vignetteProduit)
-
-            blocFamille.addView(TextView(this).apply {
+            vignette.addView(image)
+            vignette.addView(TextView(this).apply {
                 text = article.nom
-                textSize = 13f
+                textSize = 12f
                 setTextColor(Color.DKGRAY)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setPadding(dp(2), dp(4), 0, dp(2))
-            })
+                setPadding(0, dp(4), 0, 0)
+            }, LinearLayout.LayoutParams(dp(94), ViewGroup.LayoutParams.WRAP_CONTENT))
+            rangeePhotosFamille.addView(vignette)
         }
+        blocFamille.addView(rangeePhotosFamille)
         ligneFamilles.addView(blocFamille, LinearLayout.LayoutParams(
             dp(250), ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { marginEnd = dp(12) })
