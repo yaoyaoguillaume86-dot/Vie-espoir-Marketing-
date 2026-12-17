@@ -531,9 +531,6 @@ private val MULTI_GALLERY_REQUEST = 102
 // ADMINISTRATEUR  
 // ========================================================  
 
-private val ADMIN_EMAIL = "admin@vieespoir.com"  
-private val ADMIN_PASSWORD = "VieEspoirAdmin2026"  
-
 private var adminConnecte = false  
 
 // ========================================================  
