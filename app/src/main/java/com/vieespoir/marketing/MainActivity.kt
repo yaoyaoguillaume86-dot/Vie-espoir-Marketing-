@@ -7749,9 +7749,29 @@ private fun afficherEspaceVendeur() {
 
             if (!profil.valide) {
                 toast("Votre compte vendeur est en attente de validation.")
-            } else {
-                toast("Bienvenue dans votre espace vendeur.")
+
+                // Un vendeur non validé ne doit pas accéder aux outils de vente.
+                val ecranAttente = layoutBase()
+                ecranAttente.addView(titre("⏳ COMPTE VENDEUR EN ATTENTE"))
+                ecranAttente.addView(texte(
+                    "Bonjour ${profil.nom},\n\n" +
+                    "Votre demande de création de boutique a bien été enregistrée. " +
+                    "L'administrateur doit valider votre compte avant l'accès à la publication des produits, " +
+                    "aux commandes et aux outils de gestion.\n\n" +
+                    "Vous pouvez revenir vérifier votre statut après validation.",
+                    16f, VERT
+                ))
+                ecranAttente.addView(boutonVert("🔄 Vérifier mon statut") {
+                    afficherEspaceVendeur()
+                })
+                ecranAttente.addView(bouton("🚪 Se déconnecter") {
+                    deconnecter()
+                })
+                setContentView(scroll(ecranAttente))
+                return@addOnSuccessListener
             }
+
+            toast("Bienvenue dans votre espace vendeur.")
             rendreUiEspaceVendeur(profil)
         }
         .addOnFailureListener { erreur ->
