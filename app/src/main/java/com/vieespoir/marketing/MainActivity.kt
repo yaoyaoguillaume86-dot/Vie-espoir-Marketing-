@@ -1535,15 +1535,15 @@ private fun afficherAccueil() {
     // ========================================================
     if (produitsVisibles.isNotEmpty()) {
         ajouterTitreAccueil("🔥", "Produits vedettes") { afficherProduits("") }
-        val vedettes = produitsVisibles.sortedBy { produit ->
-            when {
-                produit.nom.contains("Super7", true) -> 0
-                produit.nom.contains("M7", true) -> 1
-                produit.nom.contains("Women7", true) -> 2
-                produit.nom.contains("Timoc", true) -> 3
-                else -> 4
-            }
-        }.take(8)
+        // Présenter plusieurs familles/catégories : ne pas privilégier
+        // Super7, M7, Women7 ou Timoc. On alterne les produits des rayons.
+        val groupesVedettes = produitsVisibles
+            .groupBy { it.famille.trim().ifEmpty { it.categorie.trim().ifEmpty { "Autres" } } }
+            .values
+            .toList()
+        val vedettes = (0 until 8)
+            .flatMap { index -> groupesVedettes.mapNotNull { groupe -> groupe.getOrNull(index) } }
+            .take(8)
         val ligneVedettes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         vedettes.forEach { produit ->
             val cadre = LinearLayout(this).apply {
