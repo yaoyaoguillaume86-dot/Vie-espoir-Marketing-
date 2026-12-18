@@ -405,7 +405,8 @@ button, .bouton { background:#08632e; border-radius:10px; }
 /* ACCUEIL CATALOGUE PAR CATEGORIES — MEME PRESENTATION QUE L'APPLICATION */
 @media(max-width:650px) {
   .categories-boutique { display:none !important; }
-  .catalogue { display:none !important; }
+  /* Le bandeau vert des groupes reste visible sur téléphone. */
+  .catalogue { display:block !important; }
 }
 .section-liste-produits {
   margin: 0 0 22px !important;
@@ -756,6 +757,11 @@ body { padding-bottom: 88px !important; }
 .produits .compteur-groupe-banniere { margin:9px 0 0; color:#42634e; text-align:center; font-size:12px; }
 .produits:has(.groupe-banniere) { min-height:0; }
 .produits:has(.groupe-banniere) .groupe-banniere { min-height:0; }
+/* Le bandeau contient des diapositives de groupes, pas une grille de cartes. */
+.produits:has(.groupe-banniere) { display:block !important; }
+.produits:has(.groupe-banniere) .groupe-banniere { display:none !important; }
+.produits:has(.groupe-banniere) .groupe-banniere.active { display:block !important; }
+
 
 </style>
 </head>
