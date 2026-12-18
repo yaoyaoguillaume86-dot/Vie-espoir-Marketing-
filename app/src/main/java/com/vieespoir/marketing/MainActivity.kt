@@ -1275,7 +1275,7 @@ private fun afficherAccueil() {
     }
     ligneRecherche.addView(recherche, LinearLayout.LayoutParams(0, dp(44), 1f))
     ligneRecherche.addView(TextView(this).apply {
-        text = "⌕"
+        text = "📷"
         textSize = 27f
         gravity = Gravity.CENTER
         setTextColor(Color.WHITE)
@@ -1421,11 +1421,149 @@ private fun afficherAccueil() {
     }
 
     // ========================================================
+    // 4. BANNIERE DE MARQUE ET SERVICES
+    // Structure reprise de la maquette approuvée.
+    // ========================================================
+    val produitsVisibles = produits.filter { it.actif }
+
+    val banniere = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(12), dp(12), dp(12), dp(12))
+        background = fondArrondi(Color.rgb(0, 105, 38), 20)
+        elevation = dp(2).toFloat()
+    }
+    val lionBanniere = ImageView(this).apply {
+        setImageResource(R.drawable.logo_lion_dore)
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        layoutParams = LinearLayout.LayoutParams(dp(108), dp(118))
+    }
+    banniere.addView(lionBanniere)
+    val texteBanniere = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+    texteBanniere.addView(texte("Produits de santé", 20f, Color.WHITE).apply {
+        typeface = Typeface.DEFAULT_BOLD
+    })
+    texteBanniere.addView(texte("& bien-être", 21f, jaune).apply {
+        typeface = Typeface.DEFAULT_BOLD
+    })
+    texteBanniere.addView(texte("✓ Naturels\n✓ Efficaces\n✓ Approuvés", 13f, Color.WHITE).apply {
+        setPadding(0, dp(7), 0, 0)
+    })
+    banniere.addView(texteBanniere, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    banniere.setOnClickListener { afficherProduits("") }
+    root.addView(banniere, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, dp(142)
+    ).apply { topMargin = dp(8); bottomMargin = dp(10) })
+
+    val services = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        setPadding(0, dp(7), 0, dp(7))
+    }
+    listOf("🚚\nLivraison rapide", "🛡️\nPaiement sécurisé", "↩\nRetour facile", "🎧\nAssistance 24h/7").forEach { libelle ->
+        services.addView(texte(libelle, 10f, vertFonce).apply {
+            gravity = Gravity.CENTER
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(3), dp(7), dp(3), dp(7))
+            background = fondArrondi(Color.rgb(241, 249, 242), 12)
+        }, LinearLayout.LayoutParams(0, dp(56), 1f).apply {
+            marginEnd = dp(4)
+        })
+    }
+    root.addView(services)
+
+    // ========================================================
+    // 5. CATEGORIES EN PETITES TUILES HORIZONTALES
+    // ========================================================
+    fun ajouterTitreAccueil(icone: String, libelle: String, action: () -> Unit) {
+        val ligne = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2), dp(15), dp(2), dp(8))
+        }
+        ligne.addView(texte("$icone  $libelle", 18f, Color.BLACK).apply {
+            typeface = Typeface.DEFAULT_BOLD
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        ligne.addView(texte("Tout voir ➜", 13f, vertFonce).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            setOnClickListener { action() }
+        })
+        root.addView(ligne)
+    }
+
+    ajouterTitreAccueil("▱", "Nos Catégories") { afficherProduits("") }
+    val categoriesAccueil = listOf(
+        "Santé & Bien-être" to "🌿",
+        "Cosmétiques & Soins" to "🧴",
+        "Alimentation & Nutrition" to "🥗",
+        "Parfums" to "🌸",
+        "Savons" to "🧼",
+        "Autres" to "•••"
+    )
+    val rangeeCategories = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+    categoriesAccueil.forEach { (nomCategorie, icone) ->
+        val tuile = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+            background = fondArrondi(Color.WHITE, 13, Color.rgb(235, 238, 235))
+            elevation = dp(1).toFloat()
+            setOnClickListener { afficherProduits(nomCategorie) }
+        }
+        tuile.addView(texte(icone, 24f, vertFonce).apply { gravity = Gravity.CENTER })
+        tuile.addView(texte(nomCategorie, 10f, Color.BLACK).apply {
+            gravity = Gravity.CENTER
+            typeface = Typeface.DEFAULT_BOLD
+            maxLines = 2
+        })
+        rangeeCategories.addView(tuile, LinearLayout.LayoutParams(dp(104), dp(88)).apply {
+            marginEnd = dp(7)
+        })
+    }
+    root.addView(HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        addView(rangeeCategories)
+    })
+
+    // ========================================================
+    // 6. PRODUITS VEDETTES : CARTES COMPACTES ET LISIBLES
+    // ========================================================
+    if (produitsVisibles.isNotEmpty()) {
+        ajouterTitreAccueil("🔥", "Produits vedettes") { afficherProduits("") }
+        val vedettes = produitsVisibles.sortedBy { produit ->
+            when {
+                produit.nom.contains("Super7", true) -> 0
+                produit.nom.contains("M7", true) -> 1
+                produit.nom.contains("Women7", true) -> 2
+                produit.nom.contains("Timoc", true) -> 3
+                else -> 4
+            }
+        }.take(8)
+        val ligneVedettes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        vedettes.forEach { produit ->
+            val cadre = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(3), dp(3), dp(3), dp(3))
+            }
+            ajouterCarteProduit(cadre, produit, compact = true, afficherVideoCarte = false)
+            ligneVedettes.addView(cadre, LinearLayout.LayoutParams(dp(158), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                marginEnd = dp(8)
+            })
+        }
+        root.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            addView(ligneVedettes)
+        })
+    }
+
+    // ========================================================
     // 8. CATALOGUE : UNIQUEMENT LES PRODUITS ACTIFS
     // Les sections vides ne sont jamais affichées.
     // ========================================================
-
-    val produitsVisibles = produits.filter { it.actif }
 
     if (produitsVisibles.isNotEmpty()) {
 
@@ -2402,7 +2540,7 @@ private fun ajouterCarteProduit(
 
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(if (vitrine) 300 else if (compact) 170 else 240)
+            dp(if (vitrine) 220 else if (compact) 112 else 210)
         )
 
         scaleType = ImageView.ScaleType.CENTER_CROP
@@ -2757,7 +2895,7 @@ carte.addView(image)
     carte.addView(
         texte(
             produit.nom,
-            if (vitrine) 12f else 14f,
+            if (vitrine || compact) 12f else 14f,
             Color.BLACK
         ).apply {
             maxLines = 2
@@ -2788,7 +2926,7 @@ carte.addView(image)
     carte.addView(
         texte(
             "${formaterNombre(prix)} FCFA",
-            if (vitrine) 15f else 17f,
+            if (vitrine || compact) 14f else 17f,
             Color.rgb(34, 112, 79)
         ).apply {
             typeface = Typeface.DEFAULT_BOLD
