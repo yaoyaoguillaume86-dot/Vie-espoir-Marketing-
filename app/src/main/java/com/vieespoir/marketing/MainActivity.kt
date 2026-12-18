@@ -1454,10 +1454,32 @@ private fun afficherAccueil() {
     texteBanniere.addView(texte("✓ Naturels\n✓ Efficaces\n✓ Approuvés", 13f, Color.WHITE).apply {
         setPadding(0, dp(7), 0, 0)
     })
+    // Miniatures des gammes SAG7 chargées depuis les vrais produits Firebase.
+    val apercuGammes = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, dp(5), 0, 0)
+    }
+    val produitsBanniere = listOf("Super7", "M7", "Women7", "Timoc").mapNotNull { gamme ->
+        produitsVisibles.firstOrNull { it.nom.contains(gamme, ignoreCase = true) }
+    }
+    produitsBanniere.forEach { produitBanniere ->
+        val miniature = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(5) }
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setBackgroundColor(Color.WHITE)
+            contentDescription = produitBanniere.nom
+        }
+        produitBanniere.images.firstOrNull()?.takeIf { it.isNotBlank() }?.let {
+            chargerImageProduit(miniature, it)
+        }
+        apercuGammes.addView(miniature)
+    }
+    if (produitsBanniere.isNotEmpty()) texteBanniere.addView(apercuGammes)
     banniere.addView(texteBanniere, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     banniere.setOnClickListener { afficherProduits("") }
     root.addView(banniere, LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, dp(142)
+        ViewGroup.LayoutParams.MATCH_PARENT, dp(158)
     ).apply { topMargin = dp(8); bottomMargin = dp(10) })
 
     val services = LinearLayout(this).apply {
