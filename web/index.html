@@ -1356,7 +1356,7 @@ async function partagerProduitBoutique(produit) {
 function normaliserGrandeCategorie(produit) {
   const categorie = String(produit.categorie || "").toLocaleLowerCase("fr");
   const nom = String(produit.nom || "").toLocaleLowerCase("fr");
-  if (/(super\\s*7|women\\s*7|m\\s*7|compl[eé]ment|nutrition|aliment|sant[eé])/.test(categorie + " " + nom)) return "Compléments alimentaires";
+  if (/(super\s*7|women\s*7|m\s*7|compl[eé]ment|nutrition|aliment|sant[eé])/.test(categorie + " " + nom)) return "Compléments alimentaires";
   if (/parfum|fragrance|eau de toilette/.test(categorie + " " + nom)) return "Parfums";
   if (/cosm[eé]tique|beaut[eé]|soin du corps|savon/.test(categorie + " " + nom)) return "Cosmétiques";
   return String(produit.categorie || "Autres").trim() || "Autres";
