@@ -997,8 +997,7 @@ private fun toast(
              ) ?: retriever.getFrameAtTime(0L)
              if (bitmap == null) return ""
              val fichier = File(cacheDir, "miniature_video_${System.currentTimeMillis()}.jpg")
-             FileOutputStream(fichier).use { sortie ->                 bitmap.compress(Bitmap.CompressFormat.JPEG, 88, sortie)             }
-             bitmap.recycle()
+             FileOutputStream(fichier).use { sortie ->                 bitmap.compress(Bitmap.CompressFormat.JPEG, 88, sortie)             }             bitmap.recycle()
              fichier.absolutePath
          } finally {
              retriever.release()
@@ -1998,7 +1997,6 @@ private fun chargerProduitsFirebase() {
 
                 val produitTrouve = produits.find {                    it.id == idAouvrir
                 }
-
                 if (produitTrouve != null) {
 
                     produitIdEnAttente = null
@@ -2996,7 +2994,6 @@ carte.addView(actions)
 // ========================================================
 // FIN PETIT PANIER - VIE ESPOIR MARKETING
 // ========================================================
-
 
     // ========================================================
     // GESTION DU VENDEUR
@@ -3997,8 +3994,7 @@ private fun afficherPanier() {
     } else {
         var total = 0
 
-        // ================================================
-        // PARCOURIR LES PRODUITS DU PANIER
+        // ================================================        // PARCOURIR LES PRODUITS DU PANIER
         // ================================================
         for (item in panier) {
 
@@ -4997,8 +4993,7 @@ private fun afficherProduits(
             )  
 
         val categorie =  
-            produit.categorie.lowercase(  
-                Locale.getDefault()              )  
+            produit.categorie.lowercase(                  Locale.getDefault()              )  
 
         if (  
             mot.isEmpty() ||  
@@ -5997,7 +5992,6 @@ private fun sauvegarderBitmap(bitmap: Bitmap): String {
     val fichier = File(
         filesDir,
         "produit_${System.currentTimeMillis()}.jpg"    )
-
     FileOutputStream(fichier).use { sortie ->
         if (!bitmap.compress(
                 Bitmap.CompressFormat.JPEG,
@@ -6991,14 +6985,14 @@ private fun afficherConnexion() {
 
                     // Le compte administrateur est reconnu par son UID Firebase.
                     if (uid == "1kpZWN50IHhvz4y4OxS60MVjckx1") {
-                        connexionEnCours = false                        compteConnecteId = uid
+                        connexionEnCours = false
+                        compteConnecteId = uid
                         adminConnecte = true
                         prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
                         toast("Bienvenue dans votre espace administrateur")
                         afficherAdministration()
                         return@addOnSuccessListener
                     }
-
                     db.collection("Comptes").document(uid).get()
                         .addOnSuccessListener { document ->
                             if (!document.exists()) {
@@ -7997,8 +7991,7 @@ private fun afficherMesProduitsVendeur() {
         AlertDialog.Builder(this)
             .setTitle(
                 if (ajouter) "Ajouter au stock"
-                else "Retirer du stock"
-            )
+                else "Retirer du stock"            )
             .setView(champ)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Valider") { _, _ ->
@@ -8997,7 +8990,6 @@ private fun afficherLivraisonsVendeur() {
                 afficherLivraisonsVendeur()
             })
         }
-
         if (commande.statut == "En livraison") {
             bloc.addView(boutonVert("✅ Confirmer livraison") {
                 commande.statut = "Livrée"
@@ -9997,8 +9989,7 @@ private fun afficherProfilVendeur() {
                 )
 
                 FirebaseFirestore.getInstance()
-                    .collection("Comptes")
-                    .document(compte.id)
+                    .collection("Comptes")                    .document(compte.id)
                     .update(donnees as Map<String, Any>)
                     .addOnSuccessListener {
 
@@ -10988,7 +10979,8 @@ private fun afficherDemandesAbonnementAdmin() {
 
     // =========================================
     // IDENTIFICATION ADMINISTRATEUR
-    // =========================================    val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
+    // =========================================
+    val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
 
     val utilisateur = FirebaseAuth.getInstance().currentUser
 
@@ -10997,8 +10989,7 @@ private fun afficherDemandesAbonnementAdmin() {
         return
     }
 
-    val db = com.google.firebase.firestore.FirebaseFirestore
-        .getInstance()
+    val db = com.google.firebase.firestore.FirebaseFirestore        .getInstance()
 
     val root = layoutBase()
 
@@ -11997,8 +11988,7 @@ if (photoBitmap == null) {
             canvas.drawRect(
                 0f, 0f,
                 largeur.toFloat(), 170f,
-                peinture
-            )
+                peinture            )
 
             peinture.color = Color.WHITE
             peinture.textSize = 54f
@@ -12997,8 +12987,7 @@ private fun chargerDonnees() {
                         )  
 
                     if (  
-                        ancienneImage.isNotEmpty()  
-                    ) {  
+                        ancienneImage.isNotEmpty()                      ) {  
 
                         images.add(  
                             ancienneImage  
