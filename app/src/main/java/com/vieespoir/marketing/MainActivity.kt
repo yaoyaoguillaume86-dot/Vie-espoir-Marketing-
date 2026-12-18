@@ -1171,7 +1171,7 @@ private fun afficherAccueil() {
     }
 
     val logo = ImageView(this).apply {
-        setImageResource(applicationInfo.icon)
+        setImageResource(R.drawable.logo_lion_dore)
         scaleType = ImageView.ScaleType.FIT_CENTER
         setPadding(dp(5), dp(5), dp(5), dp(5))
         background = fondArrondi(Color.WHITE, 16)
@@ -1286,128 +1286,6 @@ private fun afficherAccueil() {
     root.addView(ligneRecherche, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, dp(50)
     ).apply { bottomMargin = dp(12) })
-
-    // GRANDE BANNIERE PROMOTIONNELLE : style boutique en ligne
-    val hero = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(14), dp(14), dp(14), dp(12))
-        background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.rgb(0, 105, 39), Color.rgb(0, 65, 25), Color.rgb(35, 145, 48))
-        ).apply { cornerRadius = dp(20).toFloat() }
-        elevation = dp(3).toFloat()
-    }
-    // Carrousel principal : une diapositive par famille de produits.
-    val famillesAccueil = produits.filter { it.actif }
-        .groupBy { it.famille.trim().ifEmpty { it.categorie.trim().ifEmpty { "Autres" } } }
-        .toList().sortedBy { it.first.lowercase(Locale.ROOT) }
-    val carrouselFamilles = ViewFlipper(this).apply {
-        flipInterval = 4800
-        isAutoStart = famillesAccueil.size > 1
-        inAnimation = android.view.animation.AlphaAnimation(0f, 1f).apply { duration = 500 }
-        outAnimation = android.view.animation.AlphaAnimation(1f, 0f).apply { duration = 350 }
-    }
-    famillesAccueil.forEach { (nomFamille, articlesFamille) ->
-        val page = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val texte = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.05f) }
-        texte.addView(TextView(this).apply { text = nomFamille.uppercase(Locale.ROOT); textSize = 21f; setTextColor(Color.WHITE); typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC); maxLines = 3 })
-        texte.addView(TextView(this).apply { text = "DÉCOUVREZ NOS PRODUITS"; textSize = 12f; setTextColor(jaune); typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(7), 0, dp(8)) })
-        texte.addView(TextView(this).apply { text = "🛒 Acheter maintenant  ➜"; textSize = 13f; setTextColor(Color.BLACK); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(dp(8), dp(8), dp(8), dp(8)); background = fondArrondi(jaune, 22); setOnClickListener { afficherProduits(nomFamille) } })
-        page.addView(texte)
-        // Le lion officiel accompagne la sélection de produits de chaque famille.
-        val logoLion = ImageView(this).apply {
-            setImageResource(R.drawable.logo_lion_dore)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Lion officiel Vie Espoir Marketing"
-            layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)).apply {
-                bottomMargin = dp(5)
-            }
-        }
-        texte.addView(logoLion, 0)
-
-        // Les produits d'une même famille sont regroupés sur une seule rangée
-        // que le client peut faire défiler horizontalement.
-        val photos = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-            layoutParams = LinearLayout.LayoutParams(0, dp(190), 1f)
-        }
-        val lignePhotos = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        articlesFamille.forEach { article ->
-            val vignette = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setPadding(dp(5), dp(5), dp(5), dp(5))
-                background = fondArrondi(Color.WHITE, 10)
-                setOnClickListener { afficherDetailProduit(article) }
-            }
-            val photo = ImageView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(82), dp(92))
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                contentDescription = "Photo de ${article.nom}"
-            }
-            val chemin = article.images.firstOrNull { it.isNotBlank() }
-            if (!chemin.isNullOrBlank()) chargerImageProduit(photo, chemin)
-            else photo.setImageResource(android.R.drawable.ic_menu_gallery)
-            vignette.addView(photo)
-            vignette.addView(TextView(this).apply {
-                text = article.nom
-                textSize = 10f
-                setTextColor(Color.DKGRAY)
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            })
-            lignePhotos.addView(
-                vignette,
-                LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    marginEnd = dp(7)
-                }
-            )
-        }
-        photos.addView(lignePhotos)
-        page.addView(photos)
-        carrouselFamilles.addView(page, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-    }
-    if (famillesAccueil.isNotEmpty()) {
-        hero.addView(carrouselFamilles)
-        hero.addView(TextView(this).apply { text = if (famillesAccueil.size > 1) "●  ●  ●  •  Faites défiler les familles" else "●  Notre sélection"; textSize = 11f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(0, dp(7), 0, 0) })
-    } else {
-        hero.addView(TextView(this).apply { text = "VOTRE BOUTIQUE EN LIGNE"; textSize = 20f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD })
-    }
-    root.addView(hero, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(16) })
-
-    // EXPLORER LES CATEGORIES : tuiles horizontales
-    val titreCategories = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(3),dp(18),dp(3),dp(8)) }
-    titreCategories.addView(TextView(this).apply { text="▦  Explorer les catégories"; textSize=18f; setTextColor(Color.BLACK); typeface=Typeface.DEFAULT_BOLD }, LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
-    titreCategories.addView(TextView(this).apply { text="Tout voir  ➜"; textSize=14f; setTextColor(vertFonce); typeface=Typeface.DEFAULT_BOLD; setOnClickListener { afficherProduits("") } })
-    root.addView(titreCategories)
-    val rangeeCategories = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
-    val categoriesAccueil = produits.filter { it.actif }.map { it.famille.trim().ifEmpty { it.categorie.trim().ifEmpty { "Autres" } } }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
-    (listOf("Tous") + categoriesAccueil).distinct().forEach { categorie ->
-        val tuile = LinearLayout(this).apply {
-            orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; setPadding(dp(8),dp(9),dp(8),dp(9))
-            background=fondArrondi(if(categorie=="Tous") vert else Color.WHITE,13,if(categorie=="Tous") vert else Color.rgb(220,230,220))
-            setOnClickListener { afficherProduits(if(categorie=="Tous") "" else categorie) }
-        }
-        val symbole = when {
-            categorie.contains("sant",true)||categorie.contains("aliment",true)->"🌿"
-            categorie.contains("bien",true)->"🌼"
-            categorie.contains("beaut",true)||categorie.contains("cosm",true)->"💄"
-            categorie.contains("parfum",true)->"🌸"
-            categorie.contains("boisson",true)->"☕"
-            categorie=="Tous"->"▦"
-            else->"🛍️"
-        }
-        tuile.addView(TextView(this).apply { text=symbole; textSize=25f; gravity=Gravity.CENTER })
-        tuile.addView(TextView(this).apply { text=categorie; textSize=11f; setTextColor(if(categorie=="Tous") Color.WHITE else Color.BLACK); typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER; maxLines=2 })
-        rangeeCategories.addView(tuile,LinearLayout.LayoutParams(dp(104),dp(90)).apply { marginEnd=dp(8) })
-    }
-    root.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled=false; addView(rangeeCategories) })
 
     // OUTIL : TITRE DE SECTION
     // ========================================================
@@ -1551,16 +1429,6 @@ private fun afficherAccueil() {
 
     if (produitsVisibles.isNotEmpty()) {
 
-        val nouveautes = produitsVisibles.asReversed().take(10)
-        if (nouveautes.isNotEmpty()) {
-            titreSection("🔥 Nouveautés", "Découvrez les derniers produits disponibles dans notre boutique.")
-            val rangeeNouveautes = ajouterRangeeProduits(nouveautes)
-            root.addView(rangeeNouveautes)
-        }
-        titreSection("⭐ Produits populaires", "Une sélection de produits disponibles dans notre boutique.")
-        val rangeePopulaires = ajouterRangeeProduits(produitsVisibles.take(8))
-        root.addView(rangeePopulaires)
-
         // Chaque catégorie possède son propre groupe horizontal,
         // comme les rayons d'une grande boutique en ligne.
         produitsVisibles
@@ -1629,73 +1497,6 @@ private fun afficherAccueil() {
                 }
             }
 
-        // ====================================================
-        // 9. TOUS LES PRODUITS EN GRILLE
-        // ====================================================
-
-        titreSection(
-            "🛍️ TOUS NOS PRODUITS",
-            "${produitsVisibles.size} produit(s) disponible(s) dans notre boutique."
-        )
-
-        zoneProduits = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(2), dp(4), dp(2), dp(8))
-        }
-
-        produitsVisibles.chunked(2).forEach { paire ->
-
-            val ligne = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.TOP
-                weightSum = 2f
-            }
-
-            paire.forEach { produit ->
-
-                val conteneur = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(3), dp(3), dp(3), dp(3))
-                    background = fondArrondi(Color.WHITE, 14, Color.rgb(230, 205, 242))
-                }
-
-                ajouterCarteProduit(
-                    parent = conteneur,
-                    produit = produit,
-                    compact = true,
-                    afficherVideoCarte = false
-                )
-
-                ligne.addView(
-                    conteneur,
-                    LinearLayout.LayoutParams(
-                        0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        1f
-                    ).apply {
-                        marginEnd = dp(6)
-                        bottomMargin = dp(10)
-                    }
-                )
-            }
-
-            if (paire.size == 1) {
-                ligne.addView(
-                    View(this),
-                    LinearLayout.LayoutParams(0, 1, 1f)
-                )
-            }
-
-            zoneProduits.addView(
-                ligne,
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            )
-        }
-
-        root.addView(zoneProduits)
 
     } else {
 
