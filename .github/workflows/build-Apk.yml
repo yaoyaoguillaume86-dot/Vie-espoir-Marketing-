@@ -39,10 +39,10 @@ jobs:
       - name: Publier la nouvelle version sur GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.6.2
-          name: VIE ESPOIR MARKETING 1.6.2
+          tag_name: v1.6.3
+          name: VIE ESPOIR MARKETING 1.6.3
           body: |
-            Version 1.6.2 de VIE ESPOIR MARKETING.
+            Version 1.6.3 de VIE ESPOIR MARKETING.
             APK compilé depuis le commit exact de la refonte de la boutique.
           files: app/build/outputs/apk/debug/app-debug.apk
           make_latest: true
