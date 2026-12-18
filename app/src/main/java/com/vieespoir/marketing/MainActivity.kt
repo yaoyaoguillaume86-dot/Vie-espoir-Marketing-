@@ -1166,8 +1166,8 @@ private fun afficherAccueil() {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(14), dp(11), dp(14), dp(11))
-        background = fondArrondi(Color.rgb(0, 76, 32), 18)
-        elevation = dp(3).toFloat()
+        background = fondArrondi(Color.rgb(0, 76, 32), 0)
+        elevation = dp(2).toFloat()
     }
 
     val logo = ImageView(this).apply {
@@ -1242,7 +1242,9 @@ private fun afficherAccueil() {
         LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
-        )
+        ).apply {
+            setMargins(-dp(14), -dp(12), -dp(14), 0)
+        }
     )
 
     // ========================================================
@@ -1549,7 +1551,7 @@ private fun afficherAccueil() {
                 setPadding(dp(3), dp(3), dp(3), dp(3))
             }
             ajouterCarteProduit(cadre, produit, compact = true, afficherVideoCarte = false)
-            ligneVedettes.addView(cadre, LinearLayout.LayoutParams(dp(158), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            ligneVedettes.addView(cadre, LinearLayout.LayoutParams(dp(176), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 marginEnd = dp(8)
             })
         }
@@ -2951,21 +2953,14 @@ carte.addView(image)
         })
     }
 
-    // ========================================================
-    // STOCK
-    // ========================================================
-
-    carte.addView(
-        texte(
-            if (produit.stock > 0) {
-                "📦 Stock : ${produit.stock}"
-            } else {
-                "Indisponible"
-            },
+    // Stock détaillé disponible dans la fiche produit.
+    if (!compact) {
+        carte.addView(texte(
+            if (produit.stock > 0) "📦 Stock : ${produit.stock}" else "Indisponible",
             11f,
             if (produit.stock > 0) VERT else Color.RED
-        )
-    )
+        ))
+    }
 
 // ========================================================
 // VIE ESPOIR MARKETING
