@@ -997,8 +997,7 @@ private fun toast(
              ) ?: retriever.getFrameAtTime(0L)
              if (bitmap == null) return ""
              val fichier = File(cacheDir, "miniature_video_${System.currentTimeMillis()}.jpg")
-             FileOutputStream(fichier).use { sortie ->
-                 bitmap.compress(Bitmap.CompressFormat.JPEG, 88, sortie)
+             FileOutputStream(fichier).use { sortie ->                 bitmap.compress(Bitmap.CompressFormat.JPEG, 88, sortie)
              }
              bitmap.recycle()
              fichier.absolutePath
@@ -1601,11 +1600,21 @@ private fun afficherAccueil() {
         addView(rangeeCategories)
     }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(88)))
 
-    // Les photos des produits sont présentées dans la bannière publicitaire.
-    // On retire les anciennes cartes blanches "Produits vedettes" pour éviter les doublons.
-
-    // Les produits sont désormais visibles ensemble dans la bannière publicitaire.
-    // Les catégories restent accessibles et ouvrent leur catalogue complet.
+    // PRODUITS DE LA BOUTIQUE : afficher le catalogue sous les catégories.
+    // La liste est aussi rafraîchie automatiquement après la synchronisation Firebase.
+    root.addView(texte("Nos produits", 19f, vertFonce).apply {
+        typeface = Typeface.DEFAULT_BOLD
+        setPadding(dp(2), dp(18), dp(2), dp(4))
+    })
+    zoneProduits = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(0, dp(2), 0, dp(8))
+    }
+    root.addView(zoneProduits, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+    ))
+    afficherProduitsAccueil()
     
     // ========================================================
     // 11. PIED DE PAGE
@@ -1997,8 +2006,7 @@ private fun chargerProduitsFirebase() {
                     produitIdEnAttente = null
 
                     if (produitTrouve.actif) {
-                        afficherDetailProduit(produitTrouve)
-                    } else {
+                        afficherDetailProduit(produitTrouve)                    } else {
                         toast("Ce produit n'est plus disponible.")
                     }
 
@@ -2998,7 +3006,6 @@ carte.addView(actions)
     // ========================================================
 
     val compte = compteActuel()
-
     if (
     compte != null &&
     compte.type == "VENDEUR" &&
@@ -3997,7 +4004,6 @@ private fun afficherPanier() {
         // ================================================
         // PARCOURIR LES PRODUITS DU PANIER
         // ================================================
-
         for (item in panier) {
 
             val bloc = LinearLayout(this).apply {
@@ -4997,8 +5003,7 @@ private fun afficherProduits(
 
         val categorie =  
             produit.categorie.lowercase(  
-                Locale.getDefault()  
-            )  
+                Locale.getDefault()              )  
 
         if (  
             mot.isEmpty() ||  
@@ -5997,8 +6002,7 @@ private fun mettreAJourStatutMedias() {
 private fun sauvegarderBitmap(bitmap: Bitmap): String {
     val fichier = File(
         filesDir,
-        "produit_${System.currentTimeMillis()}.jpg"
-    )
+        "produit_${System.currentTimeMillis()}.jpg"    )
 
     FileOutputStream(fichier).use { sortie ->
         if (!bitmap.compress(
@@ -6997,8 +7001,7 @@ private fun afficherConnexion() {
                         compteConnecteId = uid
                         adminConnecte = true
                         prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
-                        toast("Bienvenue dans votre espace administrateur")
-                        afficherAdministration()
+                        toast("Bienvenue dans votre espace administrateur")                        afficherAdministration()
                         return@addOnSuccessListener
                     }
 
@@ -7998,7 +8001,6 @@ private fun afficherMesProduitsVendeur() {
             hint = "Quantité"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
         }
-
         AlertDialog.Builder(this)
             .setTitle(
                 if (ajouter) "Ajouter au stock"
@@ -8997,8 +8999,7 @@ private fun afficherLivraisonsVendeur() {
             16f
         ))
 
-        if (commande.statut == "En préparation") {
-            bloc.addView(boutonVert("🚚 Confirmer départ en livraison") {
+        if (commande.statut == "En préparation") {            bloc.addView(boutonVert("🚚 Confirmer départ en livraison") {
                 commande.statut = "En livraison"
                 sauvegarderCommandes()
                 afficherLivraisonsVendeur()
@@ -9997,8 +9998,7 @@ private fun afficherProfilVendeur() {
                     return@setPositiveButton
                 }
 
-                val donnees = hashMapOf<String, Any>(
-                    "nom" to nouveauNom,
+                val donnees = hashMapOf<String, Any>(                    "nom" to nouveauNom,
                     "entreprise" to nouvelleEntreprise,
                     "email" to nouvelEmail,
                     "telephone" to nouveauTelephone,
@@ -10998,7 +10998,6 @@ private fun afficherDemandesAbonnementAdmin() {
     // =========================================
     // IDENTIFICATION ADMINISTRATEUR
     // =========================================
-
     val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
 
     val utilisateur = FirebaseAuth.getInstance().currentUser
@@ -11997,7 +11996,6 @@ if (photoBitmap == null) {
             )
 
             val canvas = Canvas(affiche)
-
             canvas.drawColor(Color.WHITE)
 
             val peinture = Paint(
@@ -12997,8 +12995,7 @@ private fun chargerDonnees() {
                     }  
                 }  
 
-                /*  
-                 * COMPATIBILITÉ ANCIEN FORMAT  
+                /*                   * COMPATIBILITÉ ANCIEN FORMAT  
                  */  
 
                 if (  
