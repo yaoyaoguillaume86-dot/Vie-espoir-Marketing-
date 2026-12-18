@@ -307,7 +307,8 @@ data class Produit(
     var prixPromotionnel: String = "",
     var marque: String = "",
     var reference: String = "",
-    var variantes: String = ""
+    var variantes: String = "",
+    var famille: String = ""
 )
 
 
@@ -1296,51 +1297,45 @@ private fun afficherAccueil() {
         ).apply { cornerRadius = dp(20).toFloat() }
         elevation = dp(3).toFloat()
     }
-    val lignePromo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    val textePromo = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.05f)
+    // Carrousel principal : une diapositive par famille de produits.
+    val famillesAccueil = produits.filter { it.actif }
+        .groupBy { it.famille.trim().ifEmpty { it.categorie.trim().ifEmpty { "Autres" } } }
+        .toList().sortedBy { it.first.lowercase(Locale.ROOT) }
+    val carrouselFamilles = ViewFlipper(this).apply {
+        flipInterval = 4800
+        isAutoStart = famillesAccueil.size > 1
+        inAnimation = android.view.animation.AlphaAnimation(0f, 1f).apply { duration = 500 }
+        outAnimation = android.view.animation.AlphaAnimation(1f, 0f).apply { duration = 350 }
     }
-    textePromo.addView(TextView(this).apply { text="PRODUITS DE SANTÉ"; textSize=22f; setTextColor(Color.WHITE); typeface=Typeface.create("sans-serif", Typeface.BOLD_ITALIC) })
-    textePromo.addView(TextView(this).apply { text="ET DE BIEN-ÊTRE"; textSize=21f; setTextColor(jaune); typeface=Typeface.create("sans-serif", Typeface.BOLD_ITALIC) })
-    textePromo.addView(TextView(this).apply {
-        text = "100% NATURELS"
-        textSize = 14f
-        setTextColor(Color.rgb(0, 70, 28))
-        typeface = Typeface.DEFAULT_BOLD
-        gravity = Gravity.CENTER
-        setPadding(dp(10), dp(7), dp(10), dp(7))
-        background = fondArrondi(jaune, 20)
-    })
-    listOf("✓ Santé & Vitalité", "✓ Bien-être & Beauté", "✓ Énergie au quotidien").forEach { libelle ->
-        textePromo.addView(TextView(this).apply { text=libelle; textSize=13f; setTextColor(Color.WHITE); setPadding(0, dp(3), 0, dp(3)) })
+    famillesAccueil.forEach { (nomFamille, articlesFamille) ->
+        val page = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val texte = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.05f) }
+        texte.addView(TextView(this).apply { text = nomFamille.uppercase(Locale.ROOT); textSize = 21f; setTextColor(Color.WHITE); typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC); maxLines = 3 })
+        texte.addView(TextView(this).apply { text = "DÉCOUVREZ NOS PRODUITS"; textSize = 12f; setTextColor(jaune); typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(7), 0, dp(8)) })
+        texte.addView(TextView(this).apply { text = "🛒 Acheter maintenant  ➜"; textSize = 13f; setTextColor(Color.BLACK); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(dp(8), dp(8), dp(8), dp(8)); background = fondArrondi(jaune, 22); setOnClickListener { afficherProduits(nomFamille) } })
+        page.addView(texte)
+        val photos = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(0, dp(190), 1f) }
+        val haut = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        val bas = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        articlesFamille.take(4).forEachIndexed { index, article ->
+            val vignette = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(3), dp(3), dp(3), dp(3)); background = fondArrondi(Color.WHITE, 8); setOnClickListener { afficherDetailProduit(article) } }
+            val photo = ImageView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(76), dp(72)); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "Photo de ${article.nom}" }
+            val chemin = article.images.firstOrNull { it.isNotBlank() }
+            if (!chemin.isNullOrBlank()) chargerImageProduit(photo, chemin) else photo.setImageResource(android.R.drawable.ic_menu_gallery)
+            vignette.addView(photo)
+            vignette.addView(TextView(this).apply { text = article.nom; textSize = 10f; setTextColor(Color.DKGRAY); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; maxLines = 1 })
+            (if (index % 2 == 0) haut else bas).addView(vignette)
+        }
+        photos.addView(haut); photos.addView(bas); page.addView(photos)
+        carrouselFamilles.addView(page, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
-    textePromo.addView(TextView(this).apply {
-        text="🛒 Acheter maintenant  ➜"; textSize=14f; setTextColor(Color.BLACK); typeface=Typeface.DEFAULT_BOLD
-        gravity=Gravity.CENTER; setPadding(dp(8),dp(8),dp(8),dp(8)); background=fondArrondi(jaune,22)
-        setOnClickListener { afficherProduits("") }
-    })
-    lignePromo.addView(textePromo)
-    val produitsPromo = produits.filter { it.actif }.take(4)
-    val photosPromo = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; layoutParams=LinearLayout.LayoutParams(0,dp(190),1f) }
-    val rangeePromoHaut = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
-    val rangeePromoBas = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
-    produitsPromo.forEachIndexed { index, article ->
-        val vignettePromo = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; setPadding(dp(3),dp(3),dp(3),dp(3)); background=fondArrondi(Color.WHITE,8); setOnClickListener { afficherDetailProduit(article) } }
-        val photoPromo = ImageView(this).apply { layoutParams=LinearLayout.LayoutParams(dp(76),dp(72)); scaleType=ImageView.ScaleType.FIT_CENTER; contentDescription="Photo de ${article.nom}" }
-        val cheminPromo = article.images.firstOrNull { it.isNotBlank() }
-        if (!cheminPromo.isNullOrBlank()) chargerImageProduit(photoPromo,cheminPromo) else photoPromo.setImageResource(android.R.drawable.ic_menu_gallery)
-        vignettePromo.addView(photoPromo)
-        vignettePromo.addView(TextView(this).apply { text=article.nom; textSize=10f; setTextColor(Color.DKGRAY); typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER; maxLines=1 })
-        (if(index%2==0) rangeePromoHaut else rangeePromoBas).addView(vignettePromo)
+    if (famillesAccueil.isNotEmpty()) {
+        hero.addView(carrouselFamilles)
+        hero.addView(TextView(this).apply { text = if (famillesAccueil.size > 1) "●  ●  ●  •  Faites défiler les familles" else "●  Notre sélection"; textSize = 11f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(0, dp(7), 0, 0) })
+    } else {
+        hero.addView(TextView(this).apply { text = "VOTRE BOUTIQUE EN LIGNE"; textSize = 20f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD })
     }
-    photosPromo.addView(rangeePromoHaut); photosPromo.addView(rangeePromoBas)
-    lignePromo.addView(photosPromo)
-    hero.addView(lignePromo)
-    hero.addView(TextView(this).apply { text="●  ○  ○  ○"; textSize=13f; setTextColor(Color.WHITE); gravity=Gravity.CENTER; setPadding(0,dp(6),0,0) })
-    root.addView(hero, LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-    ).apply { bottomMargin = dp(16) })
+    root.addView(hero, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(16) })
 
     // EXPLORER LES CATEGORIES : tuiles horizontales
     val titreCategories = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(3),dp(18),dp(3),dp(8)) }
@@ -1348,7 +1343,7 @@ private fun afficherAccueil() {
     titreCategories.addView(TextView(this).apply { text="Tout voir  ➜"; textSize=14f; setTextColor(vertFonce); typeface=Typeface.DEFAULT_BOLD; setOnClickListener { afficherProduits("") } })
     root.addView(titreCategories)
     val rangeeCategories = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
-    val categoriesAccueil = produits.filter { it.actif }.map { it.categorie.trim().ifEmpty { "Autres" } }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+    val categoriesAccueil = produits.filter { it.actif }.map { it.famille.trim().ifEmpty { it.categorie.trim().ifEmpty { "Autres" } } }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
     (listOf("Tous") + categoriesAccueil).distinct().forEach { categorie ->
         val tuile = LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; setPadding(dp(8),dp(9),dp(8),dp(9))
@@ -1525,7 +1520,7 @@ private fun afficherAccueil() {
         // Chaque catégorie possède son propre groupe horizontal,
         // comme les rayons d'une grande boutique en ligne.
         produitsVisibles
-            .groupBy { it.categorie.trim().ifEmpty { "Autres" } }
+            .groupBy { it.famille.trim().ifEmpty { it.categorie.trim().ifEmpty { "Autres" } } }
             .toSortedMap(String.CASE_INSENSITIVE_ORDER)
             .forEach { (categorie, articles) ->
                 if (articles.isNotEmpty()) {
@@ -5302,6 +5297,15 @@ private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
     })
     styliserChampShopify(champCategorie)
     root.addView(champCategorie)
+    val champFamille = EditText(this).apply { hint = "Famille du produit (ex. Compléments alimentaires, Parfums, Massage, Électronique)"; inputType = InputType.TYPE_CLASS_TEXT }
+    if (restaurerBrouillon) champFamille.setText(prefs.getString("brouillon_famille", "") ?: "")
+    champFamille.addTextChangedListener(object : android.text.TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { prefs.edit().putString("brouillon_famille", s?.toString() ?: "").apply() }
+        override fun afterTextChanged(s: android.text.Editable?) {}
+    })
+    styliserChampShopify(champFamille)
+    root.addView(champFamille)
 
     sectionShopify("2. Marque et référence")
     val champMarque = EditText(this).apply {
@@ -5436,6 +5440,7 @@ private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
 
             val categorieProduit =
                 champCategorie.text.toString().trim()
+            val familleProduit = champFamille.text.toString().trim()
 
             val stockProduit =
                 champStock.text.toString()
@@ -5535,7 +5540,8 @@ private fun afficherAjouterProduit(restaurerBrouillon: Boolean = false) {
                 prixPromotionnel = champPrixPromotionnel.text.toString().trim(),
                 marque = champMarque.text.toString().trim(),
                 reference = champReference.text.toString().trim(),
-                variantes = champVariantes.text.toString().trim()
+                variantes = champVariantes.text.toString().trim(),
+                famille = familleProduit.ifEmpty { categorieProduit }
             )
 
             // Envoyer les photos puis enregistrer dans Firestore.
@@ -7842,6 +7848,7 @@ private fun afficherMesProduitsVendeur() {
             "reference" to produit.reference,
             "variantes" to produit.variantes,
             "categorie" to produit.categorie,
+            "famille" to produit.famille,
             "stock" to produit.stock,
             "description" to produit.description,
             "images" to produit.images.toList(),
@@ -12683,6 +12690,7 @@ private fun sauvegarderProduits() {
                     "nom" to produit.nom,
                     "prix" to produit.prix,
                     "categorie" to produit.categorie,
+                    "famille" to produit.famille,
                     "stock" to produit.stock,
                     "description" to produit.description,
                     "images" to imagesEnLigne,
