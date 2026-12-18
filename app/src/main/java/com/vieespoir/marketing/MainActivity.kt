@@ -1314,19 +1314,63 @@ private fun afficherAccueil() {
         texte.addView(TextView(this).apply { text = "DÉCOUVREZ NOS PRODUITS"; textSize = 12f; setTextColor(jaune); typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(7), 0, dp(8)) })
         texte.addView(TextView(this).apply { text = "🛒 Acheter maintenant  ➜"; textSize = 13f; setTextColor(Color.BLACK); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(dp(8), dp(8), dp(8), dp(8)); background = fondArrondi(jaune, 22); setOnClickListener { afficherProduits(nomFamille) } })
         page.addView(texte)
-        val photos = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(0, dp(190), 1f) }
-        val haut = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        val bas = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        articlesFamille.take(4).forEachIndexed { index, article ->
-            val vignette = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(3), dp(3), dp(3), dp(3)); background = fondArrondi(Color.WHITE, 8); setOnClickListener { afficherDetailProduit(article) } }
-            val photo = ImageView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(76), dp(72)); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "Photo de ${article.nom}" }
-            val chemin = article.images.firstOrNull { it.isNotBlank() }
-            if (!chemin.isNullOrBlank()) chargerImageProduit(photo, chemin) else photo.setImageResource(android.R.drawable.ic_menu_gallery)
-            vignette.addView(photo)
-            vignette.addView(TextView(this).apply { text = article.nom; textSize = 10f; setTextColor(Color.DKGRAY); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; maxLines = 1 })
-            (if (index % 2 == 0) haut else bas).addView(vignette)
+        // Le lion officiel accompagne la sélection de produits de chaque famille.
+        val logoLion = ImageView(this).apply {
+            setImageResource(R.drawable.logo_lion_dore)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Lion officiel Vie Espoir Marketing"
+            layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)).apply {
+                bottomMargin = dp(5)
+            }
         }
-        photos.addView(haut); photos.addView(bas); page.addView(photos)
+        texte.addView(logoLion, 0)
+
+        // Les produits d'une même famille sont regroupés sur une seule rangée
+        // que le client peut faire défiler horizontalement.
+        val photos = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            layoutParams = LinearLayout.LayoutParams(0, dp(190), 1f)
+        }
+        val lignePhotos = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        articlesFamille.forEach { article ->
+            val vignette = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(5), dp(5), dp(5), dp(5))
+                background = fondArrondi(Color.WHITE, 10)
+                setOnClickListener { afficherDetailProduit(article) }
+            }
+            val photo = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(82), dp(92))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = "Photo de ${article.nom}"
+            }
+            val chemin = article.images.firstOrNull { it.isNotBlank() }
+            if (!chemin.isNullOrBlank()) chargerImageProduit(photo, chemin)
+            else photo.setImageResource(android.R.drawable.ic_menu_gallery)
+            vignette.addView(photo)
+            vignette.addView(TextView(this).apply {
+                text = article.nom
+                textSize = 10f
+                setTextColor(Color.DKGRAY)
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            lignePhotos.addView(
+                vignette,
+                LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    marginEnd = dp(7)
+                }
+            )
+        }
+        photos.addView(lignePhotos)
+        page.addView(photos)
         carrouselFamilles.addView(page, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
     if (famillesAccueil.isNotEmpty()) {
