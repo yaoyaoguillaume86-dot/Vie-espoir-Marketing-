@@ -1566,19 +1566,28 @@ private fun afficherAccueil() {
             .toList()
         val vedettes = (0 until 8)
             .flatMap { index -> groupesVedettes.mapNotNull { groupe -> groupe.getOrNull(index) } }
-            .take(4)
-        val ligneVedettes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        vedettes.forEach { produit ->
-            val cadre = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(3), dp(3), dp(3), dp(3))
+            .take(8)
+
+        // Grille de deux lignes : quatre produits par ligne.
+        vedettes.chunked(4).forEach { groupeLigne ->
+            val ligneVedettes = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
             }
-            ajouterCarteProduit(cadre, produit, compact = true, afficherVideoCarte = false)
-            ligneVedettes.addView(cadre, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = dp(5)
-            })
+            groupeLigne.forEach { produit ->
+                val cadre = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(3), dp(3), dp(3), dp(3))
+                }
+                ajouterCarteProduit(cadre, produit, compact = true, afficherVideoCarte = false)
+                ligneVedettes.addView(cadre, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(5)
+                })
+            }
+            root.addView(ligneVedettes, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) })
         }
-        root.addView(ligneVedettes, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
     // ========================================================
