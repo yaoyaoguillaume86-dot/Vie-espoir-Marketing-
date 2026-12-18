@@ -2027,6 +2027,7 @@ private fun chargerProduitsFirebase() {
                     nom = nom,
                     prix = prix,
                     categorie = categorie,
+                    famille = (donnees["famille"] ?: donnees["family"])?.toString()?.trim().orEmpty().ifEmpty { categorie },
                     stock = stock,
                     description = description,
                     images = images,
