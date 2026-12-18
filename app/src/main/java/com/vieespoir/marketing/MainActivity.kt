@@ -265,6 +265,8 @@ class SplashActivity : android.app.Activity() {
 
 class MainActivity : Activity() {
 private val db = FirebaseFirestore.getInstance()
+private val carrouselBanniereHandler = Handler(Looper.getMainLooper())
+private var carrouselBanniereRunnable: Runnable? = null
 // ========================================================  
 // MODÈLES  
 // ========================================================  
@@ -1441,42 +1443,71 @@ private fun afficherAccueil() {
         layoutParams = LinearLayout.LayoutParams(dp(108), dp(118))
     }
     banniere.addView(lionBanniere)
-    val texteBanniere = LinearLayout(this).apply {
+    val contenuBanniere = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_VERTICAL
     }
-    texteBanniere.addView(texte("Produits de santé", 20f, Color.WHITE).apply {
+    val titreBanniere = texte("Produits de santé & bien-être", 18f, Color.WHITE).apply {
         typeface = Typeface.DEFAULT_BOLD
-    })
-    texteBanniere.addView(texte("& bien-être", 21f, jaune).apply {
-        typeface = Typeface.DEFAULT_BOLD
-    })
-    texteBanniere.addView(texte("✓ Naturels\n✓ Efficaces\n✓ Approuvés", 13f, Color.WHITE).apply {
-        setPadding(0, dp(7), 0, 0)
-    })
-    // Miniatures des gammes SAG7 chargées depuis les vrais produits Firebase.
+        maxLines = 2
+    }
+    val sousTitreBanniere = texte("Découvrez nos produits", 12f, Color.WHITE)
     val apercuGammes = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(5), 0, 0)
+        setPadding(0, dp(6), 0, 0)
     }
-    val produitsBanniere = listOf("Super7", "M7", "Women7", "Timoc").mapNotNull { gamme ->
-        produitsVisibles.firstOrNull { it.nom.contains(gamme, ignoreCase = true) }
-    }
-    produitsBanniere.forEach { produitBanniere ->
-        val miniature = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(5) }
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setBackgroundColor(Color.WHITE)
-            contentDescription = produitBanniere.nom
+    contenuBanniere.addView(titreBanniere)
+    contenuBanniere.addView(sousTitreBanniere)
+    contenuBanniere.addView(apercuGammes)
+    banniere.addView(contenuBanniere, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+    // Publicité tournante : une famille de produits à la fois.
+    val groupesPublicitaires = produitsVisibles
+        .groupBy { it.famille.trim().ifBlank { it.categorie.trim().ifBlank { "Autres produits" } } }
+        .filterValues { it.isNotEmpty() }
+        .toList()
+        .sortedBy { it.first.lowercase(Locale.ROOT) }
+
+    carrouselBanniereRunnable?.let { carrouselBanniereHandler.removeCallbacks(it) }
+    if (groupesPublicitaires.isNotEmpty()) {
+        fun afficherGroupePublicitaire(index: Int) {
+            val (nomGroupe, articlesGroupe) = groupesPublicitaires[index % groupesPublicitaires.size]
+            titreBanniere.text = nomGroupe
+            sousTitreBanniere.text = "Découvrez " + articlesGroupe.size + " produit(s) de cette famille"
+            apercuGammes.removeAllViews()
+            articlesGroupe.take(4).forEach { produitBanniere ->
+                val miniature = ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(6) }
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setBackgroundColor(Color.WHITE)
+                    contentDescription = produitBanniere.nom
+                }
+                produitBanniere.images.firstOrNull()?.takeIf { it.isNotBlank() }?.let {
+                    chargerImageProduit(miniature, it)
+                }
+                apercuGammes.addView(miniature)
+            }
+            banniere.contentDescription = "Publicité : " + nomGroupe
         }
-        produitBanniere.images.firstOrNull()?.takeIf { it.isNotBlank() }?.let {
-            chargerImageProduit(miniature, it)
+        afficherGroupePublicitaire(0)
+        if (groupesPublicitaires.size > 1) {
+            val runnable = object : Runnable {
+                var index = 1
+                override fun run() {
+                    if (isFinishing || isDestroyed) return
+                    afficherGroupePublicitaire(index)
+                    index = (index + 1) % groupesPublicitaires.size
+                    carrouselBanniereHandler.postDelayed(this, 4500L)
+                }
+            }
+            carrouselBanniereRunnable = runnable
+            carrouselBanniereHandler.postDelayed(runnable, 4500L)
         }
-        apercuGammes.addView(miniature)
+    } else {
+        titreBanniere.text = "Produits de santé & bien-être"
+        sousTitreBanniere.text = "Découvrez nos produits"
     }
-    if (produitsBanniere.isNotEmpty()) texteBanniere.addView(apercuGammes)
-    banniere.addView(texteBanniere, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     banniere.setOnClickListener { afficherProduits("") }
     root.addView(banniere, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, dp(158)
