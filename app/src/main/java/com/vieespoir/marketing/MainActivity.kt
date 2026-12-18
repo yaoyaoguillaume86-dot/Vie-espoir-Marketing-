@@ -1430,106 +1430,100 @@ private fun afficherAccueil() {
     // ========================================================
     val produitsVisibles = produits.filter { it.actif }
 
+    // Bannière publicitaire : les produits de chaque famille sont alignés
+    // ensemble dans le bandeau. Les cartes blanches en double sont retirées.
     val banniere = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
+        orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(12), dp(12), dp(12))
+        setPadding(dp(12), dp(10), dp(12), dp(10))
         background = fondArrondi(Color.rgb(0, 105, 38), 20)
         elevation = dp(2).toFloat()
     }
-    // La bannière publicitaire met en avant les vrais produits de la famille.
-    // Le logo officiel reste dans l'en-tête et sur l'écran de bienvenue.
-    val imageBanniere = ImageView(this).apply {
-        setImageResource(R.drawable.logo_lion_dore)
-        scaleType = ImageView.ScaleType.FIT_CENTER
-        background = fondArrondi(Color.WHITE, 12)
-        contentDescription = "Photo du produit mis en avant"
-        layoutParams = LinearLayout.LayoutParams(dp(148), dp(148)).apply {
-            marginEnd = dp(10)
-        }
+    val titreBanniere = texte("Nos produits", 18f, Color.WHITE).apply {
+        typeface = Typeface.DEFAULT_BOLD
+        maxLines = 1
     }
-    banniere.addView(imageBanniere)
-    val contenuBanniere = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
+    val sousTitreBanniere = texte("Découvrez nos produits", 11f, Color.WHITE)
+    banniere.addView(titreBanniere)
+    banniere.addView(sousTitreBanniere)
+
+    val rangeePhotosBanniere = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
     }
-    val titreBanniere = texte("Produits de santé & bien-être", 18f, Color.WHITE).apply {
-        typeface = Typeface.DEFAULT_BOLD
-        maxLines = 2
+    val defilementPhotosBanniere = HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        overScrollMode = View.OVER_SCROLL_NEVER
+        clipToPadding = false
+        addView(rangeePhotosBanniere)
     }
-    val sousTitreBanniere = texte("Découvrez nos produits", 12f, Color.WHITE)
-    contenuBanniere.addView(titreBanniere)
-    contenuBanniere.addView(sousTitreBanniere)
-    banniere.addView(contenuBanniere, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    banniere.addView(defilementPhotosBanniere, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, dp(112)
+    ).apply { topMargin = dp(5) })
 
-    // Publicité tournante : une famille de produits à la fois.
     val groupesPublicitaires = produitsVisibles
         .groupBy { it.famille.trim().ifBlank { it.categorie.trim().ifBlank { "Autres produits" } } }
         .filterValues { it.isNotEmpty() }
         .toList()
         .sortedBy { it.first.lowercase(Locale.ROOT) }
 
-    var defilementImageGroupe: Runnable? = null
     carrouselBanniereRunnable?.let { carrouselBanniereHandler.removeCallbacks(it) }
-    if (groupesPublicitaires.isNotEmpty()) {
-        fun afficherGroupePublicitaire(index: Int) {
-            val (nomGroupe, articlesGroupe) = groupesPublicitaires[index % groupesPublicitaires.size]
-            titreBanniere.text = nomGroupe
-            sousTitreBanniere.text = "Découvrez " + articlesGroupe.size + " produit(s) de cette famille"
-            defilementImageGroupe?.let { carrouselBanniereHandler.removeCallbacks(it) }
-
-            // Les photos des produits de cette famille passent une par une.
-            val produitsAvecPhotos = articlesGroupe.filter { produit ->
-                produit.images.any { it.isNotBlank() }
-            }
-            if (produitsAvecPhotos.isNotEmpty()) {
-                var indexPhoto = 0
-                fun afficherPhotoProduit() {
-                    val produitPhoto = produitsAvecPhotos[indexPhoto % produitsAvecPhotos.size]
-                    val urlPhoto = produitPhoto.images.firstOrNull { it.isNotBlank() }.orEmpty()
-                    if (urlPhoto.isNotBlank()) {
-                        imageBanniere.contentDescription = produitPhoto.nom
-                        chargerImageProduit(imageBanniere, urlPhoto)
-                    }
-                }
-                afficherPhotoProduit()
-
-                if (produitsAvecPhotos.size > 1) {
-                    val defilement = object : Runnable {
-                        override fun run() {
-                            if (isFinishing || isDestroyed || !imageBanniere.isAttachedToWindow) return
-                            indexPhoto = (indexPhoto + 1) % produitsAvecPhotos.size
-                            afficherPhotoProduit()
-                            carrouselBanniereHandler.postDelayed(this, 2200L)
-                        }
-                    }
-                    defilementImageGroupe = defilement
-                    carrouselBanniereHandler.postDelayed(defilement, 2200L)
-                }
-            } else {
-                imageBanniere.setImageResource(R.drawable.logo_lion_dore)
-                imageBanniere.contentDescription = "Logo Vie Espoir Marketing"
-            }
-            banniere.contentDescription = "Publicité : " + nomGroupe
+    fun afficherGroupePublicitaire(index: Int) {
+        rangeePhotosBanniere.removeAllViews()
+        if (groupesPublicitaires.isEmpty()) {
+            titreBanniere.text = "VIE ESPOIR MARKETING"
+            sousTitreBanniere.text = "Découvrez nos produits"
+            return
         }
+        val (nomGroupe, articlesGroupe) = groupesPublicitaires[index % groupesPublicitaires.size]
+        titreBanniere.text = nomGroupe
+        sousTitreBanniere.text = "Tous les produits de cette famille"
+        articlesGroupe.filter { produit -> produit.images.any { it.isNotBlank() } }
+            .forEach { produit ->
+                val vignette = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(dp(4), dp(2), dp(4), dp(2))
+                    isClickable = true
+                    setOnClickListener { afficherDetailProduit(produit) }
+                }
+                val photo = ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(78), dp(76))
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setBackgroundColor(Color.TRANSPARENT)
+                    contentDescription = produit.nom
+                }
+                chargerImageProduit(photo, produit.images.first { it.isNotBlank() })
+                vignette.addView(photo)
+                vignette.addView(texte(produit.nom, 10f, Color.WHITE).apply {
+                    gravity = Gravity.CENTER
+                    typeface = Typeface.DEFAULT_BOLD
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                })
+                rangeePhotosBanniere.addView(vignette, LinearLayout.LayoutParams(
+                    dp(88), ViewGroup.LayoutParams.MATCH_PARENT
+                ))
+            }
+        banniere.contentDescription = "Publicité : " + nomGroupe
+    }
+    if (groupesPublicitaires.isNotEmpty()) {
         afficherGroupePublicitaire(0)
         if (groupesPublicitaires.size > 1) {
             val runnable = object : Runnable {
                 var index = 1
                 override fun run() {
-                    if (isFinishing || isDestroyed) return
+                    if (isFinishing || isDestroyed || !banniere.isAttachedToWindow) return
                     afficherGroupePublicitaire(index)
                     index = (index + 1) % groupesPublicitaires.size
-                    carrouselBanniereHandler.postDelayed(this, 4500L)
+                    carrouselBanniereHandler.postDelayed(this, 5000L)
                 }
             }
             carrouselBanniereRunnable = runnable
-            carrouselBanniereHandler.postDelayed(runnable, 4500L)
+            carrouselBanniereHandler.postDelayed(runnable, 5000L)
         }
     } else {
-        titreBanniere.text = "Produits de santé & bien-être"
-        sousTitreBanniere.text = "Découvrez nos produits"
-        imageBanniere.setImageResource(R.drawable.logo_lion_dore)
+        afficherGroupePublicitaire(0)
     }
     banniere.setOnClickListener { afficherProduits("") }
     root.addView(banniere, LinearLayout.LayoutParams(
@@ -1607,42 +1601,8 @@ private fun afficherAccueil() {
         addView(rangeeCategories)
     }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(88)))
 
-    // ========================================================
-    // 6. PRODUITS VEDETTES : CARTES COMPACTES ET LISIBLES
-    // ========================================================
-    if (produitsVisibles.isNotEmpty()) {
-        ajouterTitreAccueil("🔥", "Produits vedettes") { afficherProduits("") }
-        // Présenter plusieurs familles/catégories : ne pas privilégier
-        // Super7, M7, Women7 ou Timoc. On alterne les produits des rayons.
-        val groupesVedettes = produitsVisibles
-            .groupBy { it.famille.trim().ifEmpty { it.categorie.trim().ifEmpty { "Autres" } } }
-            .values
-            .toList()
-        val vedettes = (0 until 8)
-            .flatMap { index -> groupesVedettes.mapNotNull { groupe -> groupe.getOrNull(index) } }
-            .take(8)
-
-        // Grille mobile agrandie : deux produits par ligne pour des photos lisibles.
-        vedettes.chunked(2).forEach { groupeLigne ->
-            val ligneVedettes = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.TOP
-            }
-            groupeLigne.forEach { produit ->
-                val cadre = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(3), dp(3), dp(3), dp(3))
-                }
-                ajouterCarteProduit(cadre, produit, compact = true, afficherVideoCarte = false)
-                ligneVedettes.addView(cadre, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginEnd = dp(5)
-                })
-            }
-            root.addView(ligneVedettes, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(8) })
-        }
-    }
+    // Les photos des produits sont présentées dans la bannière publicitaire.
+    // On retire les anciennes cartes blanches "Produits vedettes" pour éviter les doublons.
 
     // ========================================================
     // 8. CATALOGUE : UNIQUEMENT LES PRODUITS ACTIFS
