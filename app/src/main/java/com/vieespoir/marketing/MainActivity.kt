@@ -1437,12 +1437,18 @@ private fun afficherAccueil() {
         background = fondArrondi(Color.rgb(0, 105, 38), 20)
         elevation = dp(2).toFloat()
     }
-    val lionBanniere = ImageView(this).apply {
+    // La bannière publicitaire met en avant les vrais produits de la famille.
+    // Le logo officiel reste dans l'en-tête et sur l'écran de bienvenue.
+    val imageBanniere = ImageView(this).apply {
         setImageResource(R.drawable.logo_lion_dore)
         scaleType = ImageView.ScaleType.FIT_CENTER
-        layoutParams = LinearLayout.LayoutParams(dp(108), dp(118))
+        background = fondArrondi(Color.WHITE, 12)
+        contentDescription = "Photo du produit mis en avant"
+        layoutParams = LinearLayout.LayoutParams(dp(108), dp(118)).apply {
+            marginEnd = dp(8)
+        }
     }
-    banniere.addView(lionBanniere)
+    banniere.addView(imageBanniere)
     val contenuBanniere = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_VERTICAL
@@ -1452,14 +1458,8 @@ private fun afficherAccueil() {
         maxLines = 2
     }
     val sousTitreBanniere = texte("Découvrez nos produits", 12f, Color.WHITE)
-    val apercuGammes = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(6), 0, 0)
-    }
     contenuBanniere.addView(titreBanniere)
     contenuBanniere.addView(sousTitreBanniere)
-    contenuBanniere.addView(apercuGammes)
     banniere.addView(contenuBanniere, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
     // Publicité tournante : une famille de produits à la fois.
@@ -1469,24 +1469,46 @@ private fun afficherAccueil() {
         .toList()
         .sortedBy { it.first.lowercase(Locale.ROOT) }
 
+    var defilementImageGroupe: Runnable? = null
     carrouselBanniereRunnable?.let { carrouselBanniereHandler.removeCallbacks(it) }
     if (groupesPublicitaires.isNotEmpty()) {
         fun afficherGroupePublicitaire(index: Int) {
             val (nomGroupe, articlesGroupe) = groupesPublicitaires[index % groupesPublicitaires.size]
             titreBanniere.text = nomGroupe
             sousTitreBanniere.text = "Découvrez " + articlesGroupe.size + " produit(s) de cette famille"
-            apercuGammes.removeAllViews()
-            articlesGroupe.take(4).forEach { produitBanniere ->
-                val miniature = ImageView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(6) }
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    setBackgroundColor(Color.WHITE)
-                    contentDescription = produitBanniere.nom
+            defilementImageGroupe?.let { carrouselBanniereHandler.removeCallbacks(it) }
+
+            // Les photos des produits de cette famille passent une par une.
+            val produitsAvecPhotos = articlesGroupe.filter { produit ->
+                produit.images.any { it.isNotBlank() }
+            }
+            if (produitsAvecPhotos.isNotEmpty()) {
+                var indexPhoto = 0
+                fun afficherPhotoProduit() {
+                    val produitPhoto = produitsAvecPhotos[indexPhoto % produitsAvecPhotos.size]
+                    val urlPhoto = produitPhoto.images.firstOrNull { it.isNotBlank() }.orEmpty()
+                    if (urlPhoto.isNotBlank()) {
+                        imageBanniere.contentDescription = produitPhoto.nom
+                        chargerImageProduit(imageBanniere, urlPhoto)
+                    }
                 }
-                produitBanniere.images.firstOrNull()?.takeIf { it.isNotBlank() }?.let {
-                    chargerImageProduit(miniature, it)
+                afficherPhotoProduit()
+
+                if (produitsAvecPhotos.size > 1) {
+                    val defilement = object : Runnable {
+                        override fun run() {
+                            if (isFinishing || isDestroyed || !imageBanniere.isAttachedToWindow) return
+                            indexPhoto = (indexPhoto + 1) % produitsAvecPhotos.size
+                            afficherPhotoProduit()
+                            carrouselBanniereHandler.postDelayed(this, 2200L)
+                        }
+                    }
+                    defilementImageGroupe = defilement
+                    carrouselBanniereHandler.postDelayed(defilement, 2200L)
                 }
-                apercuGammes.addView(miniature)
+            } else {
+                imageBanniere.setImageResource(R.drawable.logo_lion_dore)
+                imageBanniere.contentDescription = "Logo Vie Espoir Marketing"
             }
             banniere.contentDescription = "Publicité : " + nomGroupe
         }
@@ -1507,6 +1529,7 @@ private fun afficherAccueil() {
     } else {
         titreBanniere.text = "Produits de santé & bien-être"
         sousTitreBanniere.text = "Découvrez nos produits"
+        imageBanniere.setImageResource(R.drawable.logo_lion_dore)
     }
     banniere.setOnClickListener { afficherProduits("") }
     root.addView(banniere, LinearLayout.LayoutParams(
