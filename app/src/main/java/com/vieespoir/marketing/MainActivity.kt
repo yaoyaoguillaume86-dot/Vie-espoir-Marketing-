@@ -1516,16 +1516,20 @@ private fun afficherAccueil() {
             setOnClickListener { afficherProduits(nomCategorie) }
         }
         tuile.addView(texte(icone, 24f, vertFonce).apply { gravity = Gravity.CENTER })
-        tuile.addView(texte(nomCategorie, 10f, Color.BLACK).apply {
+        tuile.addView(texte(nomCategorie, 9f, Color.BLACK).apply {
             gravity = Gravity.CENTER
             typeface = Typeface.DEFAULT_BOLD
             maxLines = 2
         })
-        rangeeCategories.addView(tuile, LinearLayout.LayoutParams(0, dp(88), 1f).apply {
-            marginEnd = dp(4)
+        rangeeCategories.addView(tuile, LinearLayout.LayoutParams(dp(78), dp(88)).apply {
+            marginEnd = dp(6)
         })
     }
-    root.addView(rangeeCategories, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(88)))
+    root.addView(HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        clipToPadding = false
+        addView(rangeeCategories)
+    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(88)))
 
     // ========================================================
     // 6. PRODUITS VEDETTES : CARTES COMPACTES ET LISIBLES
