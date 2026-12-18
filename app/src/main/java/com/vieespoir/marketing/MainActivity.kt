@@ -1301,9 +1301,18 @@ private fun afficherAccueil() {
         orientation = LinearLayout.VERTICAL
         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.05f)
     }
-    textePromo.addView(TextView(this).apply { text="Produits"; textSize=23f; setTextColor(Color.WHITE); typeface=Typeface.create("sans-serif", Typeface.BOLD_ITALIC) })
-    textePromo.addView(TextView(this).apply { text="SAG7 International"; textSize=21f; setTextColor(jaune); typeface=Typeface.create("sans-serif", Typeface.BOLD_ITALIC) })
-    listOf("✓ Santé & Vitalité", "✓ Bien-être & Beauté", "✓ Énergie & Performance").forEach { libelle ->
+    textePromo.addView(TextView(this).apply { text="PRODUITS DE SANTÉ"; textSize=22f; setTextColor(Color.WHITE); typeface=Typeface.create("sans-serif", Typeface.BOLD_ITALIC) })
+    textePromo.addView(TextView(this).apply { text="ET DE BIEN-ÊTRE"; textSize=21f; setTextColor(jaune); typeface=Typeface.create("sans-serif", Typeface.BOLD_ITALIC) })
+    textePromo.addView(TextView(this).apply {
+        text = "100% NATURELS"
+        textSize = 14f
+        setTextColor(Color.rgb(0, 70, 28))
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        setPadding(dp(10), dp(7), dp(10), dp(7))
+        background = fondArrondi(jaune, 20)
+    })
+    listOf("✓ Santé & Vitalité", "✓ Bien-être & Beauté", "✓ Énergie au quotidien").forEach { libelle ->
         textePromo.addView(TextView(this).apply { text=libelle; textSize=13f; setTextColor(Color.WHITE); setPadding(0, dp(3), 0, dp(3)) })
     }
     textePromo.addView(TextView(this).apply {
