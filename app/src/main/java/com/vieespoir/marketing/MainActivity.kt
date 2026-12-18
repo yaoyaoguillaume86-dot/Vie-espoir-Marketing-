@@ -1521,14 +1521,11 @@ private fun afficherAccueil() {
             typeface = Typeface.DEFAULT_BOLD
             maxLines = 2
         })
-        rangeeCategories.addView(tuile, LinearLayout.LayoutParams(dp(104), dp(88)).apply {
-            marginEnd = dp(7)
+        rangeeCategories.addView(tuile, LinearLayout.LayoutParams(0, dp(88), 1f).apply {
+            marginEnd = dp(4)
         })
     }
-    root.addView(HorizontalScrollView(this).apply {
-        isHorizontalScrollBarEnabled = false
-        addView(rangeeCategories)
-    })
+    root.addView(rangeeCategories, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(88)))
 
     // ========================================================
     // 6. PRODUITS VEDETTES : CARTES COMPACTES ET LISIBLES
@@ -1551,15 +1548,11 @@ private fun afficherAccueil() {
                 setPadding(dp(3), dp(3), dp(3), dp(3))
             }
             ajouterCarteProduit(cadre, produit, compact = true, afficherVideoCarte = false)
-            ligneVedettes.addView(cadre, LinearLayout.LayoutParams(dp(176), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp(8)
+            ligneVedettes.addView(cadre, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(5)
             })
         }
-        root.addView(HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            clipToPadding = false
-            addView(ligneVedettes)
-        })
+        root.addView(ligneVedettes, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
     // ========================================================
@@ -1796,7 +1789,7 @@ private fun afficherAccueil() {
     boutonNavigation("▦", "Catégories", {
         afficherProduits("")
     })
-    boutonNavigation("▣", "Produits", {
+    boutonNavigation("♡", "Favoris", {
         afficherProduits("")
     })
     boutonNavigation("🛒", "Panier", {
