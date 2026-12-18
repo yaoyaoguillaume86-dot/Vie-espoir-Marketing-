@@ -743,6 +743,20 @@ body { padding-bottom: 88px !important; }
 @media(min-width:901px) {
   .navigation-bas { max-width:760px; left:50% !important; right:auto !important; width:100%; transform:translateX(-50%) !important; border:1px solid #eadcf2 !important; border-bottom:0 !important; border-radius:16px 16px 0 0; }
 }
+
+/* BANDEAU VERT : groupes complets de produits par grande catégorie */
+.produits .groupe-banniere { display:none; min-height:0; padding:12px; background:#eaf3ec; }
+.produits .groupe-banniere.active { display:block; }
+.produits .titre-groupe-banniere { margin:0 0 10px; color:#14552f; font-size:19px; text-align:center; }
+.produits .contenu-groupe-banniere { display:grid; grid-template-columns:repeat(auto-fit,minmax(82px,1fr)); gap:9px; align-items:start; }
+.produits .vignette-groupe-banniere { min-width:0; padding:6px; border-radius:10px; background:#fff; text-align:center; }
+.produits .vignette-groupe-banniere img { width:100%; height:78px; padding:3px; object-fit:contain; border:0; background:#fff; }
+.produits .sans-photo-groupe { display:grid; place-items:center; height:78px; font-size:30px; }
+.produits .nom-vignette-groupe { display:block; margin-top:4px; color:#244331; font-size:11px; line-height:1.25; overflow-wrap:anywhere; }
+.produits .compteur-groupe-banniere { margin:9px 0 0; color:#42634e; text-align:center; font-size:12px; }
+.produits:has(.groupe-banniere) { min-height:0; }
+.produits:has(.groupe-banniere) .groupe-banniere { min-height:0; }
+
 </style>
 </head>
 
@@ -1339,14 +1353,24 @@ async function partagerProduitBoutique(produit) {
   }
 }
 
+function normaliserGrandeCategorie(produit) {
+  const categorie = String(produit.categorie || "").toLocaleLowerCase("fr");
+  const nom = String(produit.nom || "").toLocaleLowerCase("fr");
+  if (/(super\\s*7|women\\s*7|m\\s*7|compl[eé]ment|nutrition|aliment|sant[eé])/.test(categorie + " " + nom)) return "Compléments alimentaires";
+  if (/parfum|fragrance|eau de toilette/.test(categorie + " " + nom)) return "Parfums";
+  if (/cosm[eé]tique|beaut[eé]|soin du corps|savon/.test(categorie + " " + nom)) return "Cosmétiques";
+  return String(produit.categorie || "Autres").trim() || "Autres";
+}
+
 function afficherProduits() {
   arreterCarrouselWeb();
   zone.replaceChildren();
-  const terme = recherche.value.trim().toLowerCase();
+  const terme = recherche.value.trim().toLocaleLowerCase("fr");
   const categorieChoisie = filtreCategorie ? filtreCategorie.value : "";
   const liste = produits.filter(p =>
     (!categorieChoisie || p.categorie === categorieChoisie) &&
-    (!terme || p.nom.toLowerCase().includes(terme) || p.categorie.toLowerCase().includes(terme))
+    (!terme || String(p.nom || "").toLocaleLowerCase("fr").includes(terme) ||
+      String(p.categorie || "").toLocaleLowerCase("fr").includes(terme))
   );
 
   if (!liste.length) {
@@ -1355,96 +1379,94 @@ function afficherProduits() {
     return;
   }
   message.textContent = "";
-  zone.style.minHeight = "360px";
+  zone.style.minHeight = "0";
 
-  liste.forEach((produit, index) => {
-    const carte = document.createElement("article");
-    carte.className = "produit" + (index === 0 ? " active" : "");
-    carte.setAttribute("aria-hidden", index === 0 ? "false" : "true");
-
-    const galerie = document.createElement("div");
-    galerie.className = "galerie-produit";
-    galerie.setAttribute("aria-label", "Photo de " + produit.nom);
-    const photo = produit.images.find(url => typeof url === "string" && /^https:\/\//i.test(url));
-    if (photo) {
-      const image = document.createElement("img");
-      image.src = photo;
-      image.alt = produit.nom;
-      image.loading = index === 0 ? "eager" : "lazy";
-      image.decoding = "async";
-      image.addEventListener("error", () => { galerie.textContent = "📷 Photo du produit indisponible"; }, { once: true });
-      galerie.appendChild(image);
-    } else {
-      const imageVide = document.createElement("div");
-      imageVide.textContent = "📷 Photo à venir";
-      imageVide.style.cssText = "min-height:230px;display:grid;place-items:center;background:#fff;border-radius:12px;color:#68756b";
-      galerie.appendChild(imageVide);
-    }
-
-    const nom = document.createElement("h3");
-    nom.textContent = produit.nom;
-    const description = document.createElement("p");
-    description.className = "info";
-    description.textContent = produit.description || produit.categorie || "Découvrez cet article dans notre boutique.";
-    description.style.lineHeight = "1.4";
-
-    const prix = document.createElement("p");
-    prix.className = "prix";
-    prix.textContent = produit.prix > 0 ? produit.prix.toLocaleString("fr-FR") + " F CFA" : "Prix à confirmer";
-    const stock = document.createElement("p");
-    stock.className = produit.stock > 0 ? "stock" : "rupture";
-    stock.textContent = produit.cataloguePresentation ? "Disponibilité à confirmer" :
-      (produit.stock > 0 ? "📦 Stock : " + produit.stock : "Indisponible");
-
-    const bouton = document.createElement("button");
-    bouton.textContent = "🛒 Ajouter au panier";
-    bouton.disabled = produit.cataloguePresentation || !produit.disponibiliteConfirmee || produit.stock <= 0 || !produit.vendeurId;
-    bouton.addEventListener("click", () => ajouterAuPanier(produit));
-
-    const actionsProduit = document.createElement("div");
-    actionsProduit.className = "actions-produit-compactes";
-    const boutonFavori = creerBoutonFavori(produit);
-    const boutonAvis = document.createElement("button");
-    boutonAvis.type = "button";
-    boutonAvis.textContent = "★";
-    boutonAvis.title = "Lire les avis clients";
-    boutonAvis.setAttribute("aria-label", "Lire les avis clients");
-    boutonAvis.addEventListener("click", () => ouvrirAvisProduit(produit));
-    const boutonPartager = document.createElement("button");
-    boutonPartager.type = "button";
-    boutonPartager.className = "partager-compact";
-    boutonPartager.textContent = "↗";
-    boutonPartager.title = "Partager ce produit";
-    boutonPartager.setAttribute("aria-label", "Partager ce produit");
-    boutonPartager.addEventListener("click", () => partagerProduitBoutique(produit));
-    actionsProduit.append(bouton, boutonFavori, boutonAvis, boutonPartager);
-    carte.append(galerie, nom, description, prix, stock, actionsProduit);
-    carte.id = "produit-" + produit.id;
-    zone.appendChild(carte);
+  const groupes = new Map();
+  liste.forEach(produit => {
+    const nomGroupe = normaliserGrandeCategorie(produit);
+    if (!groupes.has(nomGroupe)) groupes.set(nomGroupe, []);
+    groupes.get(nomGroupe).push(produit);
   });
 
-  if (liste.length > 1) {
+  const ordre = ["Compléments alimentaires", "Parfums", "Cosmétiques"];
+  const nomsGroupes = [...groupes.keys()].sort((a,b) => {
+    const ia = ordre.indexOf(a), ib = ordre.indexOf(b);
+    if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    return a.localeCompare(b, "fr");
+  });
+
+  nomsGroupes.forEach((nomGroupe, index) => {
+    const articles = groupes.get(nomGroupe);
+    const diapositive = document.createElement("article");
+    diapositive.className = "produit groupe-banniere" + (index === 0 ? " active" : "");
+    diapositive.setAttribute("aria-hidden", index === 0 ? "false" : "true");
+
+    const titre = document.createElement("h3");
+    titre.className = "titre-groupe-banniere";
+    titre.textContent = nomGroupe;
+
+    const contenu = document.createElement("div");
+    contenu.className = "contenu-groupe-banniere";
+    articles.forEach(produit => {
+      const vignette = document.createElement("div");
+      vignette.className = "vignette-groupe-banniere";
+      const photo = Array.isArray(produit.images)
+        ? produit.images.find(url => typeof url === "string" && /^https:\/\//i.test(url))
+        : null;
+      if (photo) {
+        const image = document.createElement("img");
+        image.src = photo;
+        image.alt = produit.nom || nomGroupe;
+        image.loading = "lazy";
+        image.decoding = "async";
+        vignette.appendChild(image);
+      } else {
+        const sansPhoto = document.createElement("span");
+        sansPhoto.className = "sans-photo-groupe";
+        sansPhoto.textContent = "📦";
+        vignette.appendChild(sansPhoto);
+      }
+      const nom = document.createElement("span");
+      nom.className = "nom-vignette-groupe";
+      nom.textContent = produit.nom || "Produit";
+      vignette.appendChild(nom);
+      contenu.appendChild(vignette);
+    });
+
+    const compteur = document.createElement("p");
+    compteur.className = "compteur-groupe-banniere";
+    compteur.textContent = articles.length + (articles.length > 1 ? " produits réunis" : " produit");
+
+    diapositive.append(titre, contenu, compteur);
+    zone.appendChild(diapositive);
+  });
+
+  if (nomsGroupes.length > 1) {
     const commandes = document.createElement("div");
     commandes.className = "commandes-carrousel";
     const precedent = document.createElement("button");
-    precedent.type = "button"; precedent.textContent = "‹";
-    precedent.setAttribute("aria-label", "Produit précédent");
+    precedent.type = "button";
+    precedent.textContent = "‹";
+    precedent.setAttribute("aria-label", "Groupe précédent");
     precedent.addEventListener("click", () => { afficherDiapositiveProduit(indexCarrouselProduit - 1); demarrerCarrouselWeb(); });
     const suivant = document.createElement("button");
-    suivant.type = "button"; suivant.textContent = "›";
-    suivant.setAttribute("aria-label", "Produit suivant");
+    suivant.type = "button";
+    suivant.textContent = "›";
+    suivant.setAttribute("aria-label", "Groupe suivant");
     suivant.addEventListener("click", () => { afficherDiapositiveProduit(indexCarrouselProduit + 1); demarrerCarrouselWeb(); });
     const points = document.createElement("div");
     points.className = "points-carrousel";
-    liste.forEach((produit, i) => {
+    nomsGroupes.forEach((nom, i) => {
       const point = document.createElement("button");
-      point.type = "button"; point.setAttribute("aria-label", "Afficher " + produit.nom);
+      point.type = "button";
+      point.setAttribute("aria-label", "Afficher le groupe " + nom);
       point.addEventListener("click", () => { afficherDiapositiveProduit(i); demarrerCarrouselWeb(); });
       points.appendChild(point);
     });
     commandes.append(precedent, points, suivant);
     zone.appendChild(commandes);
   }
+  indexCarrouselProduit = 0;
   afficherDiapositiveProduit(0);
   demarrerCarrouselWeb();
 }
@@ -1613,7 +1635,7 @@ function afficherSectionsProduits() {
     zoneSectionsProduits.appendChild(section);
   });
 
-  demarrerDefilementCategories();
+  // Les rails du catalogue inférieur restent manuels : seul le bandeau vert défile automatiquement.
 }
 
 // ==============================================
