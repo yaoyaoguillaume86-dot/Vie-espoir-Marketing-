@@ -2561,7 +2561,7 @@ private fun ajouterCarteProduit(
 
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(if (vitrine) 220 else if (compact) 112 else 210)
+            dp(if (vitrine) 220 else if (compact) 86 else 210)
         )
 
         scaleType = if (compact) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
@@ -2916,7 +2916,7 @@ carte.addView(image)
     carte.addView(
         texte(
             produit.nom,
-            if (vitrine || compact) 12f else 14f,
+            if (vitrine || compact) 11f else 14f,
             Color.BLACK
         ).apply {
             maxLines = 2
@@ -2927,6 +2927,12 @@ carte.addView(image)
             setPadding(
                 0, dp(5), 0, dp(3)
             )
+            if (compact) {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(34)
+                )
+                gravity = Gravity.CENTER_VERTICAL
+            }
         }
     )
 
@@ -2947,7 +2953,7 @@ carte.addView(image)
     carte.addView(
         texte(
             "${formaterNombre(prix)} FCFA",
-            if (vitrine || compact) 14f else 17f,
+            if (vitrine) 14f else if (compact) 11f else 17f,
             Color.rgb(34, 112, 79)
         ).apply {
             typeface = Typeface.DEFAULT_BOLD
@@ -2955,6 +2961,13 @@ carte.addView(image)
             setPadding(
                 0, dp(3), 0, dp(4)
             )
+            if (compact) {
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(34)
+                )
+            }
         }
     )
 
@@ -3008,7 +3021,7 @@ val petitPanier = TextView(this).apply {
 
     text = "🛒+"
 
-    textSize = 17f
+    textSize = if (compact) 13f else 17f
 
     gravity = Gravity.CENTER
 
@@ -3045,8 +3058,8 @@ val petitPanier = TextView(this).apply {
 actions.addView(
     petitPanier,
     LinearLayout.LayoutParams(
-        dp(45),
-        dp(40)
+        dp(if (compact) 34 else 45),
+        dp(if (compact) 32 else 40)
     ).apply {
 
         setMargins(
