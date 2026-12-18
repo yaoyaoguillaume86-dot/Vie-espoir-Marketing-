@@ -1444,8 +1444,8 @@ private fun afficherAccueil() {
         scaleType = ImageView.ScaleType.FIT_CENTER
         background = fondArrondi(Color.WHITE, 12)
         contentDescription = "Photo du produit mis en avant"
-        layoutParams = LinearLayout.LayoutParams(dp(108), dp(118)).apply {
-            marginEnd = dp(8)
+        layoutParams = LinearLayout.LayoutParams(dp(148), dp(148)).apply {
+            marginEnd = dp(10)
         }
     }
     banniere.addView(imageBanniere)
@@ -1533,7 +1533,7 @@ private fun afficherAccueil() {
     }
     banniere.setOnClickListener { afficherProduits("") }
     root.addView(banniere, LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, dp(158)
+        ViewGroup.LayoutParams.MATCH_PARENT, dp(190)
     ).apply { topMargin = dp(8); bottomMargin = dp(10) })
 
     val services = LinearLayout(this).apply {
@@ -1622,8 +1622,8 @@ private fun afficherAccueil() {
             .flatMap { index -> groupesVedettes.mapNotNull { groupe -> groupe.getOrNull(index) } }
             .take(8)
 
-        // Grille de deux lignes : quatre produits par ligne.
-        vedettes.chunked(4).forEach { groupeLigne ->
+        // Grille mobile agrandie : deux produits par ligne pour des photos lisibles.
+        vedettes.chunked(2).forEach { groupeLigne ->
             val ligneVedettes = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.TOP
@@ -2624,7 +2624,7 @@ private fun ajouterCarteProduit(
 
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(if (vitrine) 220 else if (compact) 86 else 210)
+            dp(if (vitrine) 240 else if (compact) 168 else 230)
         )
 
         scaleType = if (compact) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
