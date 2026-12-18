@@ -1555,9 +1555,29 @@ private fun afficherAccueil() {
                     root.addView(bandeauCategorie, LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = dp(16); bottomMargin = dp(7) })
+                    // Un seul grand cadre blanc rassemble tous les produits de cette famille.
+                    val cadreProduitsGroupe = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(7), dp(8), dp(7), dp(8))
+                        background = fondArrondi(Color.WHITE, 14)
+                        elevation = dp(1).toFloat()
+                    }
                     val rangeeCategorie = ajouterRangeeProduits(articles)
-                    // Les produits restent en défilement manuel ; seul le titre du bandeau vert défile.
-                    root.addView(rangeeCategorie)
+                    // Défilement manuel uniquement : l'utilisateur fait glisser les produits.
+                    cadreProduitsGroupe.addView(
+                        rangeeCategorie,
+                        LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        )
+                    )
+                    root.addView(
+                        cadreProduitsGroupe,
+                        LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply { bottomMargin = dp(5) }
+                    )
                 }
             }
 
