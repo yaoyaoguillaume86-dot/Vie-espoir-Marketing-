@@ -5706,6 +5706,11 @@ private fun afficherModifierProduit(
             )  
         }  
 
+    val famille = EditText(this).apply {
+        hint = "Famille du produit (ex. Compléments alimentaires, Parfums, Massage, Électronique)"
+        setText(produit.famille.ifEmpty { produit.categorie })
+    }
+
     val stock =  
         EditText(this).apply {  
 
@@ -5760,6 +5765,7 @@ private fun afficherModifierProduit(
     root.addView(prix)
     root.addView(prixPromotionnel)
     root.addView(categorie)
+    root.addView(famille)
     root.addView(marque)
     root.addView(reference)
     root.addView(stock)
@@ -5804,6 +5810,7 @@ private fun afficherModifierProduit(
             }  
 
             val categorieNouvelle = categorie.text.toString().trim().ifEmpty { "Autres" }
+            val familleNouvelle = famille.text.toString().trim().ifEmpty { categorieNouvelle }
             val stockNouveau = stock.text.toString().toIntOrNull() ?: 0
             val descriptionNouvelle = description.text.toString().trim()
             val prixPromoNouveau = prixPromotionnel.text.toString().trim()
@@ -5819,6 +5826,7 @@ private fun afficherModifierProduit(
                 "nom" to nouveauNom,
                 "prix" to nouveauPrix,
                 "categorie" to categorieNouvelle,
+                "famille" to familleNouvelle,
                 "stock" to stockNouveau,
                 "description" to descriptionNouvelle,
                 "prixPromotionnel" to prixPromoNouveau,
@@ -5842,6 +5850,7 @@ private fun afficherModifierProduit(
                     produit.nom = nouveauNom
                     produit.prix = nouveauPrix
                     produit.categorie = categorieNouvelle
+                    produit.famille = familleNouvelle
                     produit.stock = stockNouveau
                     produit.description = descriptionNouvelle
                     produit.prixPromotionnel = prixPromoNouveau
@@ -12777,6 +12786,7 @@ private fun sauvegarderProduitsLocalement() {
                 put("nom", produit.nom)
                 put("prix", produit.prix)
                 put("categorie", produit.categorie)
+                put("famille", produit.famille.ifEmpty { produit.categorie })
                 put("stock", produit.stock)
                 put("description", produit.description)
                 put("images", images)
@@ -13116,6 +13126,8 @@ private fun chargerDonnees() {
                                 "Autres"  
                             ),  
 
+
+                        famille = objet.optString("famille", objet.optString("categorie", "Autres")),
                         stock =  
                             objet.optInt(  
                                 "stock",  
