@@ -1656,7 +1656,7 @@ private fun afficherAccueil() {
     boutonNavigation("▦", "Catégories", {
         afficherProduits("")
     })
-    boutonNavigation("♡", "Favoris", {
+    boutonNavigation("▣", "Produits", {
         afficherProduits("")
     })
     boutonNavigation("🛒", "Panier", {
