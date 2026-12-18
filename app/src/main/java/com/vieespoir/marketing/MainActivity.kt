@@ -1540,7 +1540,7 @@ private fun afficherAccueil() {
             .toList()
         val vedettes = (0 until 8)
             .flatMap { index -> groupesVedettes.mapNotNull { groupe -> groupe.getOrNull(index) } }
-            .take(8)
+            .take(4)
         val ligneVedettes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         vedettes.forEach { produit ->
             val cadre = LinearLayout(this).apply {
@@ -2538,7 +2538,7 @@ private fun ajouterCarteProduit(
             dp(if (vitrine) 220 else if (compact) 112 else 210)
         )
 
-        scaleType = ImageView.ScaleType.CENTER_CROP
+        scaleType = if (compact) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
 
         setBackgroundColor(Color.WHITE)
 
