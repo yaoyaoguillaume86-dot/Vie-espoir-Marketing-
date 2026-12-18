@@ -997,8 +997,7 @@ private fun toast(
              ) ?: retriever.getFrameAtTime(0L)
              if (bitmap == null) return ""
              val fichier = File(cacheDir, "miniature_video_${System.currentTimeMillis()}.jpg")
-             FileOutputStream(fichier).use { sortie ->                 bitmap.compress(Bitmap.CompressFormat.JPEG, 88, sortie)
-             }
+             FileOutputStream(fichier).use { sortie ->                 bitmap.compress(Bitmap.CompressFormat.JPEG, 88, sortie)             }
              bitmap.recycle()
              fichier.absolutePath
          } finally {
@@ -1997,8 +1996,7 @@ private fun chargerProduitsFirebase() {
 
             if (!idAouvrir.isNullOrBlank()) {
 
-                val produitTrouve = produits.find {
-                    it.id == idAouvrir
+                val produitTrouve = produits.find {                    it.id == idAouvrir
                 }
 
                 if (produitTrouve != null) {
@@ -3000,7 +2998,6 @@ carte.addView(actions)
 // ========================================================
 
 
-
     // ========================================================
     // GESTION DU VENDEUR
     // ========================================================
@@ -3998,7 +3995,6 @@ private fun afficherPanier() {
         )
 
     } else {
-
         var total = 0
 
         // ================================================
@@ -4997,8 +4993,7 @@ private fun afficherProduits(
     for (produit in produits) {  
 
         val nom =  
-            produit.nom.lowercase(  
-                Locale.getDefault()  
+            produit.nom.lowercase(                  Locale.getDefault()  
             )  
 
         val categorie =  
@@ -5998,7 +5993,6 @@ private fun mettreAJourStatutMedias() {
     val video = if (videoProduit.isNotBlank()) " • 1 vidéo sélectionnée" else ""
     mediaStatusView?.text = "$photos photo(s) sélectionnée(s)$video"
 }
-
 private fun sauvegarderBitmap(bitmap: Bitmap): String {
     val fichier = File(
         filesDir,
@@ -6997,11 +6991,11 @@ private fun afficherConnexion() {
 
                     // Le compte administrateur est reconnu par son UID Firebase.
                     if (uid == "1kpZWN50IHhvz4y4OxS60MVjckx1") {
-                        connexionEnCours = false
-                        compteConnecteId = uid
+                        connexionEnCours = false                        compteConnecteId = uid
                         adminConnecte = true
                         prefs.edit().putString(CONNECTED_ACCOUNT, uid).apply()
-                        toast("Bienvenue dans votre espace administrateur")                        afficherAdministration()
+                        toast("Bienvenue dans votre espace administrateur")
+                        afficherAdministration()
                         return@addOnSuccessListener
                     }
 
@@ -7997,8 +7991,7 @@ private fun afficherMesProduitsVendeur() {
 
     fun modifierStock(produit: Produit, ajouter: Boolean) {
 
-        val champ = EditText(this).apply {
-            hint = "Quantité"
+        val champ = EditText(this).apply {            hint = "Quantité"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
         }
         AlertDialog.Builder(this)
@@ -8998,7 +8991,6 @@ private fun afficherLivraisonsVendeur() {
             """.trimIndent(),
             16f
         ))
-
         if (commande.statut == "En préparation") {            bloc.addView(boutonVert("🚚 Confirmer départ en livraison") {
                 commande.statut = "En livraison"
                 sauvegarderCommandes()
@@ -9997,7 +9989,6 @@ private fun afficherProfilVendeur() {
                     toast("Le nom et l'email sont obligatoires")
                     return@setPositiveButton
                 }
-
                 val donnees = hashMapOf<String, Any>(                    "nom" to nouveauNom,
                     "entreprise" to nouvelleEntreprise,
                     "email" to nouvelEmail,
@@ -10997,8 +10988,7 @@ private fun afficherDemandesAbonnementAdmin() {
 
     // =========================================
     // IDENTIFICATION ADMINISTRATEUR
-    // =========================================
-    val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
+    // =========================================    val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
 
     val utilisateur = FirebaseAuth.getInstance().currentUser
 
@@ -11997,7 +11987,6 @@ if (photoBitmap == null) {
 
             val canvas = Canvas(affiche)
             canvas.drawColor(Color.WHITE)
-
             val peinture = Paint(
                 Paint.ANTI_ALIAS_FLAG
             )
@@ -12997,7 +12986,6 @@ private fun chargerDonnees() {
 
                 /*                   * COMPATIBILITÉ ANCIEN FORMAT  
                  */  
-
                 if (  
                     images.isEmpty()  
                 ) {  
