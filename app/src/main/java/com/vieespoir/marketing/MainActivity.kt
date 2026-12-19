@@ -997,11 +997,10 @@ private fun toast(
              ) ?: retriever.getFrameAtTime(0L)
              if (bitmap == null) return ""
              val fichier = File(cacheDir, "miniature_video_${System.currentTimeMillis()}.jpg")
-             FileOutputStream(fichier).use { sortie ->
-                 bitmap.compress(Bitmap.CompressFormat.JPEG, 88, sortie)
-             }
-             bitmap.recycle()
-             fichier.absolutePath
+             FileOutputStream(fichier).use { sortie ->                bitmap.compress(Bitmap.CompressFormat.JPEG, 88, sortie)
+            }
+            bitmap.recycle()
+            fichier.absolutePath
          } finally {
              retriever.release()
          }
@@ -1430,39 +1429,37 @@ private fun afficherAccueil() {
     // ========================================================
     val produitsVisibles = produits.filter { it.actif }
 
+    // Bannière publicitaire : les produits de chaque famille sont alignés
+    // ensemble dans le bandeau. Les cartes blanches en double sont retirées.
     val banniere = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
+        orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(12), dp(12), dp(12))
+        setPadding(dp(12), dp(10), dp(12), dp(10))
         background = fondArrondi(Color.rgb(0, 105, 38), 20)
         elevation = dp(2).toFloat()
     }
-    val lionBanniere = ImageView(this).apply {
-        setImageResource(R.drawable.logo_lion_dore)
-        scaleType = ImageView.ScaleType.FIT_CENTER
-        layoutParams = LinearLayout.LayoutParams(dp(108), dp(118))
-    }
-    banniere.addView(lionBanniere)
-    val contenuBanniere = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER_VERTICAL
-    }
-    val titreBanniere = texte("Produits de santé & bien-être", 18f, Color.WHITE).apply {
+    val titreBanniere = texte("Nos produits", 18f, Color.WHITE).apply {
         typeface = Typeface.DEFAULT_BOLD
-        maxLines = 2
+        maxLines = 1
     }
-    val sousTitreBanniere = texte("Découvrez nos produits", 12f, Color.WHITE)
-    val apercuGammes = LinearLayout(this).apply {
+    val sousTitreBanniere = texte("Découvrez nos produits", 11f, Color.WHITE)
+    banniere.addView(titreBanniere)
+    banniere.addView(sousTitreBanniere)
+
+    val rangeePhotosBanniere = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(6), 0, 0)
     }
-    contenuBanniere.addView(titreBanniere)
-    contenuBanniere.addView(sousTitreBanniere)
-    contenuBanniere.addView(apercuGammes)
-    banniere.addView(contenuBanniere, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    val defilementPhotosBanniere = HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        overScrollMode = View.OVER_SCROLL_NEVER
+        clipToPadding = false
+        addView(rangeePhotosBanniere)
+    }
+    banniere.addView(defilementPhotosBanniere, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, dp(112)
+    ).apply { topMargin = dp(5) })
 
-    // Publicité tournante : une famille de produits à la fois.
     val groupesPublicitaires = produitsVisibles
         .groupBy { it.famille.trim().ifBlank { it.categorie.trim().ifBlank { "Autres produits" } } }
         .filterValues { it.isNotEmpty() }
@@ -1470,47 +1467,66 @@ private fun afficherAccueil() {
         .sortedBy { it.first.lowercase(Locale.ROOT) }
 
     carrouselBanniereRunnable?.let { carrouselBanniereHandler.removeCallbacks(it) }
-    if (groupesPublicitaires.isNotEmpty()) {
-        fun afficherGroupePublicitaire(index: Int) {
-            val (nomGroupe, articlesGroupe) = groupesPublicitaires[index % groupesPublicitaires.size]
-            titreBanniere.text = nomGroupe
-            sousTitreBanniere.text = "Découvrez " + articlesGroupe.size + " produit(s) de cette famille"
-            apercuGammes.removeAllViews()
-            articlesGroupe.take(4).forEach { produitBanniere ->
-                val miniature = ImageView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(6) }
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    setBackgroundColor(Color.WHITE)
-                    contentDescription = produitBanniere.nom
-                }
-                produitBanniere.images.firstOrNull()?.takeIf { it.isNotBlank() }?.let {
-                    chargerImageProduit(miniature, it)
-                }
-                apercuGammes.addView(miniature)
-            }
-            banniere.contentDescription = "Publicité : " + nomGroupe
+    fun afficherGroupePublicitaire(index: Int) {
+        rangeePhotosBanniere.removeAllViews()
+        if (groupesPublicitaires.isEmpty()) {
+            titreBanniere.text = "VIE ESPOIR MARKETING"
+            sousTitreBanniere.text = "Découvrez nos produits"
+            return
         }
+        val (nomGroupe, articlesGroupe) = groupesPublicitaires[index % groupesPublicitaires.size]
+        titreBanniere.text = nomGroupe
+        sousTitreBanniere.text = "Tous les produits de cette famille"
+        articlesGroupe.filter { produit -> produit.images.any { it.isNotBlank() } }
+            .forEach { produit ->
+                val vignette = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(dp(4), dp(2), dp(4), dp(2))
+                    isClickable = true
+                    setOnClickListener { afficherDetailProduit(produit) }
+                }
+                val photo = ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(78), dp(76))
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setBackgroundColor(Color.TRANSPARENT)
+                    contentDescription = produit.nom
+                }
+                chargerImageProduit(photo, produit.images.first { it.isNotBlank() })
+                vignette.addView(photo)
+                vignette.addView(texte(produit.nom, 10f, Color.WHITE).apply {
+                    gravity = Gravity.CENTER
+                    typeface = Typeface.DEFAULT_BOLD
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                })
+                rangeePhotosBanniere.addView(vignette, LinearLayout.LayoutParams(
+                    dp(88), ViewGroup.LayoutParams.MATCH_PARENT
+                ))
+            }
+        banniere.contentDescription = "Publicité : " + nomGroupe
+    }
+    if (groupesPublicitaires.isNotEmpty()) {
         afficherGroupePublicitaire(0)
         if (groupesPublicitaires.size > 1) {
             val runnable = object : Runnable {
                 var index = 1
                 override fun run() {
-                    if (isFinishing || isDestroyed) return
+                    if (isFinishing || isDestroyed || !banniere.isAttachedToWindow) return
                     afficherGroupePublicitaire(index)
                     index = (index + 1) % groupesPublicitaires.size
-                    carrouselBanniereHandler.postDelayed(this, 4500L)
+                    carrouselBanniereHandler.postDelayed(this, 5000L)
                 }
             }
             carrouselBanniereRunnable = runnable
-            carrouselBanniereHandler.postDelayed(runnable, 4500L)
+            carrouselBanniereHandler.postDelayed(runnable, 5000L)
         }
     } else {
-        titreBanniere.text = "Produits de santé & bien-être"
-        sousTitreBanniere.text = "Découvrez nos produits"
+        afficherGroupePublicitaire(0)
     }
     banniere.setOnClickListener { afficherProduits("") }
     root.addView(banniere, LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, dp(158)
+        ViewGroup.LayoutParams.MATCH_PARENT, dp(190)
     ).apply { topMargin = dp(8); bottomMargin = dp(10) })
 
     val services = LinearLayout(this).apply {
@@ -1584,155 +1600,22 @@ private fun afficherAccueil() {
         addView(rangeeCategories)
     }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(88)))
 
-    // ========================================================
-    // 6. PRODUITS VEDETTES : CARTES COMPACTES ET LISIBLES
-    // ========================================================
-    if (produitsVisibles.isNotEmpty()) {
-        ajouterTitreAccueil("🔥", "Produits vedettes") { afficherProduits("") }
-        // Présenter plusieurs familles/catégories : ne pas privilégier
-        // Super7, M7, Women7 ou Timoc. On alterne les produits des rayons.
-        val groupesVedettes = produitsVisibles
-            .groupBy { it.famille.trim().ifEmpty { it.categorie.trim().ifEmpty { "Autres" } } }
-            .values
-            .toList()
-        val vedettes = (0 until 8)
-            .flatMap { index -> groupesVedettes.mapNotNull { groupe -> groupe.getOrNull(index) } }
-            .take(8)
-
-        // Grille de deux lignes : quatre produits par ligne.
-        vedettes.chunked(4).forEach { groupeLigne ->
-            val ligneVedettes = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.TOP
-            }
-            groupeLigne.forEach { produit ->
-                val cadre = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(3), dp(3), dp(3), dp(3))
-                }
-                ajouterCarteProduit(cadre, produit, compact = true, afficherVideoCarte = false)
-                ligneVedettes.addView(cadre, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginEnd = dp(5)
-                })
-            }
-            root.addView(ligneVedettes, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(8) })
-        }
+    // PRODUITS DE LA BOUTIQUE : afficher le catalogue sous les catégories.
+    // La liste est aussi rafraîchie automatiquement après la synchronisation Firebase.
+    root.addView(texte("Nos produits", 19f, vertFonce).apply {
+        typeface = Typeface.DEFAULT_BOLD
+        setPadding(dp(2), dp(18), dp(2), dp(4))
+    })
+    zoneProduits = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(0, dp(2), 0, dp(8))
     }
-
-    // ========================================================
-    // 8. CATALOGUE : UNIQUEMENT LES PRODUITS ACTIFS
-    // Les sections vides ne sont jamais affichées.
-    // ========================================================
-
-    if (produitsVisibles.isNotEmpty()) {
-
-        // Chaque catégorie possède son propre groupe horizontal,
-        // comme les rayons d'une grande boutique en ligne.
-        produitsVisibles
-            .groupBy { it.famille.trim().ifEmpty { it.categorie.trim().ifEmpty { "Autres" } } }
-            .toSortedMap(String.CASE_INSENSITIVE_ORDER)
-            .forEach { (categorie, articles) ->
-                if (articles.isNotEmpty()) {
-                    // Bandeau vert commun à toute la famille de produits.
-                    val bandeauCategorie = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
-                        setPadding(dp(14), dp(11), dp(14), dp(11))
-                        background = fondArrondi(vertFonce, 13)
-                        setOnClickListener { afficherProduits(categorie) }
-                    }
-                    bandeauCategorie.addView(TextView(this).apply {
-                        text = "▦"
-                        textSize = 21f
-                        setTextColor(jaune)
-                        gravity = Gravity.CENTER
-                    }, LinearLayout.LayoutParams(dp(32), dp(34)))
-                    bandeauCategorie.addView(TextView(this).apply {
-                        text = "   ${categorie.uppercase()}   "
-                        textSize = 15f
-                        setTextColor(Color.WHITE)
-                        typeface = Typeface.DEFAULT_BOLD
-                        maxLines = 1
-                        isSingleLine = true
-                        ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
-                        marqueeRepeatLimit = -1
-                        isSelected = true
-                        isFocusable = true
-                        isFocusableInTouchMode = true
-                    }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                    bandeauCategorie.addView(TextView(this).apply {
-                        text = "${articles.size} produit(s)  ›"
-                        textSize = 11f
-                        setTextColor(Color.rgb(225, 245, 229))
-                    })
-                    root.addView(bandeauCategorie, LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = dp(16); bottomMargin = dp(7) })
-                    // Un seul grand cadre blanc rassemble tous les produits de cette famille.
-                    val cadreProduitsGroupe = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                        setPadding(dp(7), dp(8), dp(7), dp(8))
-                        background = fondArrondi(Color.WHITE, 14)
-                        elevation = dp(1).toFloat()
-                    }
-                    val rangeeCategorie = ajouterRangeeProduits(articles)
-                    // Défilement manuel uniquement : l'utilisateur fait glisser les produits.
-                    cadreProduitsGroupe.addView(
-                        rangeeCategorie,
-                        LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        )
-                    )
-                    root.addView(
-                        cadreProduitsGroupe,
-                        LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        ).apply { bottomMargin = dp(5) }
-                    )
-                }
-            }
-
-
-    } else {
-
-        zoneProduits = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(18), dp(26), dp(18), dp(26))
-            background = fondArrondi(Color.rgb(82, 8, 120), 18)
-            addView(
-                texte(
-                    "🛍️ Votre boutique se prépare",
-                    18f,
-                    vertFonce
-                ).apply {
-                    gravity = Gravity.CENTER
-                    typeface = Typeface.DEFAULT_BOLD
-                }
-            )
-            addView(
-                texte(
-                    "Les produits disponibles apparaîtront ici automatiquement.",
-                    13f,
-                    gris
-                ).apply {
-                    gravity = Gravity.CENTER
-                }
-            )
-        }
-        root.addView(
-            zoneProduits,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(18) }
-        )
-    }
-
+    root.addView(zoneProduits, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+    ))
+    afficherProduitsAccueil()
+    
     // ========================================================
     // 11. PIED DE PAGE
     // ========================================================
@@ -2114,17 +1997,12 @@ private fun chargerProduitsFirebase() {
 
             if (!idAouvrir.isNullOrBlank()) {
 
-                val produitTrouve = produits.find {
-                    it.id == idAouvrir
-                }
-
+                val produitTrouve = produits.find {                    it.id == idAouvrir                }
                 if (produitTrouve != null) {
-
                     produitIdEnAttente = null
 
                     if (produitTrouve.actif) {
-                        afficherDetailProduit(produitTrouve)
-                    } else {
+                        afficherDetailProduit(produitTrouve)                    } else {
                         toast("Ce produit n'est plus disponible.")
                     }
 
@@ -2601,7 +2479,7 @@ private fun ajouterCarteProduit(
 
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(if (vitrine) 220 else if (compact) 86 else 210)
+            dp(if (vitrine) 240 else if (compact) 168 else 230)
         )
 
         scaleType = if (compact) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
@@ -3117,14 +2995,9 @@ carte.addView(actions)
 // FIN PETIT PANIER - VIE ESPOIR MARKETING
 // ========================================================
 
-
-
     // ========================================================
-    // GESTION DU VENDEUR
-    // ========================================================
-
+    // GESTION DU VENDEUR    // ========================================================
     val compte = compteActuel()
-
     if (
     compte != null &&
     compte.type == "VENDEUR" &&
@@ -4117,17 +3990,12 @@ private fun afficherPanier() {
         )
 
     } else {
-
         var total = 0
 
+        // ================================================        // PARCOURIR LES PRODUITS DU PANIER
         // ================================================
-        // PARCOURIR LES PRODUITS DU PANIER
-        // ================================================
-
         for (item in panier) {
-
             val bloc = LinearLayout(this).apply {
-
                 orientation = LinearLayout.VERTICAL
 
                 setPadding(
@@ -5117,21 +4985,16 @@ private fun afficherProduits(
     for (produit in produits) {  
 
         val nom =  
-            produit.nom.lowercase(  
-                Locale.getDefault()  
+            produit.nom.lowercase(                  Locale.getDefault()  
             )  
 
         val categorie =  
-            produit.categorie.lowercase(  
-                Locale.getDefault()  
-            )  
+            produit.categorie.lowercase(                  Locale.getDefault()              )  
 
         if (  
             mot.isEmpty() ||  
-            nom.contains(mot) ||  
-            categorie.contains(mot)  
+            nom.contains(mot) ||              categorie.contains(mot)  
         ) {  
-
             ajouterCarteProduit(  
                 liste,  
                 produit  
@@ -6119,23 +5982,18 @@ private fun mettreAJourStatutMedias() {
     val video = if (videoProduit.isNotBlank()) " • 1 vidéo sélectionnée" else ""
     mediaStatusView?.text = "$photos photo(s) sélectionnée(s)$video"
 }
-
 private fun sauvegarderBitmap(bitmap: Bitmap): String {
     val fichier = File(
         filesDir,
-        "produit_${System.currentTimeMillis()}.jpg"
-    )
-
+        "produit_${System.currentTimeMillis()}.jpg"    )
     FileOutputStream(fichier).use { sortie ->
         if (!bitmap.compress(
                 Bitmap.CompressFormat.JPEG,
                 90,
                 sortie
-            )
-        ) {
+            )        ) {
             throw Exception("Échec de compression de la photo")
-        }
-    }
+        }    }
 
     return Uri.fromFile(fichier).toString()
 }
@@ -7127,7 +6985,6 @@ private fun afficherConnexion() {
                         afficherAdministration()
                         return@addOnSuccessListener
                     }
-
                     db.collection("Comptes").document(uid).get()
                         .addOnSuccessListener { document ->
                             if (!document.exists()) {
@@ -7136,7 +6993,6 @@ private fun afficherConnexion() {
                                 toast("Profil introuvable. Contactez l'administrateur.")
                                 return@addOnSuccessListener
                             }
-
                             val role = (
                                 document.getString("role")
                                     ?: document.getString("type")
@@ -8120,28 +7976,23 @@ private fun afficherMesProduitsVendeur() {
 
     fun modifierStock(produit: Produit, ajouter: Boolean) {
 
-        val champ = EditText(this).apply {
-            hint = "Quantité"
+        val champ = EditText(this).apply {            hint = "Quantité"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
         }
-
         AlertDialog.Builder(this)
             .setTitle(
                 if (ajouter) "Ajouter au stock"
-                else "Retirer du stock"
-            )
+                else "Retirer du stock"            )
             .setView(champ)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Valider") { _, _ ->
 
                 val quantite =
                     champ.text.toString().toIntOrNull()
-
                 if (quantite == null || quantite <= 0) {
                     toast("Quantité invalide")
                     return@setPositiveButton
                 }
-
                 if (ajouter) {
 
                     produit.stock += quantite
@@ -9122,15 +8973,12 @@ private fun afficherLivraisonsVendeur() {
             """.trimIndent(),
             16f
         ))
-
-        if (commande.statut == "En préparation") {
-            bloc.addView(boutonVert("🚚 Confirmer départ en livraison") {
+        if (commande.statut == "En préparation") {            bloc.addView(boutonVert("🚚 Confirmer départ en livraison") {
                 commande.statut = "En livraison"
                 sauvegarderCommandes()
                 afficherLivraisonsVendeur()
             })
         }
-
         if (commande.statut == "En livraison") {
             bloc.addView(boutonVert("✅ Confirmer livraison") {
                 commande.statut = "Livrée"
@@ -9139,13 +8987,11 @@ private fun afficherLivraisonsVendeur() {
                 enregistrerEvenement(
                     "Commande #${commande.id} livrée"
                 )
-
                 afficherLivraisonsVendeur()
             })
         }
 
-        root.addView(bloc)
-    }
+        root.addView(bloc)    }
 
     root.addView(bouton("⬅️ Retour") {
         afficherEspaceVendeur()
@@ -10122,9 +9968,7 @@ private fun afficherProfilVendeur() {
                     toast("Le nom et l'email sont obligatoires")
                     return@setPositiveButton
                 }
-
-                val donnees = hashMapOf<String, Any>(
-                    "nom" to nouveauNom,
+                val donnees = hashMapOf<String, Any>(                    "nom" to nouveauNom,
                     "entreprise" to nouvelleEntreprise,
                     "email" to nouvelEmail,
                     "telephone" to nouveauTelephone,
@@ -10132,8 +9976,7 @@ private fun afficherProfilVendeur() {
                 )
 
                 FirebaseFirestore.getInstance()
-                    .collection("Comptes")
-                    .document(compte.id)
+                    .collection("Comptes")                    .document(compte.id)
                     .update(donnees as Map<String, Any>)
                     .addOnSuccessListener {
 
@@ -10142,14 +9985,12 @@ private fun afficherProfilVendeur() {
                         compte.email = nouvelEmail
                         compte.telephone = nouveauTelephone
                         compte.adresse = nouvelleAdresse
-
                         toast("Profil mis à jour")
 
                         afficherEnRemplacantEcran { afficherProfilVendeur() }
                     }
                     .addOnFailureListener { erreur ->
-                        toast("Erreur : ${erreur.localizedMessage}")
-                    }
+                        toast("Erreur : ${erreur.localizedMessage}")                    }
             }
             .show()
     })
@@ -11124,7 +10965,6 @@ private fun afficherDemandesAbonnementAdmin() {
     // =========================================
     // IDENTIFICATION ADMINISTRATEUR
     // =========================================
-
     val uidAdmin = "1kpZWN50IHhvz4y4OxS60MVjckx1"
 
     val utilisateur = FirebaseAuth.getInstance().currentUser
@@ -11134,8 +10974,7 @@ private fun afficherDemandesAbonnementAdmin() {
         return
     }
 
-    val db = com.google.firebase.firestore.FirebaseFirestore
-        .getInstance()
+    val db = com.google.firebase.firestore.FirebaseFirestore        .getInstance()
 
     val root = layoutBase()
 
@@ -11143,16 +10982,14 @@ private fun afficherDemandesAbonnementAdmin() {
     // TITRE
     // =========================================
 
-    root.addView(
-        titre("💳 Demandes d'abonnement")
+    root.addView(        titre("💳 Demandes d'abonnement")
     )
 
     // =========================================
     // ACTUALISER
     // =========================================
 
-    root.addView(
-        bouton("🔄 ACTUALISER") {
+    root.addView(        bouton("🔄 ACTUALISER") {
             afficherDemandesAbonnementAdmin()
         }
     )
@@ -12123,9 +11960,7 @@ if (photoBitmap == null) {
             )
 
             val canvas = Canvas(affiche)
-
             canvas.drawColor(Color.WHITE)
-
             val peinture = Paint(
                 Paint.ANTI_ALIAS_FLAG
             )
@@ -12136,8 +11971,7 @@ if (photoBitmap == null) {
             canvas.drawRect(
                 0f, 0f,
                 largeur.toFloat(), 170f,
-                peinture
-            )
+                peinture            )
 
             peinture.color = Color.WHITE
             peinture.textSize = 54f
@@ -12146,7 +11980,6 @@ if (photoBitmap == null) {
                 Typeface.BOLD
             )
             peinture.textAlign = Paint.Align.CENTER
-
             canvas.drawText(
                 "VIE ESPOIR MARKETING",
                 540f,
@@ -12155,8 +11988,7 @@ if (photoBitmap == null) {
             )
 
             // ============================================
-            // 3. AFFICHER LA PHOTO
-            // ============================================
+            // 3. AFFICHER LA PHOTO            // ============================================
 
             if (photoBitmap != null) {
 
@@ -13123,10 +12955,8 @@ private fun chargerDonnees() {
                     }  
                 }  
 
-                /*  
-                 * COMPATIBILITÉ ANCIEN FORMAT  
+                /*                   * COMPATIBILITÉ ANCIEN FORMAT  
                  */  
-
                 if (  
                     images.isEmpty()  
                 ) {  
@@ -13138,8 +12968,7 @@ private fun chargerDonnees() {
                         )  
 
                     if (  
-                        ancienneImage.isNotEmpty()  
-                    ) {  
+                        ancienneImage.isNotEmpty()                      ) {  
 
                         images.add(  
                             ancienneImage  
@@ -13149,8 +12978,7 @@ private fun chargerDonnees() {
 
                 val id =  
                     objet.optString(  
-                        "id",  
-                        System.currentTimeMillis()  
+                        "id",                          System.currentTimeMillis()  
                             .toString()  
                     )  
 
@@ -13159,8 +12987,7 @@ private fun chargerDonnees() {
                         id =  
                             id,  
 
-                        nom =  
-                            objet.optString(  
+                        nom =                              objet.optString(  
                                 "nom",  
                                 ""  
                             ),  
