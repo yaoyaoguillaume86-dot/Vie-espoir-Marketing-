@@ -997,10 +997,10 @@ private fun toast(
              ) ?: retriever.getFrameAtTime(0L)
              if (bitmap == null) return ""
              val fichier = File(cacheDir, "miniature_video_${System.currentTimeMillis()}.jpg")
-             FileOutputStream(fichier).use { sortie ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 88, sortie)
+             FileOutputStream(fichier).use { sortie ->                bitmap.compress(Bitmap.CompressFormat.JPEG, 88, sortie)
             }
-            bitmap.recycle()             fichier.absolutePath
+            bitmap.recycle()
+            fichier.absolutePath
          } finally {
              retriever.release()
          }
@@ -1997,8 +1997,7 @@ private fun chargerProduitsFirebase() {
 
             if (!idAouvrir.isNullOrBlank()) {
 
-                val produitTrouve = produits.find {                    it.id == idAouvrir
-                }
+                val produitTrouve = produits.find {                    it.id == idAouvrir                }
                 if (produitTrouve != null) {
                     produitIdEnAttente = null
 
@@ -2997,8 +2996,7 @@ carte.addView(actions)
 // ========================================================
 
     // ========================================================
-    // GESTION DU VENDEUR
-    // ========================================================
+    // GESTION DU VENDEUR    // ========================================================
     val compte = compteActuel()
     if (
     compte != null &&
@@ -3998,7 +3996,6 @@ private fun afficherPanier() {
         // ================================================
         for (item in panier) {
             val bloc = LinearLayout(this).apply {
-
                 orientation = LinearLayout.VERTICAL
 
                 setPadding(
@@ -4998,7 +4995,6 @@ private fun afficherProduits(
             mot.isEmpty() ||  
             nom.contains(mot) ||              categorie.contains(mot)  
         ) {  
-
             ajouterCarteProduit(  
                 liste,  
                 produit  
@@ -5997,8 +5993,7 @@ private fun sauvegarderBitmap(bitmap: Bitmap): String {
                 sortie
             )        ) {
             throw Exception("Échec de compression de la photo")
-        }
-    }
+        }    }
 
     return Uri.fromFile(fichier).toString()
 }
@@ -6994,10 +6989,10 @@ private fun afficherConnexion() {
                         .addOnSuccessListener { document ->
                             if (!document.exists()) {
                                 FirebaseAuth.getInstance().signOut()
-                                connexionEnCours = false                                toast("Profil introuvable. Contactez l'administrateur.")
+                                connexionEnCours = false
+                                toast("Profil introuvable. Contactez l'administrateur.")
                                 return@addOnSuccessListener
                             }
-
                             val role = (
                                 document.getString("role")
                                     ?: document.getString("type")
@@ -7998,7 +7993,6 @@ private fun afficherMesProduitsVendeur() {
                     toast("Quantité invalide")
                     return@setPositiveButton
                 }
-
                 if (ajouter) {
 
                     produit.stock += quantite
@@ -8997,8 +8991,7 @@ private fun afficherLivraisonsVendeur() {
             })
         }
 
-        root.addView(bloc)
-    }
+        root.addView(bloc)    }
 
     root.addView(bouton("⬅️ Retour") {
         afficherEspaceVendeur()
@@ -9997,8 +9990,7 @@ private fun afficherProfilVendeur() {
                         afficherEnRemplacantEcran { afficherProfilVendeur() }
                     }
                     .addOnFailureListener { erreur ->
-                        toast("Erreur : ${erreur.localizedMessage}")
-                    }
+                        toast("Erreur : ${erreur.localizedMessage}")                    }
             }
             .show()
     })
@@ -10997,8 +10989,7 @@ private fun afficherDemandesAbonnementAdmin() {
     // ACTUALISER
     // =========================================
 
-    root.addView(
-        bouton("🔄 ACTUALISER") {
+    root.addView(        bouton("🔄 ACTUALISER") {
             afficherDemandesAbonnementAdmin()
         }
     )
@@ -11997,8 +11988,7 @@ if (photoBitmap == null) {
             )
 
             // ============================================
-            // 3. AFFICHER LA PHOTO
-            // ============================================
+            // 3. AFFICHER LA PHOTO            // ============================================
 
             if (photoBitmap != null) {
 
@@ -12997,8 +12987,7 @@ private fun chargerDonnees() {
                         id =  
                             id,  
 
-                        nom =  
-                            objet.optString(  
+                        nom =                              objet.optString(  
                                 "nom",  
                                 ""  
                             ),  
