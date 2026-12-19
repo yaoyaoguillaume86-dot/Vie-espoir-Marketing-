@@ -1,0 +1,44 @@
+name: Verify Android APK (feature branch)
+
+on:
+  push:
+    branches:
+      - home-boutique-professionnelle
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Installer Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compiler l'APK de test
+        run: gradle assembleDebug --stacktrace
+
+      - name: Publier l'APK comme artefact de test
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vie-Espoir-Marketing-APK-test
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
