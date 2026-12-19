@@ -997,8 +997,10 @@ private fun toast(
              ) ?: retriever.getFrameAtTime(0L)
              if (bitmap == null) return ""
              val fichier = File(cacheDir, "miniature_video_${System.currentTimeMillis()}.jpg")
-             FileOutputStream(fichier).use { sortie ->                 bitmap.compress(Bitmap.CompressFormat.JPEG, 88, sortie)             }             bitmap.recycle()
-             fichier.absolutePath
+             FileOutputStream(fichier).use { sortie ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 88, sortie)
+            }
+            bitmap.recycle()             fichier.absolutePath
          } finally {
              retriever.release()
          }
@@ -1998,7 +2000,6 @@ private fun chargerProduitsFirebase() {
                 val produitTrouve = produits.find {                    it.id == idAouvrir
                 }
                 if (produitTrouve != null) {
-
                     produitIdEnAttente = null
 
                     if (produitTrouve.actif) {
@@ -2998,7 +2999,6 @@ carte.addView(actions)
     // ========================================================
     // GESTION DU VENDEUR
     // ========================================================
-
     val compte = compteActuel()
     if (
     compte != null &&
@@ -3997,7 +3997,6 @@ private fun afficherPanier() {
         // ================================================        // PARCOURIR LES PRODUITS DU PANIER
         // ================================================
         for (item in panier) {
-
             val bloc = LinearLayout(this).apply {
 
                 orientation = LinearLayout.VERTICAL
@@ -4997,8 +4996,7 @@ private fun afficherProduits(
 
         if (  
             mot.isEmpty() ||  
-            nom.contains(mot) ||  
-            categorie.contains(mot)  
+            nom.contains(mot) ||              categorie.contains(mot)  
         ) {  
 
             ajouterCarteProduit(  
@@ -5997,8 +5995,7 @@ private fun sauvegarderBitmap(bitmap: Bitmap): String {
                 Bitmap.CompressFormat.JPEG,
                 90,
                 sortie
-            )
-        ) {
+            )        ) {
             throw Exception("Échec de compression de la photo")
         }
     }
@@ -6997,8 +6994,7 @@ private fun afficherConnexion() {
                         .addOnSuccessListener { document ->
                             if (!document.exists()) {
                                 FirebaseAuth.getInstance().signOut()
-                                connexionEnCours = false
-                                toast("Profil introuvable. Contactez l'administrateur.")
+                                connexionEnCours = false                                toast("Profil introuvable. Contactez l'administrateur.")
                                 return@addOnSuccessListener
                             }
 
@@ -7998,7 +7994,6 @@ private fun afficherMesProduitsVendeur() {
 
                 val quantite =
                     champ.text.toString().toIntOrNull()
-
                 if (quantite == null || quantite <= 0) {
                     toast("Quantité invalide")
                     return@setPositiveButton
@@ -8998,7 +8993,6 @@ private fun afficherLivraisonsVendeur() {
                 enregistrerEvenement(
                     "Commande #${commande.id} livrée"
                 )
-
                 afficherLivraisonsVendeur()
             })
         }
@@ -9998,7 +9992,6 @@ private fun afficherProfilVendeur() {
                         compte.email = nouvelEmail
                         compte.telephone = nouveauTelephone
                         compte.adresse = nouvelleAdresse
-
                         toast("Profil mis à jour")
 
                         afficherEnRemplacantEcran { afficherProfilVendeur() }
@@ -10997,8 +10990,7 @@ private fun afficherDemandesAbonnementAdmin() {
     // TITRE
     // =========================================
 
-    root.addView(
-        titre("💳 Demandes d'abonnement")
+    root.addView(        titre("💳 Demandes d'abonnement")
     )
 
     // =========================================
@@ -11997,7 +11989,6 @@ if (photoBitmap == null) {
                 Typeface.BOLD
             )
             peinture.textAlign = Paint.Align.CENTER
-
             canvas.drawText(
                 "VIE ESPOIR MARKETING",
                 540f,
@@ -12997,8 +12988,7 @@ private fun chargerDonnees() {
 
                 val id =  
                     objet.optString(  
-                        "id",  
-                        System.currentTimeMillis()  
+                        "id",                          System.currentTimeMillis()  
                             .toString()  
                     )  
 
