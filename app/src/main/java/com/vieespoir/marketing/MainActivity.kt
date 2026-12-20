@@ -1168,8 +1168,8 @@ private fun afficherAccueil() {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(14), dp(11), dp(14), dp(11))
-        background = fondArrondi(Color.rgb(0, 76, 32), 0)
-        elevation = dp(2).toFloat()
+        background = fondArrondi(Color.WHITE, 0, Color.rgb(230, 238, 231))
+        elevation = dp(3).toFloat()
     }
 
     val logo = ImageView(this).apply {
@@ -1183,7 +1183,7 @@ private fun afficherAccueil() {
     val nom = TextView(this).apply {
         text = "VIE ESPOIR\nMARKETING"
         textSize = 20f
-        setTextColor(Color.WHITE)
+        setTextColor(vertFonce)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER_VERTICAL
 
@@ -1212,7 +1212,7 @@ private fun afficherAccueil() {
         text = "☰"
         textSize = 26f
         gravity = Gravity.CENTER
-        setTextColor(Color.WHITE)
+        setTextColor(vertFonce)
         setOnClickListener { afficherMenu() }
         layoutParams = LinearLayout.LayoutParams(dp(34), dp(58))
     }
@@ -1227,14 +1227,14 @@ private fun afficherAccueil() {
         text = "🔔"
         textSize = 21f
         gravity = Gravity.CENTER
-        setTextColor(Color.WHITE)
+        setTextColor(vertFonce)
         layoutParams = LinearLayout.LayoutParams(dp(32), dp(58))
     })
     header.addView(TextView(this).apply {
         text = "🛒"
         textSize = 21f
         gravity = Gravity.CENTER
-        setTextColor(Color.WHITE)
+        setTextColor(vertFonce)
         setOnClickListener { afficherPanier() }
         layoutParams = LinearLayout.LayoutParams(dp(34), dp(58))
     })
@@ -1279,7 +1279,7 @@ private fun afficherAccueil() {
     }
     ligneRecherche.addView(recherche, LinearLayout.LayoutParams(0, dp(44), 1f))
     ligneRecherche.addView(TextView(this).apply {
-        text = "📷"
+        text = "🔍"
         textSize = 27f
         gravity = Gravity.CENTER
         setTextColor(Color.WHITE)
@@ -1440,7 +1440,7 @@ private fun afficherAccueil() {
     val lionBanniere = ImageView(this).apply {
         setImageResource(R.drawable.logo_lion_dore)
         scaleType = ImageView.ScaleType.FIT_CENTER
-        layoutParams = LinearLayout.LayoutParams(dp(108), dp(118))
+        layoutParams = LinearLayout.LayoutParams(dp(82), dp(100))
     }
     banniere.addView(lionBanniere)
     val contenuBanniere = LinearLayout(this).apply {
@@ -1476,18 +1476,38 @@ private fun afficherAccueil() {
             titreBanniere.text = nomGroupe
             sousTitreBanniere.text = "Découvrez " + articlesGroupe.size + " produit(s) de cette famille"
             apercuGammes.removeAllViews()
-            articlesGroupe.take(4).forEach { produitBanniere ->
-                val miniature = ImageView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(6) }
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    setBackgroundColor(Color.WHITE)
-                    contentDescription = produitBanniere.nom
+            // Grandes photos publicitaires : deux produits bien visibles à la fois.
+            articlesGroupe.distinctBy {
+                it.nom.trim().lowercase(Locale.ROOT)
+                    .replace(Regex("\\s+"), " ")
+            }.take(2).forEach { produitBanniere ->
+                    val carteMiniature = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER
+                        setPadding(dp(3), dp(2), dp(3), dp(2))
+                        layoutParams = LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT)
+                            .apply { marginEnd = dp(8) }
+                    }
+                    val miniature = ImageView(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(dp(88), dp(88))
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        setBackgroundColor(Color.WHITE)
+                        contentDescription = produitBanniere.nom
+                    }
+                    produitBanniere.images.firstOrNull()?.takeIf { it.isNotBlank() }?.let {
+                        chargerImageProduit(miniature, it)
+                    }
+                    carteMiniature.addView(miniature)
+                    carteMiniature.addView(
+                        texte(produitBanniere.nom, 11f, Color.WHITE).apply {
+                            typeface = Typeface.DEFAULT_BOLD
+                            maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                            gravity = Gravity.CENTER
+                        }
+                    )
+                    apercuGammes.addView(carteMiniature)
                 }
-                produitBanniere.images.firstOrNull()?.takeIf { it.isNotBlank() }?.let {
-                    chargerImageProduit(miniature, it)
-                }
-                apercuGammes.addView(miniature)
-            }
             banniere.contentDescription = "Publicité : " + nomGroupe
         }
         afficherGroupePublicitaire(0)
@@ -1510,7 +1530,7 @@ private fun afficherAccueil() {
     }
     banniere.setOnClickListener { afficherProduits("") }
     root.addView(banniere, LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, dp(158)
+        ViewGroup.LayoutParams.MATCH_PARENT, dp(190)
     ).apply { topMargin = dp(8); bottomMargin = dp(10) })
 
     val services = LinearLayout(this).apply {
@@ -1522,9 +1542,9 @@ private fun afficherAccueil() {
         services.addView(texte(libelle, 10f, vertFonce).apply {
             gravity = Gravity.CENTER
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(3), dp(7), dp(3), dp(7))
-            background = fondArrondi(Color.rgb(241, 249, 242), 12)
-        }, LinearLayout.LayoutParams(0, dp(56), 1f).apply {
+            setPadding(dp(3), dp(8), dp(3), dp(8))
+            background = fondArrondi(Color.rgb(241, 249, 242), 12, Color.rgb(222, 235, 224))
+        }, LinearLayout.LayoutParams(0, dp(68), 1f).apply {
             marginEnd = dp(4)
         })
     }
@@ -1563,8 +1583,8 @@ private fun afficherAccueil() {
         val tuile = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(4), dp(8), dp(4), dp(8))
-            background = fondArrondi(Color.WHITE, 13, Color.rgb(235, 238, 235))
+            setPadding(dp(5), dp(10), dp(5), dp(10))
+            background = fondArrondi(Color.WHITE, 15, Color.rgb(225, 232, 226))
             elevation = dp(1).toFloat()
             setOnClickListener { afficherProduits(nomCategorie) }
         }
@@ -1574,7 +1594,7 @@ private fun afficherAccueil() {
             typeface = Typeface.DEFAULT_BOLD
             maxLines = 2
         })
-        rangeeCategories.addView(tuile, LinearLayout.LayoutParams(dp(78), dp(88)).apply {
+        rangeeCategories.addView(tuile, LinearLayout.LayoutParams(dp(94), dp(98)).apply {
             marginEnd = dp(6)
         })
     }
@@ -1582,13 +1602,60 @@ private fun afficherAccueil() {
         isHorizontalScrollBarEnabled = false
         clipToPadding = false
         addView(rangeeCategories)
-    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(88)))
+    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(98)))
+
+    // Bandeau promotionnel permanent, sans annoncer de réduction non configurée.
+    val promoAccueil = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(15), dp(12), dp(15), dp(12))
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(Color.rgb(75, 16, 115), Color.rgb(151, 25, 177))
+        ).apply { cornerRadius = dp(16).toFloat() }
+        elevation = dp(2).toFloat()
+        setOnClickListener { afficherProduits("") }
+    }
+    promoAccueil.addView(TextView(this).apply {
+        text = "🎁"
+        textSize = 34f
+        gravity = Gravity.CENTER
+    }, LinearLayout.LayoutParams(dp(54), dp(58)))
+    val textePromo = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+    textePromo.addView(TextView(this).apply {
+        text = "OFFRES & NOUVEAUTÉS"
+        textSize = 15f
+        setTextColor(Color.WHITE)
+        typeface = Typeface.DEFAULT_BOLD
+    })
+    textePromo.addView(TextView(this).apply {
+        text = "Découvrez les produits et les nouveautés disponibles"
+        textSize = 11f
+        setTextColor(Color.WHITE)
+        maxLines = 2
+    })
+    promoAccueil.addView(textePromo, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    promoAccueil.addView(TextView(this).apply {
+        text = "Voir  ›"
+        textSize = 13f
+        setTextColor(Color.WHITE)
+        typeface = Typeface.DEFAULT_BOLD
+    })
+    root.addView(promoAccueil, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+    ).apply { topMargin = dp(14); bottomMargin = dp(4) })
+
+    // ========================================================
+    // 6. PRODUITS VEDETTES
 
     // ========================================================
     // 6. PRODUITS VEDETTES : CARTES COMPACTES ET LISIBLES
     // ========================================================
     if (produitsVisibles.isNotEmpty()) {
-        ajouterTitreAccueil("🔥", "Produits vedettes") { afficherProduits("") }
+        ajouterTitreAccueil("🛍️", "Nos produits") { afficherProduits("") }
         // Présenter plusieurs familles/catégories : ne pas privilégier
         // Super7, M7, Women7 ou Timoc. On alterne les produits des rayons.
         val groupesVedettes = produitsVisibles
@@ -1600,7 +1667,7 @@ private fun afficherAccueil() {
             .take(8)
 
         // Grille de deux lignes : quatre produits par ligne.
-        vedettes.chunked(4).forEach { groupeLigne ->
+        vedettes.chunked(2).forEach { groupeLigne ->
             val ligneVedettes = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.TOP
@@ -2601,7 +2668,7 @@ private fun ajouterCarteProduit(
 
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(if (vitrine) 220 else if (compact) 86 else 210)
+            dp(if (vitrine) 220 else if (compact) 138 else 210)
         )
 
         scaleType = if (compact) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
