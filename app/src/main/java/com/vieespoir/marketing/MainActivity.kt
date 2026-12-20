@@ -1440,7 +1440,7 @@ private fun afficherAccueil() {
     val lionBanniere = ImageView(this).apply {
         setImageResource(R.drawable.logo_lion_dore)
         scaleType = ImageView.ScaleType.FIT_CENTER
-        layoutParams = LinearLayout.LayoutParams(dp(108), dp(118))
+        layoutParams = LinearLayout.LayoutParams(dp(82), dp(100))
     }
     banniere.addView(lionBanniere)
     val contenuBanniere = LinearLayout(this).apply {
@@ -1476,18 +1476,36 @@ private fun afficherAccueil() {
             titreBanniere.text = nomGroupe
             sousTitreBanniere.text = "Découvrez " + articlesGroupe.size + " produit(s) de cette famille"
             apercuGammes.removeAllViews()
-            articlesGroupe.take(4).forEach { produitBanniere ->
-                val miniature = ImageView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(50), dp(50)).apply { marginEnd = dp(7) }
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    setBackgroundColor(Color.WHITE)
-                    contentDescription = produitBanniere.nom
+            // Grandes photos publicitaires : deux produits bien visibles à la fois.
+            articlesGroupe.distinctBy { it.id.ifBlank { it.nom.trim().lowercase(Locale.ROOT) } }
+                .take(2).forEach { produitBanniere ->
+                    val carteMiniature = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER
+                        setPadding(dp(3), dp(2), dp(3), dp(2))
+                        layoutParams = LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT)
+                            .apply { marginEnd = dp(8) }
+                    }
+                    val miniature = ImageView(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(dp(88), dp(88))
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        setBackgroundColor(Color.WHITE)
+                        contentDescription = produitBanniere.nom
+                    }
+                    produitBanniere.images.firstOrNull()?.takeIf { it.isNotBlank() }?.let {
+                        chargerImageProduit(miniature, it)
+                    }
+                    carteMiniature.addView(miniature)
+                    carteMiniature.addView(
+                        texte(produitBanniere.nom, 11f, Color.WHITE).apply {
+                            typeface = Typeface.DEFAULT_BOLD
+                            maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                            gravity = Gravity.CENTER
+                        }
+                    )
+                    apercuGammes.addView(carteMiniature)
                 }
-                produitBanniere.images.firstOrNull()?.takeIf { it.isNotBlank() }?.let {
-                    chargerImageProduit(miniature, it)
-                }
-                apercuGammes.addView(miniature)
-            }
             banniere.contentDescription = "Publicité : " + nomGroupe
         }
         afficherGroupePublicitaire(0)
@@ -1510,7 +1528,7 @@ private fun afficherAccueil() {
     }
     banniere.setOnClickListener { afficherProduits("") }
     root.addView(banniere, LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, dp(158)
+        ViewGroup.LayoutParams.MATCH_PARENT, dp(190)
     ).apply { topMargin = dp(8); bottomMargin = dp(10) })
 
     val services = LinearLayout(this).apply {
