@@ -1477,8 +1477,10 @@ private fun afficherAccueil() {
             sousTitreBanniere.text = "Découvrez " + articlesGroupe.size + " produit(s) de cette famille"
             apercuGammes.removeAllViews()
             // Grandes photos publicitaires : deux produits bien visibles à la fois.
-            articlesGroupe.distinctBy { it.id.ifBlank { it.nom.trim().lowercase(Locale.ROOT) } }
-                .take(2).forEach { produitBanniere ->
+            articlesGroupe.distinctBy {
+                it.nom.trim().lowercase(Locale.ROOT)
+                    .replace(Regex("\\s+"), " ")
+            }.take(2).forEach { produitBanniere ->
                     val carteMiniature = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
                         gravity = Gravity.CENTER
