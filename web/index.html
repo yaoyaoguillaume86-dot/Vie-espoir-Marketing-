@@ -1312,9 +1312,7 @@ async function partagerProduitBoutique(produit) {
   // Sur les téléphones compatibles, joindre réellement la photo au partage.
   // Si le serveur photo refuse l'accès cross-origin, le partage du lien reste disponible.
   try {
-    const photo = Array.isArray(produit.images)
-      ? produit.images.find(image => typeof image === "string" && /^https:\/\//i.test(image))
-      : null;
+    const photo = obtenirPhotoProduit(produit);
 
     if (photo && navigator.share && navigator.canShare && window.File) {
       try {
@@ -1357,6 +1355,29 @@ async function partagerProduitBoutique(produit) {
       window.prompt("Copiez le lien du produit :", lien);
     }
   }
+}
+
+// Une photo produit doit être une vraie image distante, jamais le logo officiel.
+function estPhotoProduitValide(url) {
+  if (typeof url !== "string" || !/^https:\/\//i.test(url)) return false;
+  return !/(?:^|[\\/])logo-vie-espoir(?:\\.[a-z0-9]+)?(?:[?#]|$)/i.test(url)
+    && !/(?:^|[\\/])(?:logo|lion-logo)(?:[-_.][^\\/]*)?\\.(?:png|jpe?g|webp|gif)(?:[?#]|$)/i.test(url);
+}
+
+function obtenirPhotoProduit(produit) {
+  const candidates = [
+    ...(Array.isArray(produit && produit.images) ? produit.images : []),
+    produit && produit.image,
+    produit && produit.photo,
+    produit && produit.imageUrl
+  ];
+  for (const candidate of candidates) {
+    const url = typeof candidate === "string"
+      ? candidate
+      : (candidate && typeof candidate === "object" ? (candidate.url || candidate.src || candidate.downloadURL || "") : "");
+    if (estPhotoProduitValide(url)) return url;
+  }
+  return "";
 }
 
 function normaliserGrandeCategorie(produit) {
@@ -1416,9 +1437,7 @@ function afficherProduits() {
     articles.forEach(produit => {
       const vignette = document.createElement("div");
       vignette.className = "vignette-groupe-banniere";
-      const photo = Array.isArray(produit.images)
-        ? produit.images.find(url => typeof url === "string" && /^https:\/\//i.test(url))
-        : null;
+      const photo = obtenirPhotoProduit(produit);
       if (photo) {
         const image = document.createElement("img");
         image.src = photo;
@@ -1540,7 +1559,7 @@ function creerCarteCatalogue(produit) {
   }
 
   const image = document.createElement("img");
-  const photo = produit.images.find(url => typeof url === "string" && /^https:\/\//i.test(url));
+  const photo = obtenirPhotoProduit(produit);
   if (photo) {
     image.src = photo;
     image.alt = produit.nom;
@@ -1694,9 +1713,16 @@ async function chargerProduits() {
 
       const p = documentProduit.data();
 
-      const images = Array.isArray(p.images)
-        ? p.images
-        : (p.image ? [p.image] : []);
+      // Fusionner les champs photo sans jamais utiliser le logo de l'application comme photo produit.
+      const imagesBrutes = [
+        ...(Array.isArray(p.images) ? p.images : []),
+        p.image,
+        p.photo,
+        p.imageUrl
+      ];
+      const images = [...new Set(imagesBrutes
+        .map(photo => typeof photo === "string" ? photo : (photo && typeof photo === "object" ? (photo.url || photo.src || photo.downloadURL || "") : ""))
+        .filter(estPhotoProduitValide))];
 
       return {
 
