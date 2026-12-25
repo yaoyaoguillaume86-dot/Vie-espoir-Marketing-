@@ -781,6 +781,18 @@ body { padding-bottom: 88px !important; }
     max-height:170px !important;
   }
 }
+
+.telechargement-application {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin:14px; padding:14px; border-radius:14px; background:#eaf3ec;
+  border:1px solid #cfe2d4; color:#17452b;
+}
+.telechargement-application p { margin:5px 0 0; font-size:13px; }
+.telechargement-application .bouton { white-space:nowrap; text-decoration:none; font-weight:700; }
+@media(max-width:560px) {
+  .telechargement-application { flex-direction:column; align-items:stretch; text-align:center; }
+}
+
 </style>
 </head>
 
@@ -798,6 +810,15 @@ body { padding-bottom: 88px !important; }
     <span aria-hidden="true">⌕</span>
   </div>
 </header>
+
+
+<section class="telechargement-application" aria-label="Télécharger l'application mobile">
+  <div>
+    <strong>VIE ESPOIR MARKETING sur Android</strong>
+    <p>Téléchargez directement notre application mobile.</p>
+  </div>
+  <a class="bouton" href="/downloads/vie-espoir-marketing.apk" download="Vie-Espoir-Marketing.apk">⬇ Télécharger l'application</a>
+</section>
 
 <main>
   <nav class="navigation-principale" id="navigation-principale" aria-label="Navigation principale">
