@@ -2572,7 +2572,7 @@ private fun ajouterCarteProduit(
         orientation = LinearLayout.VERTICAL
 
         setPadding(
-            dp(7), dp(7), dp(7), dp(9)
+            dp(4), dp(4), dp(4), dp(6)
         )
 
         background =
@@ -2601,10 +2601,10 @@ private fun ajouterCarteProduit(
 
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(if (vitrine) 220 else if (compact) 86 else 210)
+            dp(if (vitrine) 250 else if (compact) 155 else 230)
         )
 
-        scaleType = if (compact) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+        scaleType = ImageView.ScaleType.CENTER_CROP
 
         setBackgroundColor(Color.WHITE)
 
