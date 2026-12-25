@@ -763,6 +763,24 @@ body { padding-bottom: 88px !important; }
 .produits:has(.groupe-banniere) .groupe-banniere.active { display:block !important; }
 
 
+
+/* PHOTOS PRODUITS PLUS GRANDES : remplir la zone image sans déformation */
+.produits .produit img,
+.grille-produits .produit img {
+  display:block !important;
+  width:100% !important;
+  object-fit:cover !important;
+  object-position:center center !important;
+  padding:0 !important;
+  background:#fff !important;
+}
+@media(max-width:650px) {
+  .produits .produit img,
+  .grille-produits .produit img {
+    height:170px !important;
+    max-height:170px !important;
+  }
+}
 </style>
 </head>
 
