@@ -35,14 +35,28 @@ jobs:
       - name: Construire l'APK
         run: gradle assembleDebug
 
+      - name: Authentification Firebase
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Installer Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Publier l'APK sur le site officiel
+        run: |
+          mkdir -p web/downloads
+          cp app/build/outputs/apk/debug/app-debug.apk web/downloads/vie-espoir-marketing.apk
+          firebase deploy --only hosting --project vie-espoir-marketing --non-interactive
+
       - name: Publier la nouvelle version sur GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.6.5
-          name: VIE ESPOIR MARKETING 1.6.5
+          tag_name: v1.6.6
+          name: VIE ESPOIR MARKETING 1.6.6
           body: |
-            Nouvelle version de VIE ESPOIR MARKETING 1.6.5.
-            Photos produits agrandies et recadrées pour remplir les cartes Android et web, sans déformation. Le logo officiel reste exclu des photos produits.
+            Nouvelle version de VIE ESPOIR MARKETING 1.6.6.
+            Photos produits agrandies. APK également disponible en téléchargement direct depuis le site officiel.
           files: app/build/outputs/apk/debug/app-debug.apk
           make_latest: true
           overwrite_files: true
