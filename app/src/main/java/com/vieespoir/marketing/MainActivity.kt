@@ -1475,19 +1475,13 @@ private fun afficherAccueil() {
             val (nomGroupe, articlesGroupe) = groupesPublicitaires[index % groupesPublicitaires.size]
             titreBanniere.text = nomGroupe
             sousTitreBanniere.text = "Découvrez " + articlesGroupe.size + " produit(s) de cette famille"
+            // Ne pas afficher de miniatures ici : une photo absente ou lente
+            // créait un pictogramme gris sous la bannière. Le logo reste propre.
             apercuGammes.removeAllViews()
-            articlesGroupe.take(4).forEach { produitBanniere ->
-                val miniature = ImageView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(6) }
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    setBackgroundColor(Color.WHITE)
-                    contentDescription = produitBanniere.nom
-                }
-                produitBanniere.images.firstOrNull()?.takeIf { it.isNotBlank() }?.let {
-                    chargerImageProduit(miniature, it)
-                }
-                apercuGammes.addView(miniature)
-            }
+            apercuGammes.addView(texte("Voir la gamme  →", 12f, jaune).apply {
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(0, dp(5), 0, 0)
+            })
             banniere.contentDescription = "Publicité : " + nomGroupe
         }
         afficherGroupePublicitaire(0)
@@ -1589,8 +1583,8 @@ private fun afficherAccueil() {
     // ========================================================
     if (produitsVisibles.isNotEmpty()) {
         ajouterTitreAccueil("🔥", "Produits vedettes") { afficherProduits("") }
-        // Présenter plusieurs familles/catégories : ne pas privilégier
-        // Super7, M7, Women7 ou Timoc. On alterne les produits des rayons.
+        // Présenter plusieurs familles/catégories sans écraser les cartes
+        // sur la largeur d'un téléphone. Les produits défilent horizontalement.
         val groupesVedettes = produitsVisibles
             .groupBy { it.famille.trim().ifEmpty { it.categorie.trim().ifEmpty { "Autres" } } }
             .values
@@ -1599,26 +1593,13 @@ private fun afficherAccueil() {
             .flatMap { index -> groupesVedettes.mapNotNull { groupe -> groupe.getOrNull(index) } }
             .take(8)
 
-        // Grille de deux lignes : quatre produits par ligne.
-        vedettes.chunked(4).forEach { groupeLigne ->
-            val ligneVedettes = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.TOP
-            }
-            groupeLigne.forEach { produit ->
-                val cadre = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(3), dp(3), dp(3), dp(3))
-                }
-                ajouterCarteProduit(cadre, produit, compact = true, afficherVideoCarte = false)
-                ligneVedettes.addView(cadre, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginEnd = dp(5)
-                })
-            }
-            root.addView(ligneVedettes, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(8) })
-        }
+        root.addView(
+            ajouterRangeeProduits(vedettes),
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) }
+        )
     }
 
     // ========================================================
