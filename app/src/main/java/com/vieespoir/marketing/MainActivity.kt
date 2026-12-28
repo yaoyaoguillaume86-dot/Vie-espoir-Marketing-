@@ -2469,7 +2469,7 @@ private fun afficherProduitsAccueil() {
                     if (it.isLowerCase()) it.titlecase() else it.toString()
                 }
                 textSize = 20f
-                setTextColor(Color.rgb(82, 8, 120))
+                setTextColor(VERT)
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(dp(4), dp(22), dp(4), dp(8))
             },
