@@ -987,6 +987,74 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--or-app)!importan
 .hero-boutique{background:linear-gradient(120deg,#f1f8f0 0%,#dceddc 56%,#4CAF50 56%,#2E7D32 100%)!important}
 }
 
+
+/* CARTES PRODUITS — identité propre VIE ESPOIR MARKETING */
+.produits .produit,
+.grille-produits .produit,
+.rail-produits > .produit{
+  box-sizing:border-box!important;
+  padding:8px!important;
+  background:#fff!important;
+  border:1px solid #e1e9e1!important;
+  border-radius:14px!important;
+  box-shadow:0 3px 12px rgba(16,72,35,.08)!important;
+  min-height:0!important;
+  height:auto!important;
+}
+.produits .produit img,
+.produits .galerie-produit img:first-child,
+.grille-produits .produit img,
+.rail-produits .produit img{
+  display:block!important;
+  width:100%!important;
+  height:155px!important;
+  max-height:155px!important;
+  object-fit:contain!important;
+  background:#fff!important;
+  border-radius:9px!important;
+}
+.produits .produit h3,
+.grille-produits .produit h3,
+.rail-produits .produit h3{
+  min-height:34px!important;
+  margin:6px 2px 4px!important;
+  color:#183c27!important;
+  font-size:13px!important;
+  line-height:1.3!important;
+  display:-webkit-box!important;
+  -webkit-line-clamp:2!important;
+  -webkit-box-orient:vertical!important;
+  overflow:hidden!important;
+}
+.produits .prix,.grille-produits .prix,.rail-produits .prix{
+  color:#08632e!important;
+  font-size:15px!important;
+  font-weight:800!important;
+}
+.produits .actions button,.grille-produits .actions button,.rail-produits .actions button{
+  background:linear-gradient(135deg,#08632e,#0b7a3a)!important;
+  color:#fff!important;
+  border:1px solid #d6a928!important;
+  border-radius:9px!important;
+}
+.categories-boutique h2,.catalogue-titre,.titre-catalogue-ligne a{
+  color:#08632e!important;
+}
+.categorie-boutique.active{
+  color:#08632e!important;
+  outline:2px solid #d6a928!important;
+}
+@media(max-width:650px){
+  .produits{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+  .produits .produit{min-height:0!important;height:auto!important;padding:7px!important}
+  .produits .produit img,.produits .galerie-produit img:first-child,
+  .grille-produits .produit img,.rail-produits .produit img{
+    height:155px!important;max-height:155px!important
+  }
+  .rail-produits>.produit{flex:0 0 170px!important;width:170px!important;max-width:170px!important}
+  .produits .produit h3,.grille-produits .produit h3{font-size:12px!important}
+}
+
 </style>
 </head>
 
