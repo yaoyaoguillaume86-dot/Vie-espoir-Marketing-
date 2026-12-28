@@ -8,6 +8,8 @@
 
     <!-- INTERNET -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Nécessaire pour vérifier la connexion dans SplashActivity -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="true"
