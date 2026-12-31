@@ -9643,7 +9643,36 @@ private fun afficherGestionLivreursVendeur() {
             valides.forEach { driver ->
                 val name = driver.getString("nom") ?: "Livreur"
                 val phone = driver.getString("telephone") ?: "Téléphone absent"
-                root.addView(texte("🚚 $name — $phone", 16f, VERT))
+                val villeLivreur = driver.getString("ville") ?: ""
+                val communeLivreur = driver.getString("commune") ?: ""
+                val quartierLivreur = driver.getString("quartier") ?: ""
+                val adresseLivreur = listOf(villeLivreur, communeLivreur, quartierLivreur)
+                    .filter { it.isNotBlank() }.joinToString(" • ")
+                val carteLivreur = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(16, 14, 16, 14)
+                    setBackgroundColor(Color.WHITE)
+                    elevation = 3f
+                }
+                carteLivreur.addView(texte("🚚 $name", 17f, VERT))
+                carteLivreur.addView(texte("📞 $phone", 14f))
+                if (adresseLivreur.isNotBlank()) {
+                    carteLivreur.addView(texte("📍 Zone principale : $adresseLivreur", 14f))
+                }
+                carteLivreur.addView(boutonVert("Contacter ce livreur sur WhatsApp") {
+                    val numero = phone.filter { it.isDigit() }
+                    if (numero.isBlank()) {
+                        toast("Numéro WhatsApp non renseigné pour ce livreur.")
+                    } else {
+                        try {
+                            val lien = "https://wa.me/$numero"
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(lien)))
+                        } catch (e: Exception) {
+                            toast("Impossible d'ouvrir WhatsApp : ${e.localizedMessage}")
+                        }
+                    }
+                })
+                root.addView(carteLivreur)
                 val tarifsAttente = texte("Chargement des tarifs...", 13f)
                 root.addView(tarifsAttente)
                 db.collection("TarifsLivreur")
