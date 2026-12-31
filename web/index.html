@@ -1906,6 +1906,26 @@ function afficherCategoriesBoutique() {
 // AFFICHAGE DES PRODUITS
 // ==============================================
 
+function correspondCategorieAccueil(produit, valeur) {
+  if (!valeur) return true;
+  const champs = [produit.nom, produit.categorie, produit.famille, produit.description]
+    .map(v => String(v || "").toLocaleLowerCase("fr")).join(" ");
+  const regles = {
+    "__appcat_sante": /sant[eé]|bien[- ]?être|compl[eé]ment|super\s*7|women\s*7|\bm7\b|timoc|tea\s*moc/,
+    "__appcat_cosmetiques": /cosm[eé]tique|beaut[eé]|soin|cr[eè]me|lotion/,
+    "__appcat_alimentation": /aliment|nutrition|caf[eé]|th[eé]|boisson|timoc|tea\s*moc/,
+    "__appcat_parfums": /parfum|fragrance|eau de toilette/,
+    "__appcat_savons": /savon|savonnerie/
+  };
+  if (valeur === "__appcat_autres") return !Object.values(regles).some(regle => regle.test(champs));
+  if (valeur.startsWith("__appcat_")) return Boolean(regles[valeur]?.test(champs));
+  return String(produit.categorie || "") === valeur;
+}
+
+// ==============================================
+// AFFICHAGE DES PRODUITS
+// ==============================================
+
 let indexCarrouselProduit = 0;
 let minuterieCarrouselProduit = null;
 
@@ -2049,29 +2069,11 @@ function afficherProduits() {
   zone.replaceChildren();
   const terme = recherche.value.trim().toLocaleLowerCase("fr");
   const categorieChoisie = filtreCategorie ? filtreCategorie.value : "";
-  const liste = produits.filter(p => {
-    const champs = [p.nom, p.categorie, p.famille, p.description]
-      .map(v => String(v || "").toLocaleLowerCase("fr")).join(" ");
-    let correspondCategorie = true;
-    if (categorieChoisie.startsWith("__appcat_")) {
-      const regles = {
-        "__appcat_sante": /sant[eé]|bien[- ]?être|compl[eé]ment|super\s*7|women\s*7|\bm7\b|timoc|tea\s*moc/,
-        "__appcat_cosmetiques": /cosm[eé]tique|beaut[eé]|soin|cr[eè]me|lotion/,
-        "__appcat_alimentation": /aliment|nutrition|caf[eé]|th[eé]|boisson|timoc|tea\s*moc/,
-        "__appcat_parfums": /parfum|fragrance|eau de toilette/,
-        "__appcat_savons": /savon|savonnerie/,
-        "__appcat_autres": /./
-      };
-      const regle = regles[categorieChoisie];
-      correspondCategorie = categorieChoisie === "__appcat_autres"
-        ? !Object.entries(regles).filter(([k])=>k!=="__appcat_autres").some(([,r])=>r.test(champs))
-        : Boolean(regle && regle.test(champs));
-    } else if (categorieChoisie) {
-      correspondCategorie = p.categorie === categorieChoisie;
-    }
-    return correspondCategorie &&
-      (!terme || champs.includes(terme));
-  });
+  const liste = produits.filter(p =>
+    correspondCategorieAccueil(p, categorieChoisie) &&
+    (!terme || [p.nom,p.categorie,p.famille,p.description]
+      .some(v => String(v || "").toLocaleLowerCase("fr").includes(terme)))
+  );
 
   if (!liste.length) {
     zone.style.minHeight = "0";
@@ -2297,8 +2299,9 @@ function afficherSectionsProduits() {
   const terme = recherche.value.trim().toLowerCase();
   const categorieChoisie = filtreCategorie ? filtreCategorie.value : "";
   const liste = produits.filter(p =>
-    (!categorieChoisie || p.categorie === categorieChoisie) &&
-    (!terme || p.nom.toLowerCase().includes(terme) || p.categorie.toLowerCase().includes(terme))
+    correspondCategorieAccueil(p, categorieChoisie) &&
+    (!terme || [p.nom,p.categorie,p.famille,p.description]
+      .some(v => String(v || "").toLocaleLowerCase("fr").includes(terme)))
   );
 
   if (!liste.length) {
@@ -2309,11 +2312,9 @@ function afficherSectionsProduits() {
     return;
   }
 
-  const groupes = categorieChoisie
-    ? [[categorieChoisie, liste]]
-    : [...new Set(liste.map(p => (p.categorie || "").trim() || "Autres"))]
-        .sort((a,b) => a.localeCompare(b, "fr"))
-        .map(nom => [nom, liste.filter(p => ((p.categorie || "").trim() || "Autres") === nom)]);
+  const groupes = [...new Set(liste.map(p => (p.famille || p.categorie || "").trim() || "Autres"))]
+    .sort((a,b) => a.localeCompare(b, "fr"))
+    .map(nom => [nom, liste.filter(p => ((p.famille || p.categorie || "").trim() || "Autres") === nom)]);
 
   groupes.forEach(([nom, articles]) => {
     const section = document.createElement("section");
