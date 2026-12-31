@@ -1425,8 +1425,8 @@ private fun afficherAccueil() {
     // ========================================================
     val produitsVisibles = produits.filter { it.actif }
 
-    // Grande bannière publicitaire : photos des produits, une par une.
-    // Aucun prix ni détail commercial n'est affiché dans ce panneau.
+    // Défilé publicitaire animé : le produit grandit, puis monte et laisse
+    // entrer le suivant. Passage automatique et au toucher.
     val banniere = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -1434,8 +1434,17 @@ private fun afficherAccueil() {
         background = fondArrondi(Color.rgb(0, 105, 38), 20)
         elevation = dp(2).toFloat()
         clipToOutline = true
+        isClickable = true
     }
 
+    val contenuProduitBanniere = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+    }
     val photoBanniere = ImageView(this).apply {
         layoutParams = LinearLayout.LayoutParams(dp(112), dp(124)).apply {
             marginEnd = dp(12)
@@ -1446,7 +1455,7 @@ private fun afficherAccueil() {
         background = fondArrondi(Color.WHITE, 14)
         clipToOutline = true
     }
-    banniere.addView(photoBanniere)
+    contenuProduitBanniere.addView(photoBanniere)
 
     val contenuBanniere = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -1467,7 +1476,11 @@ private fun afficherAccueil() {
     contenuBanniere.addView(titreBanniere)
     contenuBanniere.addView(sousTitreBanniere)
     contenuBanniere.addView(apercuGammes)
-    banniere.addView(contenuBanniere, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    contenuProduitBanniere.addView(
+        contenuBanniere,
+        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+    )
+    banniere.addView(contenuProduitBanniere)
 
     val produitsBanniere = produitsVisibles.filter { produit ->
         produit.images.any { it.isNotBlank() }
@@ -1475,36 +1488,77 @@ private fun afficherAccueil() {
 
     carrouselBanniereRunnable?.let { carrouselBanniereHandler.removeCallbacks(it) }
     if (produitsBanniere.isNotEmpty()) {
-        fun afficherProduitBanniere(index: Int) {
+        var indexProduitBanniere = 0
+        var transitionEnCours = false
+
+        fun chargerProduitBanniere(index: Int) {
             val produit = produitsBanniere[index % produitsBanniere.size]
-            photoBanniere.animate().cancel()
-            photoBanniere.alpha = 0f
             titreBanniere.text = produit.nom
             sousTitreBanniere.text = "Découvrez ce produit dans notre boutique."
             apercuGammes.removeAllViews()
-            apercuGammes.addView(texte("Voir le produit  →", 12f, jaune).apply {
+            apercuGammes.addView(texte("Touchez pour découvrir  →", 12f, jaune).apply {
                 typeface = Typeface.DEFAULT_BOLD
             })
             val photo = produit.images.firstOrNull { it.isNotBlank() }.orEmpty()
             if (photo.isNotBlank()) chargerImageProduit(photoBanniere, photo)
-            photoBanniere.animate().alpha(1f).setDuration(350L).start()
             banniere.contentDescription = "Produit présenté : " + produit.nom
-            banniere.setOnClickListener { afficherDetailProduit(produit) }
         }
 
-        afficherProduitBanniere(0)
+        fun entrerProduitBanniere() {
+            contenuProduitBanniere.apply {
+                alpha = 0f
+                scaleX = 0.55f
+                scaleY = 0.55f
+                translationY = dp(42).toFloat()
+                animate().alpha(1f).scaleX(1f).scaleY(1f)
+                    .translationY(0f).setDuration(750L)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator())
+                    .withEndAction { transitionEnCours = false }
+                    .start()
+            }
+        }
+
+        fun passerProduitSuivant() {
+            if (produitsBanniere.size < 2 || transitionEnCours) return
+            transitionEnCours = true
+            carrouselBanniereRunnable?.let { carrouselBanniereHandler.removeCallbacks(it) }
+            contenuProduitBanniere.animate().cancel()
+            contenuProduitBanniere.animate()
+                .alpha(0f).scaleX(0.72f).scaleY(0.72f)
+                .translationY(-dp(58).toFloat())
+                .setDuration(420L)
+                .setInterpolator(android.view.animation.AccelerateInterpolator())
+                .withEndAction {
+                    indexProduitBanniere = (indexProduitBanniere + 1) % produitsBanniere.size
+                    chargerProduitBanniere(indexProduitBanniere)
+                    contenuProduitBanniere.translationY = dp(42).toFloat()
+                    contenuProduitBanniere.scaleX = 0.55f
+                    contenuProduitBanniere.scaleY = 0.55f
+                    entrerProduitBanniere()
+                }
+                .start()
+            carrouselBanniereRunnable?.let {
+                carrouselBanniereHandler.postDelayed(it, 4200L)
+            }
+        }
+
+        chargerProduitBanniere(indexProduitBanniere)
+        contenuProduitBanniere.post { entrerProduitBanniere() }
+
         if (produitsBanniere.size > 1) {
             val runnable = object : Runnable {
-                var index = 1
                 override fun run() {
                     if (isFinishing || isDestroyed) return
-                    afficherProduitBanniere(index)
-                    index = (index + 1) % produitsBanniere.size
-                    carrouselBanniereHandler.postDelayed(this, 4500L)
+                    passerProduitSuivant()
+                    carrouselBanniereHandler.postDelayed(this, 4800L)
                 }
             }
             carrouselBanniereRunnable = runnable
-            carrouselBanniereHandler.postDelayed(runnable, 4500L)
+            carrouselBanniereHandler.postDelayed(runnable, 4800L)
+        }
+
+        banniere.setOnClickListener {
+            passerProduitSuivant()
         }
     } else {
         photoBanniere.setImageResource(android.R.drawable.ic_menu_gallery)
