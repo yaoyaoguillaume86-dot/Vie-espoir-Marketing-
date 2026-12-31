@@ -9181,7 +9181,7 @@ private fun afficherEspaceLivreur() {
                 }
                 return@addOnSuccessListener
             }
-remove livret gating            val actif = profil.getBoolean("valide") == true &&
+// Vérification de l'activation du compte livreur            val actif = profil.getBoolean("valide") == true &&
                 profil.getBoolean("abonnementActif") == true &&
                 (profil.getLong("dateFinAbonnement") ?: 0L) > System.currentTimeMillis()
 
