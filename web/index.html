@@ -1442,6 +1442,36 @@ button,.bouton { color:#fff !important; background:var(--vert-app) !important; b
   }
 }
 
+/* FINITION MOBILE : bannière propre, compacte et lisible */
+.halo-embleme.embleme-lion{
+  display:grid!important;place-items:center!important;
+  width:clamp(82px,24vw,112px)!important;height:clamp(82px,24vw,112px)!important;
+  padding:0!important;border:3px solid #d6a928!important;border-radius:50%!important;
+  background:radial-gradient(circle at 35% 25%,#167b3b,#064b25 72%)!important;
+  box-shadow:0 5px 14px rgba(0,0,0,.2)!important;
+  font-size:clamp(42px,12vw,62px)!important;line-height:1!important;
+}
+.hero-boutique{min-height:190px!important;padding:14px!important;border-radius:22px!important;align-items:center!important}
+.hero-boutique .hero-texte{min-width:0!important}
+.hero-boutique h2{font-size:clamp(16px,4.2vw,21px)!important;line-height:1.2!important}
+.hero-boutique .hero-texte>p:not(.hero-surtitre){font-size:12px!important;line-height:1.4!important}
+.services-accueil{gap:6px!important}
+.services-accueil div{min-width:0!important;overflow:hidden!important}
+.services-accueil strong{display:block!important;max-width:100%!important;white-space:nowrap!important;font-size:clamp(7px,2.15vw,10px)!important;letter-spacing:-.15px!important}
+@media(max-width:650px){
+ .hero-boutique{grid-template-columns:84px minmax(0,1fr)!important;min-height:166px!important;gap:10px!important;padding:12px!important}
+ .halo-embleme.embleme-lion{width:80px!important;height:80px!important;font-size:44px!important}
+ .hero-boutique h2{font-size:16px!important}
+ .hero-boutique .hero-texte>p:not(.hero-surtitre){font-size:11px!important}
+ .services-accueil{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important}
+ .services-accueil strong{font-size:7.5px!important}
+}
+@media(max-width:360px){
+ .hero-boutique{grid-template-columns:68px minmax(0,1fr)!important;min-height:150px!important}
+ .halo-embleme.embleme-lion{width:64px!important;height:64px!important;font-size:36px!important}
+ .services-accueil strong{font-size:6.8px!important}
+}
+
 </style>
 </head>
 
@@ -1520,9 +1550,7 @@ button,.bouton { color:#fff !important; background:var(--vert-app) !important; b
           </div>
         </div>
         <div class="hero-embleme">
-          <div class="halo-embleme">
-            <img src="logo-vie-espoir.webp" alt="Emblème du lion couronné Vie Espoir Marketing">
-          </div>
+          <div class="halo-embleme embleme-lion" role="img" aria-label="Lion, emblème de Vie Espoir Marketing">🦁</div>
           <div class="produits-hero" id="produitsHero"></div>
         </div>
       </section>
@@ -4128,11 +4156,9 @@ function actualiserBanniereDepuisProduits(){
     const [famille,articles]=diapos[indexBanniereAccueil];
     hero.classList.add("changement");
     window.setTimeout(()=>{
-      surtitre.textContent="DÉCOUVREZ NOS GAMMES";
-      titre.textContent=famille;
-      description.textContent=articles.length
-        ? "Découvrez "+articles.length+" produit"+(articles.length>1?"s":"")+" de cette famille dans notre boutique."
-        : "Découvrez nos produits de santé, de bien-être, de beauté et du quotidien.";
+      surtitre.textContent="VIE ESPOIR MARKETING";
+      titre.textContent="Tout ce qu’il vous faut, au même endroit";
+      description.textContent="Découvrez nos produits de santé, de beauté et du quotidien. Commandez facilement depuis votre téléphone.";
       if(apercu){
         apercu.replaceChildren();
         articles.slice(0,3).forEach(p=>{
