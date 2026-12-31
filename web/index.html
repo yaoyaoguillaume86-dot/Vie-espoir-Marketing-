@@ -1193,8 +1193,11 @@ html,body { background:#fff !important; color:#17251b !important; }
 }
 .menu-entete {
   display:flex; align-items:center; justify-content:center;
-  flex:0 0 30px; color:#fff; font-size:25px; line-height:1;
+  flex:0 0 34px; width:34px; height:42px; padding:0;
+  border:0; border-radius:8px; color:#fff; background:transparent;
+  font-size:25px; line-height:1; cursor:pointer;
 }
+.menu-entete:focus-visible { outline:2px solid var(--or-app); outline-offset:2px; }
 .entete-boutique .logo-boutique {
   flex:0 0 58px !important; width:58px !important; height:58px !important;
   padding:4px !important; border:0 !important; border-radius:15px !important;
@@ -1248,12 +1251,17 @@ main { max-width:none !important; margin:0 !important; padding:12px 14px 28px !i
 .navigation-principale>a.active { color:var(--vert-fonce-app) !important; background:var(--or-app) !important; }
 .navigation-principale .espace-pro-details { margin:0 0 0 auto !important; color:var(--vert-fonce-app) !important; }
 .telechargement-application {
-  max-width:1170px !important; margin:10px auto 0 !important; padding:8px 12px !important;
+  max-width:1170px !important; margin:22px auto 14px !important; padding:12px 14px !important;
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
   border:1px solid #dce9dc !important; border-radius:12px !important;
   background:#f1f9f2 !important; color:var(--vert-fonce-app) !important;
 }
 .telechargement-application p { margin:3px 0 !important; color:var(--gris-app) !important; }
 .telechargement-application .bouton { background:var(--vert-app) !important; color:#fff !important; }
+@media(max-width:650px) {
+ .telechargement-application { margin:18px 10px 12px !important; flex-direction:column; align-items:flex-start; }
+ .telechargement-application .bouton { width:100%; text-align:center; }
+}
 .hero-boutique {
   display:grid !important; grid-template-columns:108px minmax(0,1fr) !important;
   align-items:center !important; gap:12px !important;
@@ -1270,7 +1278,7 @@ main { max-width:none !important; margin:0 !important; padding:12px 14px 28px !i
   box-shadow:none !important;
 }
 .halo-embleme img { width:100% !important; height:100% !important; object-fit:contain !important; }
-.produits-hero { justify-content:flex-start !important; gap:4px !important; margin-top:4px !important; }
+.produits-hero { justify-content:flex-start !important; gap:4px !important; margin-top:4px !important; flex-wrap:wrap !important; }
 .produits-hero span {
   padding:4px 7px !important; border:1px solid rgba(255,215,0,.7) !important;
   border-radius:14px !important; color:#fff !important; background:#005522 !important;
@@ -1395,7 +1403,7 @@ button,.bouton { color:#fff !important; background:var(--vert-app) !important; b
 <!-- Publication de l'accueil boutique mis à jour -->
 
 <header class="entete-boutique">
-  <span class="menu-entete" aria-hidden="true">☰</span>
+  <button class="menu-entete" id="boutonMenuEntete" type="button" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
   <div class="logo-boutique"><img src="logo-vie-espoir.webp" alt="Lion couronné officiel de Vie Espoir Marketing"></div>
   <div class="identite-boutique">
     <h1>VIE ESPOIR<br>MARKETING</h1>
@@ -1413,14 +1421,6 @@ button,.bouton { color:#fff !important; background:var(--vert-app) !important; b
   </div>
 </div>
 
-
-<section class="telechargement-application" aria-label="Télécharger l'application mobile">
-  <div>
-    <strong>VIE ESPOIR MARKETING sur Android</strong>
-    <p>Téléchargez directement notre application mobile.</p>
-  </div>
-  <a class="bouton" href="https://github.com/yaoyaoguillaume86-dot/Vie-espoir-Marketing-/releases/latest/download/app-debug.apk" download="Vie-Espoir-Marketing.apk">⬇ Télécharger l'application</a>
-</section>
 
 <main>
   <nav class="navigation-principale" id="navigation-principale" aria-label="Navigation principale">
@@ -1477,7 +1477,7 @@ button,.bouton { color:#fff !important; background:var(--vert-app) !important; b
           <div class="halo-embleme">
             <img src="logo-vie-espoir.webp" alt="Emblème du lion couronné Vie Espoir Marketing">
           </div>
-          <div class="produits-hero"><span>Super7</span><span>M7</span><span>Women7</span><span>Timoc</span></div>
+          <div class="produits-hero" id="produitsHero"></div>
         </div>
       </section>
 
@@ -1585,6 +1585,14 @@ button,.bouton { color:#fff !important; background:var(--vert-app) !important; b
     </div>
   </section>
 </main>
+
+<section class="telechargement-application" aria-label="Télécharger l'application mobile">
+  <div>
+    <strong>VIE ESPOIR MARKETING sur Android</strong>
+    <p>Téléchargez directement notre application mobile.</p>
+  </div>
+  <a class="bouton" href="https://github.com/yaoyaoguillaume86-dot/Vie-espoir-Marketing-/releases/latest/download/app-debug.apk" download="Vie-Espoir-Marketing.apk">⬇ Télécharger l'application</a>
+</section>
 
 <footer class="footer-boutique" id="support">
   <div><strong>🚚 Livraison rapide</strong><span>Partout en Côte d’Ivoire</span></div>
@@ -1859,39 +1867,38 @@ function afficherCategoriesBoutique() {
   categoriesBoutique.replaceChildren();
   filtreCategorie.replaceChildren(new Option("Toutes les catégories", ""));
 
+  // Les six rayons reprennent exactement ceux de l'accueil Android.
+  const categoriesApp = [
+    { nom:"Santé & Bien-être", emoji:"🌿", valeur:"__appcat_sante" },
+    { nom:"Cosmétiques & Soins", emoji:"🧴", valeur:"__appcat_cosmetiques" },
+    { nom:"Alimentation & Nutrition", emoji:"🥗", valeur:"__appcat_alimentation" },
+    { nom:"Parfums", emoji:"🌸", valeur:"__appcat_parfums" },
+    { nom:"Savons", emoji:"🧼", valeur:"__appcat_savons" },
+    { nom:"Autres", emoji:"•••", valeur:"__appcat_autres" }
+  ];
+
   const ajouterCategorie = (nom, emoji, valeur) => {
     const boutonCategorie = document.createElement("button");
     boutonCategorie.type = "button";
     boutonCategorie.className = "categorie-boutique" +
       (filtreCategorie.value === valeur ? " active" : "");
     boutonCategorie.textContent = emoji + " " + nom;
+    boutonCategorie.setAttribute("aria-pressed", String(filtreCategorie.value === valeur));
     boutonCategorie.addEventListener("click", () => {
       filtreCategorie.value = valeur;
       afficherCategoriesBoutique();
       afficherProduits();
       afficherSectionsProduits();
       afficherFavoris();
+      document.getElementById("sectionsProduits")?.scrollIntoView({behavior:"smooth",block:"start"});
     });
     categoriesBoutique.appendChild(boutonCategorie);
   };
 
   ajouterCategorie("Tous", "🛍️", "");
-  const categories = [...new Set(
-    produits.map(p => (p.categorie || "").trim()).filter(Boolean)
-  )].sort((a,b) => a.localeCompare(b, "fr"));
-
-  categories.forEach(categorie => {
-    filtreCategorie.add(new Option(categorie, categorie));
-    const nomNormalise = categorie.toLowerCase();
-    const emoji = nomNormalise.includes("aliment") || nomNormalise.includes("nutrition") ? "🥬"
-      : nomNormalise.includes("mode") || nomNormalise.includes("vetement") ? "👕"
-      : nomNormalise.includes("telephone") || nomNormalise.includes("electron") ? "📱"
-      : nomNormalise.includes("accessoire") ? "🎧"
-      : nomNormalise.includes("maison") ? "🛋️"
-      : nomNormalise.includes("beaute") || nomNormalise.includes("cosm") || nomNormalise.includes("parfum") ? "💄"
-      : nomNormalise.includes("sant") ? "🌿"
-      : nomNormalise.includes("boisson") ? "☕" : "🛍️";
-    ajouterCategorie(categorie, emoji, categorie);
+  categoriesApp.forEach(categorie => {
+    filtreCategorie.add(new Option(categorie.nom, categorie.valeur));
+    ajouterCategorie(categorie.nom, categorie.emoji, categorie.valeur);
   });
 }
 
@@ -2042,11 +2049,29 @@ function afficherProduits() {
   zone.replaceChildren();
   const terme = recherche.value.trim().toLocaleLowerCase("fr");
   const categorieChoisie = filtreCategorie ? filtreCategorie.value : "";
-  const liste = produits.filter(p =>
-    (!categorieChoisie || p.categorie === categorieChoisie) &&
-    (!terme || String(p.nom || "").toLocaleLowerCase("fr").includes(terme) ||
-      String(p.categorie || "").toLocaleLowerCase("fr").includes(terme))
-  );
+  const liste = produits.filter(p => {
+    const champs = [p.nom, p.categorie, p.famille, p.description]
+      .map(v => String(v || "").toLocaleLowerCase("fr")).join(" ");
+    let correspondCategorie = true;
+    if (categorieChoisie.startsWith("__appcat_")) {
+      const regles = {
+        "__appcat_sante": /sant[eé]|bien[- ]?être|compl[eé]ment|super\s*7|women\s*7|\bm7\b|timoc|tea\s*moc/,
+        "__appcat_cosmetiques": /cosm[eé]tique|beaut[eé]|soin|cr[eè]me|lotion/,
+        "__appcat_alimentation": /aliment|nutrition|caf[eé]|th[eé]|boisson|timoc|tea\s*moc/,
+        "__appcat_parfums": /parfum|fragrance|eau de toilette/,
+        "__appcat_savons": /savon|savonnerie/,
+        "__appcat_autres": /./
+      };
+      const regle = regles[categorieChoisie];
+      correspondCategorie = categorieChoisie === "__appcat_autres"
+        ? !Object.entries(regles).filter(([k])=>k!=="__appcat_autres").some(([,r])=>r.test(champs))
+        : Boolean(regle && regle.test(champs));
+    } else if (categorieChoisie) {
+      correspondCategorie = p.categorie === categorieChoisie;
+    }
+    return correspondCategorie &&
+      (!terme || champs.includes(terme));
+  });
 
   if (!liste.length) {
     zone.style.minHeight = "0";
@@ -2390,6 +2415,7 @@ async function chargerProduits() {
         ),
 
         categorie: String(p.categorie ?? p.category ?? ""),
+        famille: String(p.famille ?? p.Famille ?? p.categorie ?? p.category ?? ""),
         description: String(p.description ?? p.Description ?? ""),
         cataloguePresentation: p.cataloguePresentation === true,
         disponibiliteConfirmee: p.cataloguePresentation === true
@@ -2409,6 +2435,7 @@ async function chargerProduits() {
     });
 
     afficherCategoriesBoutique();
+    actualiserBanniereDepuisProduits();
     afficherProduits();
     afficherSectionsProduits();
     afficherFavoris();
@@ -4073,57 +4100,84 @@ chargerProduits();
   <a href="#espaceProDetails"><b>♙</b><span>Compte</span></a>
 </nav>
 <script>
-/* Le menu principal s'ouvre depuis l'onglet Menu de la barre inférieure sur mobile. */
+/* Le menu du haut et celui de la barre mobile ouvrent le même panneau. */
 (function connecterMenuMobile(){
   const nav=document.getElementById("navigation-principale");
   const barre=document.querySelector(".navigation-bas");
-  if(!nav||!barre)return;
-  const lienMenu=barre.querySelector('a[href="#navigation-principale"]');
-  if(!lienMenu)return;
-  lienMenu.setAttribute("aria-expanded","false");
-  lienMenu.addEventListener("click",function(e){
+  const lienMenu=barre?.querySelector('a[href="#navigation-principale"]');
+  const boutonEntete=document.getElementById("boutonMenuEntete");
+  if(!nav)return;
+  const basculer=(force) => {
+    const ouvert=typeof force==="boolean" ? force : !nav.classList.contains("menu-mobile-ouvert");
+    nav.classList.toggle("menu-mobile-ouvert",ouvert);
+    boutonEntete?.setAttribute("aria-expanded",String(ouvert));
+    lienMenu?.setAttribute("aria-expanded",String(ouvert));
+  };
+  boutonEntete?.addEventListener("click",()=>basculer());
+  lienMenu?.setAttribute("aria-expanded","false");
+  lienMenu?.addEventListener("click",function(e){
     if(window.matchMedia("(max-width: 900px)").matches){
-      e.preventDefault();
-      const ouvert=nav.classList.toggle("menu-mobile-ouvert");
-      lienMenu.setAttribute("aria-expanded",String(ouvert));
+      e.preventDefault(); basculer();
     }
   });
   nav.querySelectorAll("a").forEach(lien=>{
-    lien.addEventListener("click",()=>{
-      if(window.matchMedia("(max-width: 900px)").matches){
-        nav.classList.remove("menu-mobile-ouvert");
-        lienMenu.setAttribute("aria-expanded","false");
-      }
-    });
+    lien.addEventListener("click",()=>basculer(false));
   });
 })();
 
-/* Défilement automatique des messages de la bannière d'accueil */
-(function initialiserDiaporamaAccueil(){
+/* Bannière dynamique calquée sur Android : une famille de produits à la fois. */
+let indexBanniereAccueil = 0;
+let minuterieBanniereAccueil = null;
+
+function actualiserBanniereDepuisProduits(){
   const titre=document.getElementById("heroTitre");
   const surtitre=document.getElementById("heroSurtitre");
   const description=document.getElementById("heroDescription");
+  const apercu=document.getElementById("produitsHero");
   const hero=document.querySelector(".hero-diaporama");
   const points=[...(hero ? hero.querySelectorAll(".hero-indicateurs button") : [])];
   if(!titre||!surtitre||!description||!hero)return;
-  const diapositives=[
-    {s:"VOTRE BOUTIQUE EN LIGNE",t:"Achetez en ligne sur <strong>VIE ESPOIR MARKETING</strong>",d:"Découvrez nos produits de santé, de bien-être, de beauté et du quotidien. Faites vos achats simplement depuis la Côte d’Ivoire."},
-    {s:"LES NOUVEAUTÉS",t:"Découvrez <strong>nos nouveaux produits</strong>",d:"Parcourez les nouveautés et trouvez facilement les articles qui répondent à vos besoins."},
-    {s:"VOTRE SHOPPING EN TOUTE SIMPLICITÉ",t:"Tout ce qu’il vous faut, <strong>au même endroit</strong>",d:"Explorez les catégories, comparez les produits et commandez facilement depuis votre téléphone."}
-  ];
-  let index=0;
+
+  const actifs=(Array.isArray(produits)?produits:[]).filter(p=>p && p.disponibiliteConfirmee!==false);
+  const groupes=new Map();
+  actifs.forEach(p=>{
+    const famille=String(p.famille||p.categorie||"Autres produits").trim()||"Autres produits";
+    if(!groupes.has(famille))groupes.set(famille,[]);
+    groupes.get(famille).push(p);
+  });
+  const diapos=(groupes.size ? [...groupes.entries()].sort((a,b)=>a[0].localeCompare(b[0],"fr"))
+    : [["Produits de santé & bien-être",[]]]).slice(0,3);
+
   function afficher(i){
-    index=i%diapositives.length;
+    indexBanniereAccueil=(i+diapos.length)%diapos.length;
+    const [famille,articles]=diapos[indexBanniereAccueil];
     hero.classList.add("changement");
-    setTimeout(()=>{
-      const d=diapositives[index];
-      surtitre.textContent=d.s;titre.innerHTML=d.t;description.textContent=d.d;
-      points.forEach((p,n)=>p.classList.toggle("actif",n===index));
+    window.setTimeout(()=>{
+      surtitre.textContent="DÉCOUVREZ NOS GAMMES";
+      titre.textContent=famille;
+      description.textContent=articles.length
+        ? "Découvrez "+articles.length+" produit"+(articles.length>1?"s":"")+" de cette famille dans notre boutique."
+        : "Découvrez nos produits de santé, de bien-être, de beauté et du quotidien.";
+      if(apercu){
+        apercu.replaceChildren();
+        articles.slice(0,3).forEach(p=>{
+          const etiquette=document.createElement("span");
+          etiquette.textContent=String(p.nom||"Produit");
+          apercu.appendChild(etiquette);
+        });
+      }
+      points.forEach((p,n)=>p.classList.toggle("actif",n===indexBanniereAccueil));
       hero.classList.remove("changement");
-    },220);
+    },180);
   }
-  points.forEach((p,i)=>p.addEventListener("click",()=>{afficher(i);}));
-  setInterval(()=>afficher(index+1),5500);
+  points.forEach((p,i)=>{p.onclick=()=>afficher(i);});
+  afficher(indexBanniereAccueil);
+  if(minuterieBanniereAccueil)window.clearInterval(minuterieBanniereAccueil);
+  if(diapos.length>1)minuterieBanniereAccueil=window.setInterval(()=>afficher(indexBanniereAccueil+1),4500);
+}
+
+(function initialiserDiaporamaAccueil(){
+  actualiserBanniereDepuisProduits();
 })();
 
 </script>
