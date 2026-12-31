@@ -1537,9 +1537,6 @@ private fun afficherAccueil() {
                     entrerProduitBanniere()
                 }
                 .start()
-            carrouselBanniereRunnable?.let {
-                carrouselBanniereHandler.postDelayed(it, 4200L)
-            }
         }
 
         chargerProduitBanniere(indexProduitBanniere)
@@ -1558,7 +1555,11 @@ private fun afficherAccueil() {
         }
 
         banniere.setOnClickListener {
+            carrouselBanniereRunnable?.let { carrouselBanniereHandler.removeCallbacks(it) }
             passerProduitSuivant()
+            carrouselBanniereRunnable?.let {
+                carrouselBanniereHandler.postDelayed(it, 4800L)
+            }
         }
     } else {
         photoBanniere.setImageResource(android.R.drawable.ic_menu_gallery)
