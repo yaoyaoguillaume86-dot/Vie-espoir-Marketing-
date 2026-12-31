@@ -1341,47 +1341,42 @@ private fun afficherAccueil() {
     // OUTIL : CARROUSEL HORIZONTAL DE PRODUITS
     // ========================================================
 
-    fun ajouterRangeeProduits(liste: List<Produit>): android.widget.HorizontalScrollView {
-
-        val rangee = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+    fun ajouterRangeeProduits(liste: List<Produit>): LinearLayout {
+        val grille = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(2), dp(2), dp(2), dp(4))
         }
-
-        liste.forEach { produit ->
-
-            val conteneur = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(3), dp(3), dp(3), dp(3))
-                background = fondArrondi(Color.WHITE, 12)
+        liste.chunked(2).forEach { paire ->
+            val ligne = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
             }
-
-            // Les cartes d'accueil affichent uniquement les photos, jamais les vidéos.
-            ajouterCarteProduit(
-                parent = conteneur,
-                produit = produit,
-                compact = true,
-                afficherVideoCarte = false
-            )
-
-            rangee.addView(
-                conteneur,
-                LinearLayout.LayoutParams(
-                    dp(205),
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    marginEnd = dp(10)
+            paire.forEach { produit ->
+                val conteneur = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
                 }
-            )
+                ligne.addView(
+                    conteneur,
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginStart = dp(3)
+                        marginEnd = dp(3)
+                        bottomMargin = dp(10)
+                    }
+                )
+                ajouterCarteProduit(
+                    parent = conteneur,
+                    produit = produit,
+                    compact = true,
+                    afficherVideoCarte = false
+                )
+            }
+            if (paire.size == 1) ligne.addView(Space(this), LinearLayout.LayoutParams(0, 1, 1f))
+            grille.addView(ligne, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
         }
-
-        return android.widget.HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-            clipToPadding = false
-            setPadding(dp(8), dp(2), dp(8), dp(4))
-            addView(rangee)
-            scrollTo(0, 0)
-        }
+        return grille
     }
 
     // Défilement automatique façon boutique en ligne : l'utilisateur
@@ -2373,60 +2368,39 @@ private fun afficherProduitsAccueil() {
     // 3. FONCTION PRODUITS HORIZONTAUX
     // ========================================================
 
-    fun ajouterRangeeHorizontale(
-        liste: List<Produit>
-    ) {
-
+    fun ajouterRangeeHorizontale(liste: List<Produit>) {
         if (liste.isEmpty()) return
-
-        val defilement = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-        }
-
-        val ligne = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(
-                dp(3),
-                dp(5),
-                dp(3),
-                dp(10)
-            )
-        }
-
-        liste.forEach { produit ->
-
-            val carte = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
+        liste.chunked(2).forEach { paire ->
+            val ligne = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
+                setPadding(dp(2), dp(4), dp(2), dp(2))
             }
-
-            ligne.addView(
-                carte,
-                LinearLayout.LayoutParams(
-                    dp(170),
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    marginEnd = dp(10)
+            paire.forEach { produit ->
+                val conteneur = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
                 }
-            )
-
-            ajouterCarteProduit(
-                parent = carte,
-                produit = produit,
-                compact = true,
-                afficherVideoCarte = false
-            )
-        }
-
-        defilement.addView(ligne)
-
-        zoneProduits.addView(
-            defilement,
-            LinearLayout.LayoutParams(
+                ligne.addView(
+                    conteneur,
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginStart = dp(3)
+                        marginEnd = dp(3)
+                        bottomMargin = dp(10)
+                    }
+                )
+                ajouterCarteProduit(
+                    parent = conteneur,
+                    produit = produit,
+                    compact = true,
+                    afficherVideoCarte = false
+                )
+            }
+            if (paire.size == 1) ligne.addView(Space(this), LinearLayout.LayoutParams(0, 1, 1f))
+            zoneProduits.addView(ligne, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        )
+            ))
+        }
     }
 
     // ========================================================
@@ -2460,60 +2434,7 @@ private fun afficherProduitsAccueil() {
             )
         )
 
-        // Petite indication de défilement
-        zoneProduits.addView(
-            texte("Faites glisser pour découvrir les produits  →", 11f, Color.GRAY).apply {
-                setPadding(dp(4), 0, dp(4), dp(5))
-            }
-        )
-
-        // Une rangée horizontale indépendante pour chaque catégorie
-        val defilementCategorie = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-            isFillViewport = false
-            clipToPadding = false
-        }
-
-        val ligneCategorie = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.TOP
-            setPadding(dp(3), dp(4), dp(8), dp(12))
-        }
-
-        listeProduits.forEach { produit ->
-            val conteneurCarte = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-            }
-
-            ligneCategorie.addView(
-                conteneurCarte,
-                LinearLayout.LayoutParams(
-                    dp(170),
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    marginEnd = dp(10)
-                }
-            )
-
-            // Accueil : photos uniquement, jamais de vignette vidéo
-            ajouterCarteProduit(
-                parent = conteneurCarte,
-                produit = produit,
-                compact = true,
-                afficherVideoCarte = false
-            )
-        }
-
-        defilementCategorie.addView(ligneCategorie)
-
-        zoneProduits.addView(
-            defilementCategorie,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        )
+        ajouterRangeeHorizontale(listeProduits)
     }
 }
 
@@ -2582,7 +2503,7 @@ private fun ajouterCarteProduit(
 
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(if (vitrine) 250 else if (compact) 155 else 230)
+            dp(if (vitrine) 250 else if (compact) 175 else 230)
         )
 
         scaleType = ImageView.ScaleType.CENTER_CROP
@@ -2937,7 +2858,7 @@ carte.addView(image)
     carte.addView(
         texte(
             produit.nom,
-            if (vitrine || compact) 11f else 14f,
+            if (vitrine) 14f else if (compact) 13f else 14f,
             Color.BLACK
         ).apply {
             maxLines = 2
@@ -2974,7 +2895,7 @@ carte.addView(image)
     carte.addView(
         texte(
             "${formaterNombre(prix)} FCFA",
-            if (vitrine) 14f else if (compact) 11f else 17f,
+            if (vitrine) 15f else if (compact) 13f else 17f,
             Color.rgb(34, 112, 79)
         ).apply {
             typeface = Typeface.DEFAULT_BOLD
