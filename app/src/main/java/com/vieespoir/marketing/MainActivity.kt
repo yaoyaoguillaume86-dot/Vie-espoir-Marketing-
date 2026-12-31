@@ -1425,74 +1425,81 @@ private fun afficherAccueil() {
     // ========================================================
     val produitsVisibles = produits.filter { it.actif }
 
+    // Grande bannière publicitaire : photos des produits, une par une.
+    // Aucun prix ni détail commercial n'est affiché dans ce panneau.
     val banniere = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(12), dp(12), dp(12), dp(12))
         background = fondArrondi(Color.rgb(0, 105, 38), 20)
         elevation = dp(2).toFloat()
+        clipToOutline = true
     }
-    // Emblème propre : éviter l'ancien fichier image qui apparaissait pixelisé.
-    val lionBanniere = TextView(this).apply {
-        text = "🦁"
-        textSize = 54f
-        gravity = Gravity.CENTER
-        setTextColor(jaune)
-        background = fondArrondi(vertFonce, 60, jaune)
-        layoutParams = LinearLayout.LayoutParams(dp(88), dp(88)).apply {
-            marginEnd = dp(8)
+
+    val photoBanniere = ImageView(this).apply {
+        layoutParams = LinearLayout.LayoutParams(dp(112), dp(124)).apply {
+            marginEnd = dp(12)
         }
+        scaleType = ImageView.ScaleType.CENTER_CROP
+        setBackgroundColor(Color.WHITE)
+        contentDescription = "Photo du produit mis en avant"
+        background = fondArrondi(Color.WHITE, 14)
+        clipToOutline = true
     }
-    banniere.addView(lionBanniere)
+    banniere.addView(photoBanniere)
+
     val contenuBanniere = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_VERTICAL
     }
-    val titreBanniere = texte("Produits de santé & bien-être", 18f, Color.WHITE).apply {
+    val titreBanniere = texte("Découvrez nos nouveautés", 17f, Color.WHITE).apply {
         typeface = Typeface.DEFAULT_BOLD
         maxLines = 2
     }
-    val sousTitreBanniere = texte("Découvrez nos produits", 12f, Color.WHITE)
+    val sousTitreBanniere = texte("Les nouveautés de votre boutique", 12f, Color.WHITE).apply {
+        maxLines = 2
+    }
     val apercuGammes = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(6), 0, 0)
+        setPadding(0, dp(7), 0, 0)
     }
     contenuBanniere.addView(titreBanniere)
     contenuBanniere.addView(sousTitreBanniere)
     contenuBanniere.addView(apercuGammes)
     banniere.addView(contenuBanniere, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-    // Publicité tournante : une famille de produits à la fois.
-    val groupesPublicitaires = produitsVisibles
-        .groupBy { it.famille.trim().ifBlank { it.categorie.trim().ifBlank { "Autres produits" } } }
-        .filterValues { it.isNotEmpty() }
-        .toList()
-        .sortedBy { it.first.lowercase(Locale.ROOT) }
+    val produitsBanniere = produitsVisibles.filter { produit ->
+        produit.images.any { it.isNotBlank() }
+    }
 
     carrouselBanniereRunnable?.let { carrouselBanniereHandler.removeCallbacks(it) }
-    if (groupesPublicitaires.isNotEmpty()) {
-        fun afficherGroupePublicitaire(index: Int) {
-            val (nomGroupe, articlesGroupe) = groupesPublicitaires[index % groupesPublicitaires.size]
-            titreBanniere.text = "Tout ce qu’il vous faut, au même endroit"
-            sousTitreBanniere.text = "Découvrez nos produits et commandez facilement depuis votre téléphone."
-            // Ne pas afficher de miniatures ici : une photo absente ou lente
-            // créait un pictogramme gris sous la bannière. Le logo reste propre.
+    if (produitsBanniere.isNotEmpty()) {
+        fun afficherProduitBanniere(index: Int) {
+            val produit = produitsBanniere[index % produitsBanniere.size]
+            photoBanniere.animate().cancel()
+            photoBanniere.alpha = 0f
+            titreBanniere.text = produit.nom
+            sousTitreBanniere.text = "Découvrez ce produit dans notre boutique."
             apercuGammes.removeAllViews()
-            apercuGammes.addView(texte("Découvrir la boutique  →", 12f, jaune).apply {
+            apercuGammes.addView(texte("Voir le produit  →", 12f, jaune).apply {
                 typeface = Typeface.DEFAULT_BOLD
-                setPadding(0, dp(5), 0, 0)
             })
-            banniere.contentDescription = "Découvrez la boutique Vie Espoir Marketing"
+            val photo = produit.images.firstOrNull { it.isNotBlank() }.orEmpty()
+            if (photo.isNotBlank()) chargerImageProduit(photoBanniere, photo)
+            photoBanniere.animate().alpha(1f).setDuration(350L).start()
+            banniere.contentDescription = "Produit présenté : " + produit.nom
+            banniere.setOnClickListener { afficherDetailProduit(produit) }
         }
-        afficherGroupePublicitaire(0)
-        if (groupesPublicitaires.size > 1) {
+
+        afficherProduitBanniere(0)
+        if (produitsBanniere.size > 1) {
             val runnable = object : Runnable {
                 var index = 1
                 override fun run() {
                     if (isFinishing || isDestroyed) return
-                    afficherGroupePublicitaire(index)
-                    index = (index + 1) % groupesPublicitaires.size
+                    afficherProduitBanniere(index)
+                    index = (index + 1) % produitsBanniere.size
                     carrouselBanniereHandler.postDelayed(this, 4500L)
                 }
             }
@@ -1500,10 +1507,15 @@ private fun afficherAccueil() {
             carrouselBanniereHandler.postDelayed(runnable, 4500L)
         }
     } else {
-        titreBanniere.text = "Produits de santé & bien-être"
-        sousTitreBanniere.text = "Découvrez nos produits"
+        photoBanniere.setImageResource(android.R.drawable.ic_menu_gallery)
+        titreBanniere.text = "Découvrez nos nouveautés"
+        sousTitreBanniere.text = "Les nouveaux produits apparaîtront ici."
+        apercuGammes.addView(texte("VIE ESPOIR MARKETING", 12f, jaune).apply {
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        banniere.setOnClickListener { afficherProduits("") }
     }
-    banniere.setOnClickListener { afficherProduits("") }
+
     root.addView(banniere, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, dp(158)
     ).apply { topMargin = dp(8); bottomMargin = dp(10) })
