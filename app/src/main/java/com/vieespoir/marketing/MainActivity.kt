@@ -9666,6 +9666,65 @@ private fun afficherDemandesAbonnementLivreurAdmin() {
         .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : ${e.localizedMessage}", 14f)) }
 }
 
+private fun afficherDetailsLivreurVendeur(driver: com.google.firebase.firestore.DocumentSnapshot) {
+    val root = layoutBase()
+    val name = driver.getString("nom") ?: "Livreur"
+    root.addView(titre("👤 PROFIL DU LIVREUR"))
+    root.addView(bouton("⬅ Retour à la liste") { afficherGestionLivreursVendeur() })
+    val photoUrl = driver.getString("photoProfilLivreurUrl") ?: ""
+    val photo = ImageView(this).apply {
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 420
+        )
+        scaleType = ImageView.ScaleType.CENTER_CROP
+        setBackgroundColor(Color.rgb(242, 242, 242))
+        contentDescription = "Photo de profil de $name"
+    }
+    root.addView(photo)
+    if (photoUrl.isNotBlank()) chargerImageProduit(photo, photoUrl)
+    else root.addView(texte("Photo de profil non encore ajoutée.", 14f))
+    root.addView(texte(
+        "Nom : $name\nTéléphone : ${driver.getString("telephone") ?: "Non renseigné"}\n" +
+        "E-mail : ${driver.getString("email") ?: "Non renseigné"}\n" +
+        "Pays : ${driver.getString("pays") ?: ""}\n" +
+        "Ville : ${driver.getString("ville") ?: ""}\n" +
+        "Commune : ${driver.getString("commune") ?: ""}\n" +
+        "Quartier : ${driver.getString("quartier") ?: ""}\n" +
+        "Adresse : ${driver.getString("adressePrecise") ?: driver.getString("adresse") ?: "Non renseignée"}",
+        16f, VERT
+    ))
+    root.addView(texte("📍 TARIFS DE LIVRAISON PAR QUARTIER", 17f, VERT))
+    val attente = texte("Chargement des tarifs...", 14f)
+    root.addView(attente)
+    db.collection("TarifsLivreur")
+        .whereEqualTo("livreurId", driver.id)
+        .whereEqualTo("actif", true)
+        .get()
+        .addOnSuccessListener { tarifs ->
+            root.removeView(attente)
+            if (tarifs.isEmpty) {
+                root.addView(texte("Aucun tarif renseigné pour le moment.", 14f))
+            } else {
+                tarifs.documents.forEach { tarif ->
+                    root.addView(texte(
+                        "${tarif.getString("ville") ?: ""} — ${tarif.getString("quartier") ?: ""} : ${tarif.getLong("prix") ?: 0L} F CFA",
+                        15f
+                    ))
+                }
+            }
+        }
+        .addOnFailureListener { e ->
+            root.removeView(attente)
+            root.addView(texte("Impossible de charger les tarifs : ${e.localizedMessage}", 14f, Color.RED))
+        }
+    root.addView(boutonVert("Contacter sur WhatsApp") {
+        val numero = (driver.getString("telephone") ?: "").filter { it.isDigit() }
+        if (numero.isBlank()) toast("Numéro non renseigné.")
+        else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$numero")))
+    })
+    setContentView(scroll(root))
+}
+
 private fun afficherGestionLivreursVendeur() {
     val vendeur = compteActuel()
     val vendeurId = FirebaseAuth.getInstance().currentUser?.uid ?: vendeur?.id
@@ -9715,11 +9774,26 @@ private fun afficherGestionLivreursVendeur() {
                     setBackgroundColor(Color.WHITE)
                     elevation = 3f
                 }
+                val photoProfilUrl = driver.getString("photoProfilLivreurUrl") ?: ""
+                val photoLivreur = ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(180, 180).apply {
+                        gravity = Gravity.CENTER_HORIZONTAL
+                    }
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    contentDescription = "Photo de profil de $name. Toucher pour voir le profil complet."
+                    setBackgroundColor(Color.rgb(240, 240, 240))
+                    setOnClickListener { afficherDetailsLivreurVendeur(driver) }
+                }
+                carteLivreur.addView(photoLivreur)
+                if (photoProfilUrl.isNotBlank()) chargerImageProduit(photoLivreur, photoProfilUrl)
                 carteLivreur.addView(texte("🚚 $name", 17f, VERT))
                 carteLivreur.addView(texte("📞 $phone", 14f))
                 if (adresseLivreur.isNotBlank()) {
                     carteLivreur.addView(texte("📍 Zone principale : $adresseLivreur", 14f))
                 }
+                carteLivreur.addView(boutonVert("Voir le profil complet et les tarifs") {
+                    afficherDetailsLivreurVendeur(driver)
+                })
                 carteLivreur.addView(boutonVert("Contacter ce livreur sur WhatsApp") {
                     val numero = phone.filter { it.isDigit() }
                     if (numero.isBlank()) {
