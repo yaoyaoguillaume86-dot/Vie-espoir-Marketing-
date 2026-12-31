@@ -397,7 +397,7 @@ private var videoMiniatureProduit = ""
 private val VIDEO_CAMERA_REQUEST = 103
 private val VIDEO_GALLERY_REQUEST = 104
 private val LIVRET_LIVREUR_REQUEST = 105
-private var photoLivretLivreurChemin = ""
+private var photoProfilLivreurChemin = ""
 private lateinit var zoneProduits: LinearLayout
 private lateinit var galeriePhotos: LinearLayout
 private var mediaStatusView: TextView? = null
@@ -1115,12 +1115,12 @@ private fun toast(
          LIVRET_LIVREUR_REQUEST -> {
              val uri = data?.data
              if (uri != null) {
-                 photoLivretLivreurChemin = copierUriVersFichier(uri, "photo")
-                 if (photoLivretLivreurChemin.isNotBlank()) {
-                     toast("Photo du livret sélectionnée. Appuie sur Enregistrer pour l'envoyer.")
+                 photoProfilLivreurChemin = copierUriVersFichier(uri, "photo")
+                 if (photoProfilLivreurChemin.isNotBlank()) {
+                     toast("Photo de profil sélectionnée. Appuie sur Enregistrer.")
                      afficherProfilLivreur()
                  } else {
-                     toast("Impossible de récupérer la photo du livret.")
+                     toast("Impossible de récupérer la photo.")
                  }
              }
          }
@@ -9181,19 +9181,7 @@ private fun afficherEspaceLivreur() {
                 }
                 return@addOnSuccessListener
             }
-            val livretUrl = profil.getString("photoLivretConducteurUrl") ?: ""
-            val livretVerifie = profil.getBoolean("livretConducteurVerifie") == true
-            if (livretUrl.isBlank() || !livretVerifie) {
-                root.addView(texte(
-                    if (livretUrl.isBlank())
-                        "📘 Pour utiliser l'espace livreur, la photo du livret de conducteur est obligatoire. Ouvre « Mon profil livreur » et envoie une photo nette et lisible."
-                    else
-                        "📘 Photo du livret reçue. Elle doit être vérifiée par l'administrateur avant l'activation de ton espace livreur.",
-                    16f, VERT
-                ))
-                return@addOnSuccessListener
-            }
-            val actif = profil.getBoolean("valide") == true &&
+remove livret gating            val actif = profil.getBoolean("valide") == true &&
                 profil.getBoolean("abonnementActif") == true &&
                 (profil.getLong("dateFinAbonnement") ?: 0L) > System.currentTimeMillis()
 
@@ -9389,62 +9377,51 @@ private fun afficherProfilLivreur() {
                 "Abonnement : ${if (actif) "Actif" else "Inactif"}",
                 16f, VERT
             ))
-            val photoLivretUrl = doc.getString("photoLivretConducteurUrl") ?: ""
+            val photoProfilUrl = doc.getString("photoProfilLivreurUrl") ?: ""
+            root.addView(texte("📸 PHOTO DE PROFIL DU LIVREUR", 16f, VERT))
             root.addView(texte(
-                "📘 PHOTO DU LIVRET DE CONDUCTEUR — OBLIGATOIRE",
-                16f, VERT
-            ))
-            root.addView(texte(
-                if (photoLivretUrl.isNotBlank()) "✅ Photo du livret déjà enregistrée. Tu peux la remplacer si nécessaire."
-                else "⚠️ Aucun livret enregistré. La photo est obligatoire pour activer ton compte livreur.",
+                if (photoProfilUrl.isNotBlank()) "Photo de profil enregistrée. Tu peux la remplacer."
+                else "Ajoute une photo claire de ton visage. Les vendeurs pourront la voir avant de choisir un livreur.",
                 14f
             ))
-            val apercuLivret = ImageView(this).apply {
+            val apercuProfil = ImageView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, 420
+                    LinearLayout.LayoutParams.MATCH_PARENT, 360
                 )
-                scaleType = ImageView.ScaleType.FIT_CENTER
+                scaleType = ImageView.ScaleType.CENTER_CROP
                 setBackgroundColor(Color.rgb(245, 245, 245))
-                contentDescription = "Photo du livret de conducteur"
+                contentDescription = "Photo de profil du livreur"
             }
-            root.addView(apercuLivret)
-            if (photoLivretUrl.isNotBlank()) chargerImageProduit(apercuLivret, photoLivretUrl)
-            else if (photoLivretLivreurChemin.isNotBlank()) chargerImageProduit(apercuLivret, photoLivretLivreurChemin)
-            root.addView(boutonVert("📷 Prendre / choisir la photo du livret") {
+            root.addView(apercuProfil)
+            if (photoProfilUrl.isNotBlank()) chargerImageProduit(apercuProfil, photoProfilUrl)
+            else if (photoProfilLivreurChemin.isNotBlank()) chargerImageProduit(apercuProfil, photoProfilLivreurChemin)
+            root.addView(boutonVert("📷 Ajouter / remplacer ma photo de profil") {
                 val intention = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
-                startActivityForResult(Intent.createChooser(intention, "Photo du livret de conducteur"), LIVRET_LIVREUR_REQUEST)
+                startActivityForResult(Intent.createChooser(intention, "Choisir la photo de profil"), LIVRET_LIVREUR_REQUEST)
             })
-            root.addView(boutonVert("💾 Enregistrer la photo obligatoire") {
-                if (photoLivretLivreurChemin.isBlank() && photoLivretUrl.isBlank()) {
-                    toast("La photo du livret de conducteur est obligatoire.")
+            root.addView(boutonVert("💾 Enregistrer ma photo de profil") {
+                if (photoProfilLivreurChemin.isBlank()) {
+                    toast(if (photoProfilUrl.isBlank()) "Choisis d'abord une photo de profil." else "Ta photo de profil est déjà enregistrée.")
                     return@boutonVert
                 }
-                if (photoLivretLivreurChemin.isNotBlank()) {
-                    toast("Envoi de la photo du livret...")
-                    Thread {
-                        try {
-                            val urlLivret = envoyerPhotoCloudinary(photoLivretLivreurChemin)
-                            runOnUiThread {
-                                db.collection("Comptes").document(uid)
-                                    .update(
-                                        "photoLivretConducteurUrl", urlLivret,
-                                        "livretConducteurVerifie", false,
-                                        "livretConducteurSoumisLe", System.currentTimeMillis()
-                                    )
-                                    .addOnSuccessListener {
-                                        photoLivretLivreurChemin = ""
-                                        toast("Photo du livret envoyée. Elle attend la vérification de l'administrateur.")
-                                        afficherProfilLivreur()
-                                    }
-                                    .addOnFailureListener { e -> toast("Enregistrement impossible : ${e.localizedMessage}") }
-                            }
-                        } catch (e: Exception) {
-                            runOnUiThread { toast("Envoi du livret impossible : ${e.localizedMessage}") }
+                toast("Envoi de la photo de profil...")
+                Thread {
+                    try {
+                        val urlProfil = envoyerPhotoCloudinary(photoProfilLivreurChemin)
+                        runOnUiThread {
+                            db.collection("Comptes").document(uid)
+                                .update("photoProfilLivreurUrl", urlProfil)
+                                .addOnSuccessListener {
+                                    photoProfilLivreurChemin = ""
+                                    toast("Photo de profil enregistrée. Elle sera visible par les vendeurs.")
+                                    afficherProfilLivreur()
+                                }
+                                .addOnFailureListener { e -> toast("Enregistrement impossible : ${e.localizedMessage}") }
                         }
-                    }.start()
-                } else {
-                    toast("La photo du livret est déjà enregistrée.")
-                }
+                    } catch (e: Exception) {
+                        runOnUiThread { toast("Envoi de la photo impossible : ${e.localizedMessage}") }
+                    }
+                }.start()
             })
             root.addView(boutonVert("Modifier mon adresse") {
                 val pays = EditText(this).apply { hint = "Pays"; setText(doc.getString("pays") ?: "") }
@@ -9968,35 +9945,15 @@ private fun afficherLivreursAdmin() {
                     "$name\nTéléphone : $phone\nProfil : ${if (valide) "Validé" else "En attente"}\nAbonnement : ${if (abonnementValide) "Actif" else "Inactif / expiré"}\nDisponibilité : ${if (available) "Disponible" else "Indisponible"}",
                     16f, VERT
                 ))
-                val livretUrl = doc.getString("photoLivretConducteurUrl") ?: ""
-                val livretVerifie = doc.getBoolean("livretConducteurVerifie") == true
-                root.addView(texte(
-                    "📘 Livret de conducteur : ${if (livretUrl.isBlank()) "Non fourni" else if (livretVerifie) "Vérifié" else "À vérifier"}",
-                    15f, if (livretVerifie) VERT else Color.rgb(180, 90, 20)
-                ))
-                if (livretUrl.isNotBlank()) {
-                    val imageLivret = ImageView(this).apply {
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT, 460
-                        )
-                        scaleType = ImageView.ScaleType.FIT_CENTER
-                        setBackgroundColor(Color.rgb(245, 245, 245))
-                        contentDescription = "Livret de conducteur de $name"
+                val photoProfil = doc.getString("photoProfilLivreurUrl") ?: ""
+                if (photoProfil.isNotBlank()) {
+                    val imageProfil = ImageView(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(180, 180)
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        contentDescription = "Photo de profil de $name"
                     }
-                    root.addView(imageLivret)
-                    chargerImageProduit(imageLivret, livretUrl)
-                    if (!livretVerifie) {
-                        root.addView(boutonVert("✅ Vérifier et accepter le livret de $name") {
-                            doc.reference.update("livretConducteurVerifie", true)
-                                .addOnSuccessListener {
-                                    toast("Livret vérifié pour $name.")
-                                    afficherLivreursAdmin()
-                                }
-                                .addOnFailureListener { e ->
-                                    toast("Vérification impossible : ${e.localizedMessage}")
-                                }
-                        })
-                    }
+                    root.addView(imageProfil)
+                    chargerImageProduit(imageProfil, photoProfil)
                 }
             }
         }
