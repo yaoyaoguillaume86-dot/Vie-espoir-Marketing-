@@ -1432,10 +1432,16 @@ private fun afficherAccueil() {
         background = fondArrondi(Color.rgb(0, 105, 38), 20)
         elevation = dp(2).toFloat()
     }
-    val lionBanniere = ImageView(this).apply {
-        setImageResource(R.drawable.logo_lion_dore)
-        scaleType = ImageView.ScaleType.FIT_CENTER
-        layoutParams = LinearLayout.LayoutParams(dp(108), dp(118))
+    // Emblème propre : éviter l'ancien fichier image qui apparaissait pixelisé.
+    val lionBanniere = TextView(this).apply {
+        text = "🦁"
+        textSize = 54f
+        gravity = Gravity.CENTER
+        setTextColor(jaune)
+        background = fondArrondi(vertFonce, 60, jaune)
+        layoutParams = LinearLayout.LayoutParams(dp(88), dp(88)).apply {
+            marginEnd = dp(8)
+        }
     }
     banniere.addView(lionBanniere)
     val contenuBanniere = LinearLayout(this).apply {
@@ -1468,16 +1474,16 @@ private fun afficherAccueil() {
     if (groupesPublicitaires.isNotEmpty()) {
         fun afficherGroupePublicitaire(index: Int) {
             val (nomGroupe, articlesGroupe) = groupesPublicitaires[index % groupesPublicitaires.size]
-            titreBanniere.text = nomGroupe
-            sousTitreBanniere.text = "Découvrez " + articlesGroupe.size + " produit(s) de cette famille"
+            titreBanniere.text = "Tout ce qu’il vous faut, au même endroit"
+            sousTitreBanniere.text = "Découvrez nos produits et commandez facilement depuis votre téléphone."
             // Ne pas afficher de miniatures ici : une photo absente ou lente
             // créait un pictogramme gris sous la bannière. Le logo reste propre.
             apercuGammes.removeAllViews()
-            apercuGammes.addView(texte("Voir la gamme  →", 12f, jaune).apply {
+            apercuGammes.addView(texte("Découvrir la boutique  →", 12f, jaune).apply {
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(0, dp(5), 0, 0)
             })
-            banniere.contentDescription = "Publicité : " + nomGroupe
+            banniere.contentDescription = "Découvrez la boutique Vie Espoir Marketing"
         }
         afficherGroupePublicitaire(0)
         if (groupesPublicitaires.size > 1) {
@@ -1507,8 +1513,8 @@ private fun afficherAccueil() {
         gravity = Gravity.CENTER
         setPadding(0, dp(7), 0, dp(7))
     }
-    listOf("🚚\nLivraison rapide", "🛡️\nPaiement sécurisé", "↩\nRetour facile", "🎧\nAssistance 24h/7").forEach { libelle ->
-        services.addView(texte(libelle, 10f, vertFonce).apply {
+    listOf("🚚\nLivraison rapide", "🛡️\nPaiement sécurisé", "↩\nRetour facile", "🎧\nAide 24h/7").forEach { libelle ->
+        services.addView(texte(libelle, 8.5f, vertFonce).apply {
             gravity = Gravity.CENTER
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(3), dp(7), dp(3), dp(7))
