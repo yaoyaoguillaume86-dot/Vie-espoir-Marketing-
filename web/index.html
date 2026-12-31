@@ -1415,6 +1415,33 @@ button,.bouton { color:#fff !important; background:var(--vert-app) !important; b
   .services-accueil strong { font-size:7px !important; }
 }
 
+/* CORRECTION : la vitrine vedette doit réellement s'afficher en grille */
+#produits.produits.grille-produits{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:10px!important;
+  min-height:0!important;
+  height:auto!important;
+  overflow:visible!important;
+  padding:0!important;
+  background:transparent!important;
+}
+#produits.produits.grille-produits > .produit{
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+}
+@media(min-width:801px){
+  #produits.produits.grille-produits{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    gap:14px!important;
+  }
+}
+
 </style>
 </head>
 
