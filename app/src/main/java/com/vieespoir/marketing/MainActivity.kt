@@ -396,6 +396,8 @@ private var videoMiniatureProduit = ""
   
 private val VIDEO_CAMERA_REQUEST = 103
 private val VIDEO_GALLERY_REQUEST = 104
+private val LIVRET_LIVREUR_REQUEST = 105
+private var photoLivretLivreurChemin = ""
 private lateinit var zoneProduits: LinearLayout
 private lateinit var galeriePhotos: LinearLayout
 private var mediaStatusView: TextView? = null
@@ -1107,6 +1109,19 @@ private fun toast(
                  videoMiniatureProduit = extraireMiniatureVideo(videoProduit)
                  mettreAJourStatutMedias()
                  toast("Vidéo sélectionnée avec son aperçu")
+             }
+         }
+
+         LIVRET_LIVREUR_REQUEST -> {
+             val uri = data?.data
+             if (uri != null) {
+                 photoLivretLivreurChemin = copierUriVersFichier(uri, "photo")
+                 if (photoLivretLivreurChemin.isNotBlank()) {
+                     toast("Photo du livret sélectionnée. Appuie sur Enregistrer pour l'envoyer.")
+                     afficherProfilLivreur()
+                 } else {
+                     toast("Impossible de récupérer la photo du livret.")
+                 }
              }
          }
      }
@@ -9166,6 +9181,18 @@ private fun afficherEspaceLivreur() {
                 }
                 return@addOnSuccessListener
             }
+            val livretUrl = profil.getString("photoLivretConducteurUrl") ?: ""
+            val livretVerifie = profil.getBoolean("livretConducteurVerifie") == true
+            if (livretUrl.isBlank() || !livretVerifie) {
+                root.addView(texte(
+                    if (livretUrl.isBlank())
+                        "📘 Pour utiliser l'espace livreur, la photo du livret de conducteur est obligatoire. Ouvre « Mon profil livreur » et envoie une photo nette et lisible."
+                    else
+                        "📘 Photo du livret reçue. Elle doit être vérifiée par l'administrateur avant l'activation de ton espace livreur.",
+                    16f, VERT
+                ))
+                return@addOnSuccessListener
+            }
             val actif = profil.getBoolean("valide") == true &&
                 profil.getBoolean("abonnementActif") == true &&
                 (profil.getLong("dateFinAbonnement") ?: 0L) > System.currentTimeMillis()
@@ -9362,6 +9389,63 @@ private fun afficherProfilLivreur() {
                 "Abonnement : ${if (actif) "Actif" else "Inactif"}",
                 16f, VERT
             ))
+            val photoLivretUrl = doc.getString("photoLivretConducteurUrl") ?: ""
+            root.addView(texte(
+                "📘 PHOTO DU LIVRET DE CONDUCTEUR — OBLIGATOIRE",
+                16f, VERT
+            ))
+            root.addView(texte(
+                if (photoLivretUrl.isNotBlank()) "✅ Photo du livret déjà enregistrée. Tu peux la remplacer si nécessaire."
+                else "⚠️ Aucun livret enregistré. La photo est obligatoire pour activer ton compte livreur.",
+                14f
+            ))
+            val apercuLivret = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 420
+                )
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setBackgroundColor(Color.rgb(245, 245, 245))
+                contentDescription = "Photo du livret de conducteur"
+            }
+            root.addView(apercuLivret)
+            if (photoLivretUrl.isNotBlank()) chargerImageProduit(apercuLivret, photoLivretUrl)
+            else if (photoLivretLivreurChemin.isNotBlank()) chargerImageProduit(apercuLivret, photoLivretLivreurChemin)
+            root.addView(boutonVert("📷 Prendre / choisir la photo du livret") {
+                val intention = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
+                startActivityForResult(Intent.createChooser(intention, "Photo du livret de conducteur"), LIVRET_LIVREUR_REQUEST)
+            })
+            root.addView(boutonVert("💾 Enregistrer la photo obligatoire") {
+                if (photoLivretLivreurChemin.isBlank() && photoLivretUrl.isBlank()) {
+                    toast("La photo du livret de conducteur est obligatoire.")
+                    return@boutonVert
+                }
+                if (photoLivretLivreurChemin.isNotBlank()) {
+                    toast("Envoi de la photo du livret...")
+                    Thread {
+                        try {
+                            val urlLivret = envoyerPhotoCloudinary(photoLivretLivreurChemin)
+                            runOnUiThread {
+                                db.collection("Comptes").document(uid)
+                                    .update(
+                                        "photoLivretConducteurUrl", urlLivret,
+                                        "livretConducteurVerifie", false,
+                                        "livretConducteurSoumisLe", System.currentTimeMillis()
+                                    )
+                                    .addOnSuccessListener {
+                                        photoLivretLivreurChemin = ""
+                                        toast("Photo du livret envoyée. Elle attend la vérification de l'administrateur.")
+                                        afficherProfilLivreur()
+                                    }
+                                    .addOnFailureListener { e -> toast("Enregistrement impossible : ${e.localizedMessage}") }
+                            }
+                        } catch (e: Exception) {
+                            runOnUiThread { toast("Envoi du livret impossible : ${e.localizedMessage}") }
+                        }
+                    }.start()
+                } else {
+                    toast("La photo du livret est déjà enregistrée.")
+                }
+            })
             root.addView(boutonVert("Modifier mon adresse") {
                 val pays = EditText(this).apply { hint = "Pays"; setText(doc.getString("pays") ?: "") }
                 val ville = EditText(this).apply { hint = "Ville"; setText(doc.getString("ville") ?: "") }
