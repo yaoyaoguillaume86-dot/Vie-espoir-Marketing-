@@ -1129,6 +1129,51 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--or-app)!importan
   #produits.produits .nom-vignette-groupe{font-size:12px!important}
 }
 
+
+/* Mise en page harmonisée avec l'application Android :
+   2 produits par ligne sur téléphone, 4 sur grand écran. */
+@media (min-width: 801px) {
+  .rail-produits, .grille-produits,
+  #produits.produits .contenu-groupe-banniere {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+    overflow: visible !important;
+  }
+  .rail-produits > .produit {
+    width: auto !important; max-width: none !important; flex: initial !important;
+  }
+  .rail-produits .produit img, .grille-produits .produit img,
+  #produits.produits .vignette-groupe-banniere img {
+    height: 190px !important; max-height: 190px !important;
+  }
+}
+@media (max-width: 800px) {
+  .rail-produits, .grille-produits,
+  #produits.produits .contenu-groupe-banniere {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important; overflow: visible !important;
+  }
+  .rail-produits > .produit {
+    width: auto !important; max-width: none !important; flex: initial !important;
+  }
+  .rail-produits .produit, .grille-produits .produit,
+  #produits.produits .vignette-groupe-banniere {
+    min-width: 0 !important; padding: 10px !important;
+  }
+  .rail-produits .produit img, .grille-produits .produit img,
+  #produits.produits .vignette-groupe-banniere img {
+    height: clamp(155px, 42vw, 190px) !important;
+    max-height: 190px !important; object-fit: contain !important;
+  }
+  .rail-produits .produit h3, .grille-produits .produit h3,
+  #produits.produits .nom-vignette-groupe {
+    font-size: 14px !important; line-height: 1.35 !important;
+  }
+  .rail-produits .prix, .grille-produits .prix { font-size: 16px !important; }
+}
+
 </style>
 </head>
 
