@@ -9968,6 +9968,36 @@ private fun afficherLivreursAdmin() {
                     "$name\nTéléphone : $phone\nProfil : ${if (valide) "Validé" else "En attente"}\nAbonnement : ${if (abonnementValide) "Actif" else "Inactif / expiré"}\nDisponibilité : ${if (available) "Disponible" else "Indisponible"}",
                     16f, VERT
                 ))
+                val livretUrl = doc.getString("photoLivretConducteurUrl") ?: ""
+                val livretVerifie = doc.getBoolean("livretConducteurVerifie") == true
+                root.addView(texte(
+                    "📘 Livret de conducteur : ${if (livretUrl.isBlank()) "Non fourni" else if (livretVerifie) "Vérifié" else "À vérifier"}",
+                    15f, if (livretVerifie) VERT else Color.rgb(180, 90, 20)
+                ))
+                if (livretUrl.isNotBlank()) {
+                    val imageLivret = ImageView(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, 460
+                        )
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        setBackgroundColor(Color.rgb(245, 245, 245))
+                        contentDescription = "Livret de conducteur de $name"
+                    }
+                    root.addView(imageLivret)
+                    chargerImageProduit(imageLivret, livretUrl)
+                    if (!livretVerifie) {
+                        root.addView(boutonVert("✅ Vérifier et accepter le livret de $name") {
+                            doc.reference.update("livretConducteurVerifie", true)
+                                .addOnSuccessListener {
+                                    toast("Livret vérifié pour $name.")
+                                    afficherLivreursAdmin()
+                                }
+                                .addOnFailureListener { e ->
+                                    toast("Vérification impossible : ${e.localizedMessage}")
+                                }
+                        })
+                    }
+                }
             }
         }
         .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : ${e.localizedMessage}", 14f)) }
