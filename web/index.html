@@ -1175,6 +1175,25 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--or-app)!importan
 }
 
 
+/* Grille des produits vedettes identique à l'accueil Android */
+.produits.grille-produits {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:10px !important;
+  align-items:stretch !important;
+  overflow:visible !important;
+}
+.produits.grille-produits>.produit {
+  display:flex !important;
+  flex-direction:column !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:none !important;
+  margin:0 !important;
+}
+@media(min-width:801px) {
+  .produits.grille-produits { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
+}
 /* IDENTITE FIDELE A L'APPLICATION ANDROID VIE ESPOIR MARKETING */
 :root {
   --vert-fonce-app:#004c20;
@@ -2067,6 +2086,7 @@ function normaliserGrandeCategorie(produit) {
 function afficherProduits() {
   arreterCarrouselWeb();
   zone.replaceChildren();
+  zone.classList.add("grille-produits");
   const terme = recherche.value.trim().toLocaleLowerCase("fr");
   const categorieChoisie = filtreCategorie ? filtreCategorie.value : "";
   const liste = produits.filter(p =>
@@ -2083,97 +2103,24 @@ function afficherProduits() {
   message.textContent = "";
   zone.style.minHeight = "0";
 
-  const groupes = new Map();
-  liste.forEach(produit => {
-    const nomGroupe = normaliserGrandeCategorie(produit);
-    if (!groupes.has(nomGroupe)) groupes.set(nomGroupe, []);
-    groupes.get(nomGroupe).push(produit);
-  });
-
-  const ordre = ["Compléments alimentaires", "Parfums", "Cosmétiques"];
-  const nomsGroupes = [...groupes.keys()].sort((a,b) => {
-    const ia = ordre.indexOf(a), ib = ordre.indexOf(b);
-    if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    return a.localeCompare(b, "fr");
-  });
-
-  nomsGroupes.forEach((nomGroupe, index) => {
-    const articles = groupes.get(nomGroupe);
-    const diapositive = document.createElement("article");
-    diapositive.className = "produit groupe-banniere" + (index === 0 ? " active" : "");
-    diapositive.setAttribute("aria-hidden", index === 0 ? "false" : "true");
-
-    const titre = document.createElement("h3");
-    titre.className = "titre-groupe-banniere";
-    titre.textContent = nomGroupe;
-
-    const contenu = document.createElement("div");
-    contenu.className = "contenu-groupe-banniere";
-    articles.forEach(produit => {
-      const vignette = document.createElement("div");
-      vignette.className = "vignette-groupe-banniere";
-      const photo = obtenirPhotoProduit(produit);
-      if (photo) {
-        const image = document.createElement("img");
-        image.src = photo;
-        image.alt = produit.nom || nomGroupe;
-        image.loading = "lazy";
-        image.decoding = "async";
-        vignette.appendChild(image);
-      } else {
-        const sansPhoto = document.createElement("span");
-        sansPhoto.className = "sans-photo-groupe";
-        sansPhoto.textContent = "📦";
-        vignette.appendChild(sansPhoto);
-      }
-      const nom = document.createElement("span");
-      nom.className = "nom-vignette-groupe";
-      nom.textContent = produit.nom || "Produit";
-      vignette.appendChild(nom);
-      contenu.appendChild(vignette);
+  // Même sélection que l'accueil Android : alterner les familles,
+  // puis présenter jusqu'à huit produits sous forme de grille 2 colonnes.
+  const groupes = [...new Map(liste.map(p => [
+    String(p.famille || p.categorie || "Autres").trim() || "Autres",
+    []
+  ])).keys()].map(nom => [nom, liste.filter(p =>
+    (String(p.famille || p.categorie || "Autres").trim() || "Autres") === nom
+  )]);
+  const vedettes = [];
+  for (let index = 0; index < 8; index++) {
+    groupes.forEach(([, articles]) => {
+      if (articles[index] && vedettes.length < 8) vedettes.push(articles[index]);
     });
-
-    const compteur = document.createElement("p");
-    compteur.className = "compteur-groupe-banniere";
-    compteur.textContent = articles.length + (articles.length > 1 ? " produits réunis" : " produit");
-
-    diapositive.append(titre, contenu, compteur);
-    zone.appendChild(diapositive);
-  });
-
-  if (nomsGroupes.length > 1) {
-    const commandes = document.createElement("div");
-    commandes.className = "commandes-carrousel";
-    const precedent = document.createElement("button");
-    precedent.type = "button";
-    precedent.textContent = "‹";
-    precedent.setAttribute("aria-label", "Groupe précédent");
-    precedent.addEventListener("click", () => { afficherDiapositiveProduit(indexCarrouselProduit - 1); demarrerCarrouselWeb(); });
-    const suivant = document.createElement("button");
-    suivant.type = "button";
-    suivant.textContent = "›";
-    suivant.setAttribute("aria-label", "Groupe suivant");
-    suivant.addEventListener("click", () => { afficherDiapositiveProduit(indexCarrouselProduit + 1); demarrerCarrouselWeb(); });
-    const points = document.createElement("div");
-    points.className = "points-carrousel";
-    nomsGroupes.forEach((nom, i) => {
-      const point = document.createElement("button");
-      point.type = "button";
-      point.setAttribute("aria-label", "Afficher le groupe " + nom);
-      point.addEventListener("click", () => { afficherDiapositiveProduit(i); demarrerCarrouselWeb(); });
-      points.appendChild(point);
-    });
-    commandes.append(precedent, points, suivant);
-    zone.appendChild(commandes);
   }
-  indexCarrouselProduit = 0;
-  afficherDiapositiveProduit(0);
-  demarrerCarrouselWeb();
+  vedettes.forEach(produit => zone.appendChild(creerCarteCatalogue(produit)));
 }
 
-
-// ==============================================
- // FAVORIS — conservés sur cet appareil
+// FAVORIS — conservés sur cet appareil
  // ==============================================
  const CLE_FAVORIS_VEM = "vem_favoris_produits";
  let idsFavoris = [];
