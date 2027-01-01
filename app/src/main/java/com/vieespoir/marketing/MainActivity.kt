@@ -9816,6 +9816,7 @@ private fun afficherGestionLivreursVendeur() {
                     .whereEqualTo("actif", true)
                     .get()
                     .addOnSuccessListener { tarifs ->
+                        if (isFinishing || isDestroyed) return@addOnSuccessListener
                         root.removeView(tarifsAttente)
                         if (tarifs.isEmpty) {
                             root.addView(texte("Aucun tarif de quartier renseigné.", 13f))
@@ -9825,6 +9826,16 @@ private fun afficherGestionLivreursVendeur() {
                             }
                             root.addView(texte("Tarifs :\n" + lignesTarifs.joinToString("\n"), 14f))
                         }
+                    }
+                    .addOnFailureListener { e ->
+                        Log.e("TARIFS_LIVREUR", "Échec du chargement des tarifs pour le livreur ${driver.id}", e)
+                        if (isFinishing || isDestroyed) return@addOnFailureListener
+                        root.removeView(tarifsAttente)
+                        root.addView(texte(
+                            "Impossible de charger les tarifs de $name. Détail : ${e.localizedMessage ?: e.javaClass.simpleName}",
+                            13f,
+                            Color.RED
+                        ))
                     }
                 root.addView(boutonVert("Attribuer une commande à $name") {
                     afficherCommandesAAttribuer(vendeurId, vendeur?.nom ?: "Vendeur", driver.id, name, phone)
@@ -9984,8 +9995,13 @@ private fun afficherCommandesAAttribuer(vendeurId: String, vendeurNom: String, d
                             afficherGestionLivreursVendeur()
                         }
                         .addOnFailureListener { e ->
-                            Log.e("ATTRIBUTION_LIVREUR", "Attribution impossible", e)
-                            toast("Attribution impossible : ${e.localizedMessage}")
+                            Log.e(
+                                "ATTRIBUTION_LIVREUR",
+                                "Attribution impossible (vendeur=$vendeurId, commande=${order.id}, livreur=$driverId)",
+                                e
+                            )
+                            val detail = e.localizedMessage ?: e.javaClass.simpleName
+                            toast("Attribution refusée par Firestore : $detail")
                         }
                 })
             }
