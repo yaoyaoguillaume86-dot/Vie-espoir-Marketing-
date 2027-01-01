@@ -9939,11 +9939,14 @@ private fun afficherCommandesAAttribuer(vendeurId: String, vendeurNom: String, d
                         "produit" to product, "client" to client,
                         "telephoneClient" to (order.getString("telephone") ?: ""),
                         "adresse" to (order.getString("adresse") ?: ""),
-                        "statut" to "Attribuée", "creeLe" to System.currentTimeMillis()
+                        // Le statut doit correspondre exactement aux règles Firestore.
+                        "statut" to "En attente d'acceptation",
+                        "creeLe" to System.currentTimeMillis()
                     )
                     val commandeRef = order.reference
                     val livreurRef = db.collection("Comptes").document(driverId)
                     val missionRef = db.collection("MissionsLivraison").document()
+                    val maintenant = System.currentTimeMillis()
 
                     // Une transaction évite de créer une mission si la commande ou
                     // le livreur n'est plus éligible, et synchronise la commande.
@@ -9984,7 +9987,9 @@ private fun afficherCommandesAAttribuer(vendeurId: String, vendeurNom: String, d
                             "statut" to "Attribuée au livreur",
                             "livreurId" to driverId,
                             "livreurNom" to driverName,
-                            "livreurTelephone" to driverPhone
+                            "livreurTelephone" to driverPhone,
+                            "missionLivraisonId" to missionRef.id,
+                            "misAJour" to maintenant
                         ))
                         null
                     }
