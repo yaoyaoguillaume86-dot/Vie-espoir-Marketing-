@@ -56,7 +56,7 @@ match /Commandes/{commandeId} {
         'En préparation',
         'En livraison',
         'Attribuée au livreur',
-        'En attente d'acceptation du livreur',
+        "En attente d'acceptation du livreur",
         'Acceptée par le livreur',
         'Produits récupérés',
         'En cours de livraison',
@@ -69,7 +69,7 @@ match /Commandes/{commandeId} {
         || (
           request.resource.data.get('statut', '') in [
             'Attribuée au livreur',
-            'En attente d'acceptation du livreur'
+            "En attente d'acceptation du livreur"
           ]
           && livreurActif(request.resource.data.get('livreurId', ''))
         )
@@ -131,7 +131,7 @@ match /MissionsLivraison/{missionId} {
       && request.resource.data.get('livreurId', '') != ''
       && request.resource.data.get('commandeId', '') is string
       && request.resource.data.get('commandeId', '') != ''
-      && request.resource.data.get('statut', '') == 'En attente d'acceptation'
+      && request.resource.data.get('statut', '') == "En attente d'acceptation"
       && exists(
         /databases/$(database)/documents/Commandes/$(request.resource.data.get('commandeId', ''))
       )
@@ -155,7 +155,7 @@ match /MissionsLivraison/{missionId} {
       && (
         // Le livreur accepte la mission.
         (
-          resource.data.get('statut', '') == 'En attente d'acceptation'
+          resource.data.get('statut', '') == "En attente d'acceptation"
           && request.resource.data.get('statut', '') == 'Acceptée'
         )
         ||
@@ -181,7 +181,7 @@ match /MissionsLivraison/{missionId} {
         ||
         // Le livreur refuse avant d'avoir accepté.
         (
-          resource.data.get('statut', '') == 'En attente d'acceptation'
+          resource.data.get('statut', '') == "En attente d'acceptation"
           && request.resource.data.get('statut', '') == 'Refusée'
           && request.resource.data.get('motifRefus', '') is string
         )
