@@ -1,0 +1,209 @@
+CORRECTION FIRESTORE — ATTRIBUTION ET VALIDATION DES LIVRAISONS
+===============================================================
+
+À intégrer dans les règles Firestore fournies par le propriétaire du projet.
+Remplacer intégralement les sections 6 (COMMANDES) et 10 (MISSIONS LIVRAISON)
+par les blocs ci-dessous. Les autres sections restent inchangées.
+
+IMPORTANT : ce fichier est une proposition de règles à publier après test dans
+Firebase Emulator / Rules Playground. Il ne publie pas les règles à distance.
+
+6. COMMANDES
+------------
+
+match /Commandes/{commandeId} {
+
+  allow get, list: if estAdmin()
+    || (
+      estConnecte()
+      && (
+        resource.data.get('clientId', '') == request.auth.uid
+        || (
+          estVendeur()
+          && resource.data.get('vendeurId', '') == request.auth.uid
+        )
+        || (
+          estLivreur()
+          && resource.data.get('livreurId', '') == request.auth.uid
+        )
+      )
+    );
+
+  allow create: if estConnecte()
+    && request.resource.data.get('clientId', '') == request.auth.uid
+    && request.resource.data.get('vendeurId', '') is string
+    && request.resource.data.get('vendeurId', '') != ''
+    && request.resource.data.get('statut', '') == 'Nouvelle'
+    && request.resource.data.keys().hasAll([
+      'id', 'clientId', 'client', 'telephone', 'adresse',
+      'produit', 'montant', 'paiement', 'statut',
+      'vendeurId', 'dateCommande'
+    ]);
+
+  // Le vendeur attribue la commande à un livreur actif.
+  // Les champs missionLivraisonId et misAJour sont écrits par le nouveau code.
+  allow update: if estAdmin()
+    || (
+      estVendeur()
+      && resource.data.get('vendeurId', '') == request.auth.uid
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'statut', 'livreurId', 'livreurNom', 'livreurTelephone',
+        'missionLivraisonId', 'misAJour'
+      ])
+      && request.resource.data.get('statut', '') in [
+        'Nouvelle',
+        'Confirmée',
+        'En préparation',
+        'En livraison',
+        'Attribuée au livreur',
+        "En attente d'acceptation du livreur",
+        'Acceptée par le livreur',
+        'Produits récupérés',
+        'En cours de livraison',
+        'Livrée',
+        'Annulée'
+      ]
+      && (
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['livreurId'])
+        || (
+          request.resource.data.get('statut', '') in [
+            'Attribuée au livreur',
+            "En attente d'acceptation du livreur"
+          ]
+          && livreurActif(request.resource.data.get('livreurId', ''))
+        )
+      )
+    )
+    // Le livreur accepte ou fait progresser sa propre commande.
+    || (
+      estLivreur()
+      && resource.data.get('livreurId', '') == request.auth.uid
+      && request.resource.data.get('livreurId', '') == request.auth.uid
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'statut', 'livreurId', 'livreurNom', 'dateLivraison', 'misAJour'
+      ])
+      && request.resource.data.get('statut', '') in [
+        'Acceptée par le livreur',
+        'Produits récupérés',
+        'En cours de livraison',
+        'Livrée'
+      ]
+    )
+    // En cas de refus, le livreur libère la commande pour réattribution.
+    || (
+      estLivreur()
+      && resource.data.get('livreurId', '') == request.auth.uid
+      && request.resource.data.get('statut', '') == 'Nouvelle'
+      && request.resource.data.get('livreurId', '') == ''
+      && request.resource.data.get('livreurNom', '') == ''
+      && request.resource.data.get('livreurTelephone', '') == ''
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'statut', 'livreurId', 'livreurNom', 'livreurTelephone', 'misAJour'
+      ])
+    );
+
+  allow delete: if estAdmin();
+}
+
+
+10. MISSIONS LIVRAISON
+----------------------
+
+match /MissionsLivraison/{missionId} {
+
+  allow get, list: if estAdmin()
+    || (
+      estVendeur()
+      && resource.data.get('vendeurId', '') == request.auth.uid
+    )
+    || (
+      estLivreur()
+      && resource.data.get('livreurId', '') == request.auth.uid
+    );
+
+  // Création d'une mission en attente de réponse du livreur.
+  allow create: if estAdmin()
+    || (
+      estVendeur()
+      && request.resource.data.get('vendeurId', '') == request.auth.uid
+      && request.resource.data.get('livreurId', '') is string
+      && request.resource.data.get('livreurId', '') != ''
+      && request.resource.data.get('commandeId', '') is string
+      && request.resource.data.get('commandeId', '') != ''
+      && request.resource.data.get('statut', '') == "En attente d'acceptation"
+      && exists(
+        /databases/$(database)/documents/Commandes/$(request.resource.data.get('commandeId', ''))
+      )
+      && get(
+        /databases/$(database)/documents/Commandes/$(request.resource.data.get('commandeId', ''))
+      ).data.get('vendeurId', '') == request.auth.uid
+      && livreurActif(request.resource.data.get('livreurId', ''))
+    );
+
+  allow update: if estAdmin()
+    || (
+      estLivreur()
+      && resource.data.get('livreurId', '') == request.auth.uid
+      && request.resource.data.get('livreurId', '') == resource.data.get('livreurId', '')
+      && request.resource.data.get('vendeurId', '') == resource.data.get('vendeurId', '')
+      && request.resource.data.get('commandeId', '') == resource.data.get('commandeId', '')
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'statut', 'misAJour', 'departLivraison', 'dateLivraison',
+        'motifRefus'
+      ])
+      && (
+        // Le livreur accepte la mission.
+        (
+          resource.data.get('statut', '') == "En attente d'acceptation"
+          && request.resource.data.get('statut', '') == 'Acceptée'
+        )
+        ||
+        // Le livreur confirme avoir récupéré les produits.
+        (
+          resource.data.get('statut', '') == 'Acceptée'
+          && request.resource.data.get('statut', '') == 'Produits récupérés'
+        )
+        ||
+        // Le livreur commence sa tournée.
+        (
+          resource.data.get('statut', '') == 'Produits récupérés'
+          && request.resource.data.get('statut', '') == 'En cours'
+          && request.resource.data.keys().hasAll(['departLivraison'])
+        )
+        ||
+        // Le livreur confirme la livraison.
+        (
+          resource.data.get('statut', '') == 'En cours'
+          && request.resource.data.get('statut', '') == 'Livrée'
+          && request.resource.data.keys().hasAll(['dateLivraison'])
+        )
+        ||
+        // Le livreur refuse avant d'avoir accepté.
+        (
+          resource.data.get('statut', '') == "En attente d'acceptation"
+          && request.resource.data.get('statut', '') == 'Refusée'
+          && request.resource.data.get('motifRefus', '') is string
+        )
+      )
+    );
+
+  allow delete: if estAdmin();
+}
+
+NOTES DE COMPATIBILITÉ
+----------------------
+
+1. Les règles ci-dessus correspondent aux nouveaux statuts utilisés dans
+   MainActivity.kt : « En attente d'acceptation », « Acceptée »,
+   « Produits récupérés », « En cours », « Livrée » et « Refusée ».
+2. La commande associée utilise : « En attente d'acceptation du livreur »,
+   « Acceptée par le livreur », « Produits récupérés »,
+   « En cours de livraison », « Livrée » et, après refus, « Nouvelle ».
+3. Le batch de refus modifie à la fois la mission et la commande. Les deux
+   documents doivent donc être autorisés par leurs règles respectives.
+4. Vérifier que les champs réellement enregistrés dans Commandes et
+   MissionsLivraison correspondent aux champs attendus par ces règles.
+5. Les règles Firestore sont évaluées pour chaque écriture d'un batch.
+   Une autorisation sur MissionsLivraison n'autorise pas automatiquement
+   l'écriture correspondante dans Commandes.

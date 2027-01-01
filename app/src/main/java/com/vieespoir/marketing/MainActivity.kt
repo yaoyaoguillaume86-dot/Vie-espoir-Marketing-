@@ -9204,9 +9204,13 @@ private fun afficherEspaceLivreur() {
                     root.removeView(attenteMissions)
                     // Une mission attribuée reste active : le livreur doit la traiter
                     // avant de confirmer son départ ou de redevenir disponible.
-                    val etatsActifs = listOf("Attribuée", "Acceptée", "Produits récupérés", "En cours")
+                    val etatsActifs = listOf(
+                        "En attente d'acceptation", "Attribuée", "Acceptée",
+                        "Produits récupérés", "En cours"
+                    )
                     val missionsAttribuees = missions.documents.filter {
-                        (it.getString("statut") ?: "Attribuée") == "Attribuée"
+                        (it.getString("statut") ?: "Attribuée") in
+                            listOf("En attente d'acceptation", "Attribuée")
                     }
                     val missionsARecuperer = missions.documents.filter {
                         it.getString("statut") == "Acceptée"
@@ -9236,11 +9240,24 @@ private fun afficherEspaceLivreur() {
                                 "departLivraison" to System.currentTimeMillis()
                             ))
                             missionsPretes.forEach { mission ->
+                                val depart = System.currentTimeMillis()
                                 batch.update(mission.reference, mapOf(
                                     "statut" to "En cours",
-                                    "departLivraison" to System.currentTimeMillis(),
-                                    "misAJour" to System.currentTimeMillis()
+                                    "departLivraison" to depart,
+                                    "misAJour" to depart
                                 ))
+                                val commandeId = mission.getString("commandeId")
+                                if (!commandeId.isNullOrBlank()) {
+                                    batch.update(
+                                        db.collection("Commandes").document(commandeId),
+                                        mapOf(
+                                            "statut" to "En cours de livraison",
+                                            "livreurId" to uid,
+                                            "livreurNom" to (mission.getString("livreurNom") ?: ""),
+                                            "misAJour" to depart
+                                        )
+                                    )
+                                }
                             }
                             batch.commit()
                                 .addOnSuccessListener {
@@ -9267,12 +9284,92 @@ private fun afficherEspaceLivreur() {
                             15f, VERT
                         ))
                         fun updateState(value: String) {
-                            mission.reference.update("statut", value, "misAJour", System.currentTimeMillis())
-                                .addOnSuccessListener { toast("Mission : $value"); afficherEspaceLivreur() }
-                                .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
+                            val maintenant = System.currentTimeMillis()
+                            val commandeId = mission.getString("commandeId")
+                            val batch = db.batch()
+                            batch.update(
+                                mission.reference,
+                                mapOf("statut" to value, "misAJour" to maintenant)
+                            )
+                            if (!commandeId.isNullOrBlank()) {
+                                val statutCommande = when (value) {
+                                    "Acceptée" -> "Acceptée par le livreur"
+                                    "Produits récupérés" -> "Produits récupérés"
+                                    else -> value
+                                }
+                                batch.update(
+                                    db.collection("Commandes").document(commandeId),
+                                    mapOf(
+                                        "statut" to statutCommande,
+                                        "livreurId" to uid,
+                                        "livreurNom" to (mission.getString("livreurNom") ?: ""),
+                                        "misAJour" to maintenant
+                                    )
+                                )
+                            }
+                            batch.commit()
+                                .addOnSuccessListener {
+                                    toast("Mission : $value")
+                                    afficherEspaceLivreur()
+                                }
+                                .addOnFailureListener { e ->
+                                    Log.e("MISSION_LIVREUR", "Mise à jour mission/commande impossible", e)
+                                    toast("Mise à jour refusée : ${e.localizedMessage}")
+                                }
+                        }
+                        fun refuserMission() {
+                            AlertDialog.Builder(this)
+                                .setTitle("Refuser cette commande ?")
+                                .setMessage("La commande sera remise à disposition pour une nouvelle attribution.")
+                                .setNegativeButton("ANNULER", null)
+                                .setPositiveButton("OUI, REFUSER") { _, _ ->
+                                    val maintenant = System.currentTimeMillis()
+                                    val commandeId = mission.getString("commandeId")
+                                    val batch = db.batch()
+                                    batch.update(
+                                        mission.reference,
+                                        mapOf(
+                                            "statut" to "Refusée",
+                                            "motifRefus" to "Refusée par le livreur",
+                                            "misAJour" to maintenant
+                                        )
+                                    )
+                                    if (!commandeId.isNullOrBlank()) {
+                                        batch.update(
+                                            db.collection("Commandes").document(commandeId),
+                                            mapOf(
+                                                "statut" to "Nouvelle",
+                                                "livreurId" to "",
+                                                "livreurNom" to "",
+                                                "livreurTelephone" to "",
+                                                "misAJour" to maintenant
+                                            )
+                                        )
+                                    }
+                                    batch.commit()
+                                        .addOnSuccessListener {
+                                            toast("Commande refusée. Elle peut être attribuée à un autre livreur.")
+                                            afficherEspaceLivreur()
+                                        }
+                                        .addOnFailureListener { e ->
+                                            Log.e("MISSION_LIVREUR", "Refus de mission impossible", e)
+                                            toast("Refus impossible : ${e.localizedMessage}")
+                                        }
+                                }
+                                .show()
                         }
                         when (state) {
-                            "Attribuée" -> root.addView(boutonVert("Accepter la mission") { updateState("Acceptée") })
+                            "En attente d'acceptation", "Attribuée" -> {
+                                root.addView(boutonVert("✅ ACCEPTER LA COMMANDE") {
+                                    AlertDialog.Builder(this)
+                                        .setTitle("Accepter cette commande ?")
+                                        .setMessage("Confirme que tu peux prendre en charge cette livraison.")
+                                        .setNegativeButton("ANNULER", null)
+                                        .setPositiveButton("ACCEPTER") { _, _ -> updateState("Acceptée") }
+                                        .show()
+                                })
+                                root.addView(bouton("❌ REFUSER LA COMMANDE") { refuserMission() })
+                            }
                             "Acceptée" -> root.addView(boutonVert("Confirmer la prise des produits") { updateState("Produits récupérés") })
                             "Produits récupérés" -> root.addView(texte("🟢 Produit récupéré — en attente de la confirmation du départ groupé.", 13f))
                             "En cours" -> root.addView(boutonVert("✅ Confirmer la livraison") {
@@ -9914,101 +10011,163 @@ private fun afficherSuiviLivraisonsVendeur(vendeurId: String) {
         }
 }
 
-private fun afficherCommandesAAttribuer(vendeurId: String, vendeurNom: String, driverId: String, driverName: String, driverPhone: String) {
+private fun afficherCommandesAAttribuer(
+    vendeurId: String,
+    vendeurNom: String,
+    driverId: String,
+    driverName: String,
+    driverPhone: String
+) {
     val root = layoutBase()
     root.addView(titre("COMMANDES À ATTRIBUER"))
     root.addView(bouton("Retour") { afficherGestionLivreursVendeur() })
+    root.addView(texte("Livreur sélectionné : $driverName — $driverPhone", 15f, VERT))
     val attente = texte("Chargement...", 15f)
     root.addView(attente)
     setContentView(scroll(root))
+
     db.collection("Commandes").whereEqualTo("vendeurId", vendeurId).get()
         .addOnSuccessListener { result ->
+            if (isFinishing || isDestroyed) return@addOnSuccessListener
             root.removeView(attente)
             val pending = result.documents.filter { doc ->
                 val state = doc.getString("statut") ?: "Nouvelle"
-                state != "Livrée" && state != "Annulée" && state != "Attribuée au livreur"
+                state !in listOf(
+                    "Livrée", "Annulée", "Attribuée au livreur",
+                    "En attente d'acceptation du livreur",
+                    "Acceptée par le livreur", "Produits récupérés",
+                    "En cours de livraison"
+                )
             }
-            if (pending.isEmpty()) root.addView(texte("Aucune commande à attribuer.", 15f))
+            if (pending.isEmpty()) {
+                root.addView(texte("Aucune commande disponible à attribuer.", 15f))
+            }
+
             pending.forEach { order ->
                 val product = order.getString("produit") ?: "Commande"
-                val client = order.getString("client") ?: ""
-                root.addView(boutonVert("$product - $client") {
-                    val data = hashMapOf<String, Any>(
-                        "commandeId" to order.id, "vendeurId" to vendeurId, "vendeurNom" to vendeurNom,
-                        "livreurId" to driverId, "livreurNom" to driverName, "livreurTelephone" to driverPhone,
-                        "produit" to product, "client" to client,
-                        "telephoneClient" to (order.getString("telephone") ?: ""),
-                        "adresse" to (order.getString("adresse") ?: ""),
-                        "statut" to "Attribuée", "creeLe" to System.currentTimeMillis()
-                    )
-                    val commandeRef = order.reference
-                    val livreurRef = db.collection("Comptes").document(driverId)
-                    val missionRef = db.collection("MissionsLivraison").document()
+                val client = order.getString("client") ?: "Client"
+                val phone = order.getString("telephone") ?: "Non renseigné"
+                val address = order.getString("adresse") ?: "Adresse non renseignée"
+                val amount = order.getString("montant") ?: order.get("montant")?.toString() ?: "0"
+                val payment = order.getString("paiement") ?: "Non précisé"
 
-                    // Une transaction évite de créer une mission si la commande ou
-                    // le livreur n'est plus éligible, et synchronise la commande.
-                    db.runTransaction { transaction ->
-                        val commandeActuelle = transaction.get(commandeRef)
-                        val profilLivreur = transaction.get(livreurRef)
-
-                        if (!commandeActuelle.exists() || !profilLivreur.exists()) {
-                            throw IllegalStateException("Commande ou profil livreur introuvable.")
-                        }
-
-                        val statutCommande = commandeActuelle.getString("statut") ?: "Nouvelle"
-                        if (statutCommande == "Livrée" || statutCommande == "Annulée" ||
-                            statutCommande == "Attribuée au livreur") {
-                            throw IllegalStateException("Cette commande n'est plus disponible.")
-                        }
-
-                        val roleLivreur = (
-                            profilLivreur.getString("role")
-                                ?: profilLivreur.getString("type")
-                                ?: ""
-                            ).trim().lowercase(Locale.ROOT)
-                        val finAbonnement = profilLivreur.getLong("dateFinAbonnement") ?: 0L
-                        val livreurEligible =
-                            roleLivreur == "livreur" &&
-                            profilLivreur.getBoolean("valide") == true &&
-                            profilLivreur.getBoolean("abonnementActif") == true &&
-                            profilLivreur.getBoolean("disponible") == true &&
-                            profilLivreur.getBoolean("enMission") != true &&
-                            finAbonnement > System.currentTimeMillis()
-
-                        if (!livreurEligible) {
-                            throw IllegalStateException("Ce livreur n'est plus disponible ou son abonnement n'est plus actif.")
-                        }
-
-                        transaction.set(missionRef, data)
-                        transaction.update(commandeRef, mapOf(
-                            "statut" to "Attribuée au livreur",
-                            "livreurId" to driverId,
-                            "livreurNom" to driverName,
-                            "livreurTelephone" to driverPhone
-                        ))
-                        null
-                    }
-                        .addOnSuccessListener {
-                            // Le livreur reste disponible avant le départ de sa tournée :
-                            // il peut recevoir plusieurs missions à regrouper.
-                            toast("Mission confiée à $driverName. Il pourra en accepter d'autres avant son départ.")
-                            afficherGestionLivreursVendeur()
-                        }
-                        .addOnFailureListener { e ->
-                            Log.e(
-                                "ATTRIBUTION_LIVREUR",
-                                "Attribution impossible (vendeur=$vendeurId, commande=${order.id}, livreur=$driverId)",
-                                e
+                val carte = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(14, 12, 14, 12)
+                    setBackgroundColor(Color.WHITE)
+                    elevation = 2f
+                }
+                carte.addView(texte("📦 $product", 17f, VERT))
+                carte.addView(texte(
+                    "Client : $client\nTéléphone : $phone\nAdresse : $address\nMontant : $amount F CFA\nPaiement : $payment",
+                    14f
+                ))
+                carte.addView(boutonVert("ATTRIBUER À $driverName") {
+                    AlertDialog.Builder(this)
+                        .setTitle("Confirmer l'attribution")
+                        .setMessage(
+                            "Commande : $product\nClient : $client\nLivreur : $driverName\n\n" +
+                            "La commande sera envoyée dans l'espace du livreur. " +
+                            "Il devra l'accepter ou la refuser avant de commencer la livraison."
+                        )
+                        .setNegativeButton("ANNULER", null)
+                        .setPositiveButton("CONFIRMER ET ENVOYER") { _, _ ->
+                            val commandeRef = order.reference
+                            val livreurRef = db.collection("Comptes").document(driverId)
+                            val missionRef = db.collection("MissionsLivraison").document()
+                            val maintenant = System.currentTimeMillis()
+                            val data = hashMapOf<String, Any>(
+                                "commandeId" to order.id,
+                                "vendeurId" to vendeurId,
+                                "vendeurNom" to vendeurNom,
+                                "livreurId" to driverId,
+                                "livreurNom" to driverName,
+                                "livreurTelephone" to driverPhone,
+                                "produit" to product,
+                                "client" to client,
+                                "telephoneClient" to phone,
+                                "adresse" to address,
+                                "montant" to amount,
+                                "paiement" to payment,
+                                "statut" to "En attente d'acceptation",
+                                "creeLe" to maintenant,
+                                "misAJour" to maintenant
                             )
-                            val detail = e.localizedMessage ?: e.javaClass.simpleName
-                            toast("Attribution refusée par Firestore : $detail")
+
+                            db.runTransaction { transaction ->
+                                val commandeActuelle = transaction.get(commandeRef)
+                                val profilLivreur = transaction.get(livreurRef)
+                                if (!commandeActuelle.exists() || !profilLivreur.exists()) {
+                                    throw IllegalStateException("Commande ou profil livreur introuvable.")
+                                }
+
+                                val statutCommande = commandeActuelle.getString("statut") ?: "Nouvelle"
+                                if (statutCommande in listOf(
+                                        "Livrée", "Annulée", "Attribuée au livreur",
+                                        "En attente d'acceptation du livreur",
+                                        "Acceptée par le livreur", "Produits récupérés",
+                                        "En cours de livraison"
+                                    )
+                                ) {
+                                    throw IllegalStateException("Cette commande n'est plus disponible.")
+                                }
+
+                                val roleLivreur = (
+                                    profilLivreur.getString("role")
+                                        ?: profilLivreur.getString("type")
+                                        ?: ""
+                                    ).trim().lowercase(Locale.ROOT)
+                                val finAbonnement = profilLivreur.getLong("dateFinAbonnement") ?: 0L
+                                val livreurEligible =
+                                    roleLivreur == "livreur" &&
+                                    profilLivreur.getBoolean("valide") == true &&
+                                    profilLivreur.getBoolean("abonnementActif") == true &&
+                                    profilLivreur.getBoolean("disponible") == true &&
+                                    profilLivreur.getBoolean("enMission") != true &&
+                                    finAbonnement > maintenant
+                                if (!livreurEligible) {
+                                    throw IllegalStateException(
+                                        "Ce livreur n'est plus disponible, validé ou abonné."
+                                    )
+                                }
+
+                                transaction.set(missionRef, data)
+                                transaction.update(
+                                    commandeRef,
+                                    mapOf(
+                                        "statut" to "En attente d'acceptation du livreur",
+                                        "livreurId" to driverId,
+                                        "livreurNom" to driverName,
+                                        "livreurTelephone" to driverPhone,
+                                        "missionLivraisonId" to missionRef.id,
+                                        "misAJour" to maintenant
+                                    )
+                                )
+                                null
+                            }
+                                .addOnSuccessListener {
+                                    toast("Commande envoyée à $driverName. En attente de sa réponse.")
+                                    afficherSuiviLivraisonsVendeur(vendeurId)
+                                }
+                                .addOnFailureListener { e ->
+                                    Log.e(
+                                        "ATTRIBUTION_LIVREUR",
+                                        "Attribution impossible (vendeur=$vendeurId, commande=${order.id}, livreur=$driverId)",
+                                        e
+                                    )
+                                    toast("Attribution refusée par Firestore : ${e.localizedMessage ?: e.javaClass.simpleName}")
+                                }
                         }
+                        .show()
                 })
+                root.addView(carte)
             }
         }
-        .addOnFailureListener { e -> root.removeView(attente); root.addView(texte("Erreur : ${e.localizedMessage}", 14f)) }
+        .addOnFailureListener { e ->
+            root.removeView(attente)
+            root.addView(texte("Erreur : ${e.localizedMessage}", 14f, Color.RED))
+        }
 }
-
 private fun afficherLivreursAdmin() {
     val adminUid = "1kpZWN50IHhvz4y4OxS60MVjckx1"
     if (FirebaseAuth.getInstance().currentUser?.uid != adminUid) { afficherConnexionAdmin(); return }
