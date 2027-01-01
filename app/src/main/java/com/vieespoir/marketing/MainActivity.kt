@@ -9240,11 +9240,24 @@ private fun afficherEspaceLivreur() {
                                 "departLivraison" to System.currentTimeMillis()
                             ))
                             missionsPretes.forEach { mission ->
+                                val depart = System.currentTimeMillis()
                                 batch.update(mission.reference, mapOf(
                                     "statut" to "En cours",
-                                    "departLivraison" to System.currentTimeMillis(),
-                                    "misAJour" to System.currentTimeMillis()
+                                    "departLivraison" to depart,
+                                    "misAJour" to depart
                                 ))
+                                val commandeId = mission.getString("commandeId")
+                                if (!commandeId.isNullOrBlank()) {
+                                    batch.update(
+                                        db.collection("Commandes").document(commandeId),
+                                        mapOf(
+                                            "statut" to "En cours de livraison",
+                                            "livreurId" to uid,
+                                            "livreurNom" to (mission.getString("livreurNom") ?: ""),
+                                            "misAJour" to depart
+                                        )
+                                    )
+                                }
                             }
                             batch.commit()
                                 .addOnSuccessListener {
