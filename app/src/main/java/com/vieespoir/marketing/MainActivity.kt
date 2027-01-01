@@ -9204,9 +9204,10 @@ private fun afficherEspaceLivreur() {
                     root.removeView(attenteMissions)
                     // Une mission attribuée reste active : le livreur doit la traiter
                     // avant de confirmer son départ ou de redevenir disponible.
-                    val etatsActifs = listOf("Attribuée", "Acceptée", "Produits récupérés", "En cours")
+                    val etatsActifs = listOf("En attente d'acceptation", "Attribuée", "Acceptée", "Produits récupérés", "En cours")
                     val missionsAttribuees = missions.documents.filter {
-                        (it.getString("statut") ?: "Attribuée") == "Attribuée"
+                        val statutMission = it.getString("statut") ?: "En attente d'acceptation"
+                        statutMission == "En attente d'acceptation" || statutMission == "Attribuée"
                     }
                     val missionsARecuperer = missions.documents.filter {
                         it.getString("statut") == "Acceptée"
@@ -9258,7 +9259,7 @@ private fun afficherEspaceLivreur() {
                     }
 
                     missions.documents.forEach { mission ->
-                        val state = mission.getString("statut") ?: "Attribuée"
+                        val state = mission.getString("statut") ?: "En attente d'acceptation"
                         root.addView(texte(
                             "Produit : ${mission.getString("produit") ?: "Commande"}\n" +
                             "Client : ${mission.getString("client") ?: ""}\n" +
@@ -9272,7 +9273,7 @@ private fun afficherEspaceLivreur() {
                                 .addOnFailureListener { e -> toast("Erreur : ${e.localizedMessage}") }
                         }
                         when (state) {
-                            "Attribuée" -> root.addView(boutonVert("Accepter la mission") { updateState("Acceptée") })
+                            "En attente d'acceptation", "Attribuée" -> root.addView(boutonVert("Accepter la mission") { updateState("Acceptée") })
                             "Acceptée" -> root.addView(boutonVert("Confirmer la prise des produits") { updateState("Produits récupérés") })
                             "Produits récupérés" -> root.addView(texte("🟢 Produit récupéré — en attente de la confirmation du départ groupé.", 13f))
                             "En cours" -> root.addView(boutonVert("✅ Confirmer la livraison") {
